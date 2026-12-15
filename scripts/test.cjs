@@ -136,6 +136,34 @@ async function test(){
     }
   }
   assert.equal(settings({'apl-role':2,'apl-reserve':60}).apl,260)
+  const {damageBuild,damageLimits,readBuild,rotationLinks}=data
+  const damage=profileFor(damageBuild)
+  assert(ready(damageBuild))
+  assert.equal(damage.id,4)
+  assert.equal(damage.ranks,'12/31/8')
+  assert.deepEqual(damageLimits(damage.reserve),{ground:35,judge:45,shield:55,extra:60})
+  for(const [id,rank] of [[20262,5],[1237268,2],[20150,2],[20177,5],[20060,5],[20117,3],[1328544,1],[20216,0]]){
+    assert.equal(damageBuild[nodes.find(n=>n.spell===id).index],rank)
+  }
+  for(const mana of thresholds){
+    const state={...saves,...changeBuild(empty,damageBuild),...saveRotation(4,0,mana)}
+    assert.deepEqual(readBuild(state),damageBuild)
+    assert.deepEqual(settings(state),{build:4,apl:mana,rotationLink:rotationLinks[4]})
+    assert.equal(settings({...state,...changeBuild(damageBuild,universal)}).apl,45)
+    const code=rotation(0,mana,damage)
+    assert.equal(fileName(0,mana,damage),'WoW-Forever-12-31-8-solo-'+mana+'.txt')
+    assert(!/undefined|NaN|holy_light|flash_of_light|divine_favor|swift_judgement|seal_of_(wisdom|command|fury|righteousness)|potion/.test(code))
+    assert(code.includes('seal_of_light,if=player.in_combat&!buff.seal_of_light.up'))
+    assert(code.includes('judgement,if=buff.seal_of_light.up'))
+    assert(code.includes('mana.pct>='+(mana+10)+'&!debuff.judgement_of_light.any.up'))
+    assert(code.includes('consecration,if=variable.pack&!player.moving&mana.pct>='+mana+'&(active_enemies.player.8>=4|'))
+    assert(code.includes('consecration,if=active_enemies.player.8=2&!player.moving&mana.pct>='+(mana+25)+'&'))
+    assert(code.includes('mana.pct>='+(mana+20)+'&(variable.pack|target.boss)'))
+    assert(code.indexOf('+=holy_strike,')<code.indexOf('+=consecration,'))
+    for(const line of code.split('\n').filter(l=>l.startsWith('actions'))){
+      assert.equal(line.split('(').length,line.split(')').length)
+    }
+  }
   const {catalog,names,recipes,inventory,kits,shoppingList,stock,setStock,goalKey,priceKey,supplies,videoIds}=data
   for(const [id,title] of Object.entries(names)){
     assert(title)
@@ -172,10 +200,13 @@ async function test(){
   assert.equal(both.find(p=>p.id===13463).n,5)
   assert.equal(both.find(p=>p.id===8766).n,4)
   console.log('OK • расходники',catalog.length,'• рецепты',Object.keys(recipes).length,'• наборы',kits.length)
-  console.log('OK • вариантов APL проверено',sets.length*roles.length*thresholds.length)
+  console.log('OK • вариантов APL проверено',(sets.length*roles.length+1)*thresholds.length)
   for(const w of weapons)check('undead/'+w.art+'.webp')
   const example={blade:true,'p-blade':5.4,'run-test':{date:'2026-01-01',location:'Оружейная',note:'',minutes:10,loot:10,cost:1,created:Date.now(),build:2,apl:45,mana:60}}
   const restored=backup.parse(JSON.parse(copyOf(example))).data
+  const damageRun={...example['run-test'],build:4,apl:35}
+  assert.deepEqual(backup.parse(JSON.parse(copyOf({'run-damage':damageRun}))).data['run-damage'],damageRun)
+  assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:5}}))))
   assert.deepEqual(restored,example)
   assert.equal(totals(restored).spent,5.4)
   assert.equal(totals(restored).runs.length,1)

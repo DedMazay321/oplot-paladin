@@ -64,6 +64,14 @@ export const target=nodes.map(t=>t.goal)
 // New preset, keyed by spell ID. Keep old video ranks and boolean saves intact.
 const overrides=new Map([[20143,2],[1310994,1],[20101,2]])
 export const universal=nodes.map(t=>overrides.get(t.spell)??t.goal)
+// Соло с одноручкой. Ранги заданы явно, чтобы правки других пресетов не меняли этот билд.
+const damageRanks=new Map<number,number>([
+ [20205,1],[20262,5],[1310899,2],[429144,2],[1237268,2],
+ [20127,5],[20189,3],[1224697,2],[1311015,1],[20150,2],[20143,2],
+ [20468,3],[20096,3],[20925,1],[20177,5],[1311034,3],[1328544,1],
+ [20060,5],[20117,3]
+])
+export const damageBuild=nodes.map(t=>damageRanks.get(t.spell)??0)
 export const changes=nodes.filter(t=>universal[t.index]!==t.goal)
 export const talentKeys=nodes.filter(t=>t.goal).map(t=>t.key)
 export const total=(a:Build)=>a.reduce((s,n)=>s+n,0)

@@ -10,7 +10,7 @@ const run=z.object({
   location:z.string().refine(s=>locations.includes(s)),
   minutes:z.number().int().min(1).max(1440),
   loot:amount,cost:amount,created:z.number().int().positive(),
-  note:z.string().max(200),build:z.number().int().min(0).max(3).optional(),
+  note:z.string().max(200),build:z.number().int().min(0).max(4).optional(),
   apl:z.number().int().min(0).max(260).optional(),
   mana:z.number().int().min(0).max(100).optional()
 }).strict()

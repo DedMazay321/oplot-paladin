@@ -3,7 +3,7 @@ import {Check,ChevronRight,Copy,Flame,Info,SlidersHorizontal,LockKeyhole,Minus,M
 import {Rotation} from './rotation'
 import {rotationLinks} from './universal-apl'
 import {type Props,video} from './game'
-import {block,branches,cap,changeBuild,conflict,changes,describe,universal,nodes,points,readBuild,repair,requirement,same,tabs,tally,target,total,withRank,type Build,type Talent} from './talent-data'
+import {block,branches,cap,changeBuild,conflict,changes,describe,universal,damageBuild,nodes,points,readBuild,repair,requirement,same,tabs,tally,target,total,withRank,type Build,type Talent} from './talent-data'
 
 const symbols=[Sun,Shield,Swords]
 const advice:Record<number,string>={
@@ -21,12 +21,40 @@ function Icon({t}:{t:Talent}){
  return <img src={'./talents/'+t.spell+'.jpg'} width="46" height="46" alt="" draggable={false}/>
 }
 function reason(t:Talent,a:Build){
+ if(same(a,damageBuild)){
+  if(t.index===1)return 'Сила повышает урон обычных и дополнительных атак. Она не прибавляет 10% к урону всего пака.'
+  if(t.index===37)return 'Повышает шанс критического эффекта атак и заклинаний, способных наносить критический урон.'
+  if(t.index===6||t.index===26)return 'В этой сборке очки отданы за дополнительный урон. Умение в ротации не используется.'
+ }
  if(t.index===31)return 'Держи автоатаку на живой цели. Когда враг убегает, переключись на ближайшего, чтобы использовать накопленные атаки.'
  if(t.index===34)return a[t.index]===5?'Сохранены все 5% парирования. Это полезно, пока собираешь бойцов в одну группу.':'Каждое снятое очко уменьшает бонус к парированию на один процентный пункт.'
- if(t.spell===20143&&a[t.index]===2)return 'Универсальная сборка теряет часть бонуса к броне. Если приходится постоянно лечиться от физических ударов, верни вариант из видео.'
+ if(t.spell===20143&&a[t.index]===2)return 'Бонус к броне от экипировки здесь 4%. Если приходится постоянно лечиться от физических ударов, верни вариант из видео.'
  if(t.spell===1310994)return 'Используй второе правосудие для новой цели. С «Печатью ярости» сохрани его для перехвата врага, который сорвался на союзника.'
  if(t.spell===20101)return 'Помогает в затяжных боях. Основную экономию даёт отказ от дорогих заклинаний на почти добитых врагах.'
  return advice[t.index]
+}
+
+function DamageSummary({open}:{open:(t:Talent)=>void}){
+ return <section className="tal-solo tal-damage" aria-label="Урон со щитом на больших паках">
+  <div className="tal-solo-top"><h2>Большие паки с «Печатью Света»</h2><a href="#farm/packs" className="link">К местам фарма</a></div>
+  <div className="tal-trades">
+   {[1,31,37].map(index=>{
+    const t=nodes[index],r=damageBuild[index]
+    const hint=index===1?'+10% к силе':index===31?'40% шанса после блока':'+6% к шансу крита'
+    return <button type="button" key={t.key} onClick={()=>open(t)} data-diff="plus">
+     <Icon t={t}/><span><b>{t.name}</b><small>{hint}</small></span><strong>{r}/{t.max}</strong>
+    </button>
+   })}
+  </div>
+  <p>Держи <b>«Печать Света»</b> и бей живучую цель. «Расплата» даёт дополнительные атаки по ней. «Освящение» задевает весь пак, первые четыре врага получают дополнительный урон.</p>
+  <details>
+   <summary>Чем отличается от «Универсала»</summary>
+   <p>Сохраняются парирование, возврат маны от блоков и скидка 40% на «Освящение». Теряешь 8 ед. защиты, второе правосудие, скидку 4% на мгновенные умения и бонусы к прямому лечению. Одно очко в «Духовной концентрации» открывает путь к «Священному проводнику» и помогает при ручном лечении.</p>
+   <div className="tal-damage-diff">{nodes.filter(t=>damageBuild[t.index]!==universal[t.index]).map(t=>
+    <button key={t.key} type="button" onClick={()=>open(t)}><span>{t.name}</span><b data-diff={damageBuild[t.index]>universal[t.index]?'plus':'minus'}>{universal[t.index]} → {damageBuild[t.index]}</b></button>
+   )}</div>
+  </details>
+ </section>
 }
 
 function UniversalSummary({open}:{open:(t:Talent)=>void}){
@@ -123,15 +151,16 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
  const result=nodes.find(t=>'t'+t.spell===focus)
  const rotationTab=rotationLinks.indexOf('#talents/'+focus)
  const universalMode=focus==='universal'||rotationTab===2||!!result
- const edit=focus==='mine'||rotationTab===3||(!universalMode&&focus!=='video'&&rotationTab!==1&&(!!d['tp-custom']||total(mine)>0))
- const rotationLink=rotationLinks[edit?3:universalMode?2:1]
+ const damageMode=focus==='damage'||rotationTab===4
+ const edit=focus==='mine'||rotationTab===3||(!universalMode&&!damageMode&&focus!=='video'&&rotationTab!==1&&(!!d['tp-custom']||total(mine)>0))
+ const rotationLink=rotationLinks[edit?3:damageMode?4:universalMode?2:1]
  const jump=()=>{
   const section=document.getElementById('tal-apl')
   section?.focus({preventScroll:true})
   section?.scrollIntoView({block:'start'})
  }
  useEffect(()=>{if(rotationTab>0)jump()},[rotationTab])
- const preset=universalMode?universal:target
+ const preset=damageMode?damageBuild:universalMode?universal:target
  const [branch,selectBranch]=useState(1)
  const [peek,hover]=useState<Peek|null>(null),[detail,inspect]=useState<Talent|null>(null)
  const [confirm,ask]=useState<Confirm|null>(null)
@@ -143,6 +172,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
  const canUndo=last&&same(mine,last.next),canRedo=next&&same(mine,next.prev)
  const matches=same(mine,preset)
  const savedUniversal=same(mine,universal)
+ const activeDamage=damageMode||edit&&same(mine,damageBuild)
  const view=(mode:string)=>{
   hover(null);inspect(null);warn('')
   window.location.hash='talents/'+mode
@@ -176,7 +206,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
  }
  function apply(){
   if(!total(mine)||matches){save(preset);view('mine');return}
-  const name=universalMode?'Взять универсальную сборку?':'Взять сборку из видео?'
+  const name=damageMode?'Взять сборку «Урон со щитом»?':universalMode?'Взять универсальную сборку?':'Взять сборку из видео?'
   const description='В «Моей сборке» сохранится '+points(preset).join(' / ')+'. Таланты в игре нужно поменять вручную. На сайте замену можно отменить.'
   ask({name,description,action:'Заменить',next:preset})
  }
@@ -198,7 +228,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
  function node(t:Talent){
   const r=a[t.index],locked=!!requirement(a,t),label=t.name+' · '+r+'/'+t.max
   const style={gridRow:t.row+1,gridColumn:t.col+1}
-  const diff=universalMode?r-t.goal:0
+  const diff=universalMode||damageMode?r-t.goal:0
   return <button key={t.key} style={style} className={'tal-node '+(r===t.max?'full':r?'part':edit&&!locked&&remaining?'available':'unused')+(edit&&t.goal!==r?' different':'')+(locked&&r?' broken':'')}
    aria-label={label+(diff?' · В видео '+t.goal+'/'+t.max:'')} onPointerEnter={e=>{if(e.pointerType==='mouse')hover({t,rect:e.currentTarget.getBoundingClientRect()})}}
    onPointerLeave={()=>hover(null)} onBlur={()=>hover(null)}
@@ -221,12 +251,13 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
   </div>
   <div className="tal-controls">
    <div className="tal-toggle" role="group" aria-label="Режим талантов">
-    <button aria-pressed={!edit&&!universalMode} onClick={()=>view('video')}><Play size={15} fill="currentColor"/>Из видео</button>
+    <button aria-pressed={!edit&&!universalMode&&!damageMode} onClick={()=>view('video')}><Play size={15} fill="currentColor"/>Из видео</button>
     <button aria-pressed={universalMode} onClick={()=>view('universal')}><Flame size={17}/>Универсал</button>
+    <button aria-pressed={damageMode} onClick={()=>view('damage')}><Swords size={17}/>Урон со щитом</button>
     <button aria-pressed={edit} onClick={()=>view('mine')}><UserRound size={17}/>Моя сборка</button>
    </div>
    <div className="tal-tools">
-    {!edit?<>{!universalMode&&<a className="link tal-video-source" href={video+'&t=447s'} target="_blank" rel="noopener"><Play size={14} fill="currentColor"/>Разбор с 7:27</a>}
+    {!edit?<>{!universalMode&&!damageMode&&<a className="link tal-video-source" href={video+'&t=447s'} target="_blank" rel="noopener"><Play size={14} fill="currentColor"/>Разбор с 7:27</a>}
      <a className="tal-apl-link" href={rotationLink} onClick={e=>{e.preventDefault();jump()}}><SlidersHorizontal size={16}/>Ротация APL</a>
      <button className="tal-main" onClick={apply}>{matches?<Check size={17}/>:<Copy size={17}/>}{matches?'Моя сборка':'Взять за основу'}</button></>:
     <>
@@ -239,6 +270,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
   </div>
   {edit&&<a className="link tal-saved-rotation" href={rotationLink} onClick={e=>{e.preventDefault();jump()}}><SlidersHorizontal size={16}/>Ротация APL для моей сборки</a>}
   {universalMode&&<UniversalSummary open={t=>{selectBranch(t.tree);show(t)}}/>}
+  {activeDamage&&<DamageSummary open={t=>{selectBranch(t.tree);show(t)}}/>}
   {edit&&invalid?<div className="tal-fix"><Info size={17}/><span>Для «{invalid.name}» пока не хватает очков в предыдущих рядах. {canFix?'Можно дополнить старые отметки по видео.':'Сними недоступные ранги или добавь очки выше.'}</span>
    {canFix&&<button className="link" onClick={()=>save(repaired)}>Добавить {total(repaired)-used} очк.</button>}
   </div>:<div className="tal-help">
@@ -267,8 +299,15 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
    })}
   </div>
   <div className="tal-caption"><Info size={15}/>Слева от ряда указано, сколько очков нужно вложить выше в этой ветке.</div>
+  {activeDamage&&<div className="tal-damage-note">Цифры со знаком в дереве показывают разницу со сборкой из видео. Если изменить ранги в редакторе, сайт переключится на APL для своей сборки.</div>}
   <Rotation a={a} d={d} update={update}/>
   {universalMode&&<UniversalNotes rotation={jump}/>}
+  {activeDamage&&<div className="tal-fights">
+   <h2>Как ускорить зачистку</h2>
+   <p>На сборе двигайся боком и держи противников перед щитом. Уйди за угол, чтобы подошли маги. После остановки используй «Скованную сущность Эраникуса», если она у тебя есть. Переключайся с убегающей цели на ближайшую живую.</p>
+   <p>«Гнев небес» против нежити и демонов оставлен на ручное применение. Заклинание читается 2 секунды и может задеть соседнюю группу в радиусе 20 м. Для сравнения с прежним билдом запиши время и остаток маны после трёх одинаковых сборов.</p>
+   <div className="tal-fight-links"><a className="link" href="#journal">Журнал фарма</a><a className="link" href="https://mobalytics.gg/wow-forever/profile/jampanos-lz7ohi/classes/paladin-aoe-farming" target="_blank" rel="noopener">Печать и сбор паков · Jampanos</a></div>
+  </div>}
   <section className="tal-tips"><h2>{universalMode||edit&&savedUniversal?'Как экономить ману':'Ключевые таланты для АоЕ-фарма'}</h2>
    <div>{(universalMode||edit&&savedUniversal?[24,8,33]:keyTips).map(index=>{
     const t=nodes[index]

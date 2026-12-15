@@ -1,24 +1,25 @@
-import {nodes,points,same,target,universal,type Build} from './talent-data'
+import {nodes,points,same,target,universal,damageBuild,type Build} from './talent-data'
 import type {Data} from './game'
 
 export const roles=['Соло','Танк в группе','Боец в группе'] as const
 export const thresholds=[30,35,40,45,50,55,60]
-export const buildId=(a:Build)=>same(a,target)?1:same(a,universal)?2:3
+export const buildId=(a:Build)=>same(a,target)?1:same(a,universal)?2:same(a,damageBuild)?4:3
 export function profileFor(a:Build){
  const id=buildId(a)
  const rank=(spell:number)=>a[nodes.find(t=>t.spell===spell)!.index]
  return {
-  id,name:['','Из видео','Универсал','Моя сборка'][id],ranks:points(a).join('/'),
-  reserve:id===1?50:45,swift:!!rank(1310994),shield:!!rank(20925),
+  id,name:['','Из видео','Универсал','Моя сборка','Урон со щитом'][id],ranks:points(a).join('/'),
+  reserve:id===4?35:id===1?50:45,swift:!!rank(1310994),shield:!!rank(20925),
   favor:!!rank(20216),templar:!!rank(1311015),vow:!!rank(1328544)
  }
 }
 export type Profile=ReturnType<typeof profileFor>
-export const rotationLinks=['','#talents/rotation-video','#talents/rotation','#talents/rotation-mine']
+export const rotationLinks=['','#talents/rotation-video','#talents/rotation','#talents/rotation-mine','#talents/rotation-damage']
 // Preserve the original storage keys for the universal profile.
-const prefix=(id:number)=>id===1?'apl-video-':id===3?'apl-mine-':'apl-'
+const prefix=(id:number)=>id===1?'apl-video-':id===3?'apl-mine-':id===4?'apl-damage-':'apl-'
 export function savedRotation(d:Data,id:number){
  const role=d[prefix(id)+'role'],mana=d[prefix(id)+'reserve']
+ if(id===4&&role!==0)return null
  return typeof role==='number'&&roles[role]&&typeof mana==='number'&&thresholds.includes(mana)?{role,mana}:null
 }
 export const saveRotation=(id:number,role:number,mana:number):Data=>({
@@ -27,8 +28,47 @@ export const saveRotation=(id:number,role:number,mana:number):Data=>({
 export const limits=(mana:number)=>({ground:mana+10,shield:mana+7,damage:mana+25,wisdom:mana+10,empty:mana+18})
 export const fileName=(role:number,mana:number,p:Profile)=>'WoW-Forever-'+(p.id===3?'custom-':'')+p.ranks.replaceAll('/','-')+'-'+['solo','tank','group'][role]+'-'+mana+'.txt'
 
+export const damageLimits=(mana:number)=>({
+ ground:mana,judge:mana+10,shield:mana+20,extra:mana+25
+})
+// A dying selected mob should not veto the floor effect on a large pack.
+function damageRotation(mana:number,p:Profile){
+ const cost=damageLimits(mana)
+ return `# WoW Forever | Паладин 60 | ${p.name} ${p.ranks} | Соло
+# Одноручка и щит. Включи Work out of combat для ауры и неистовства.
+# Начни бой вручную. Перед большим сбором заранее включи «Печать Света».
+# Печать остаётся до конца боя. Прямое лечение, зелья и большие защитные умения вручную.
+# Освящение от ${cost.ground}% на 3+ целях. Две цели от ${cost.extra}%. Остановись перед заливкой.
+
+actions+=call_action_list,name=main,if=!player.is_mounted
+
+actions.main=righteous_fury,if=!player.in_combat&!buff.righteous_fury.up
+actions.main+=retribution_aura,if=!player.in_combat&!buff.retribution_aura.up
+actions.main+=seal_of_light,if=player.in_combat&!buff.seal_of_light.up
+actions.main+=call_action_list,name=fight,if=player.in_combat&!(target.incapacitated|target.feared|target.rooted)
+
+actions.fight=variable,name=pack,value=active_enemies.player.8>=3
+actions.fight+=variable,name=durable,value=target.boss|target.time_to_die>10
+actions.fight+=hammer_of_justice,if=target.is_casting_interruptible&!target.boss&target.distance<=10
+actions.fight+=holy_strike,if=target.distance<=5
+actions.fight+=holy_shield,if=!buff.holy_shield.up&active_enemies.player.8>=1&player.health.pct<45&mana.pct>=20
+
+# При четырёх и более врагах не оглядываемся на время жизни одной цели.
+actions.fight+=consecration,if=variable.pack&!player.moving&mana.pct>=${cost.ground}&(active_enemies.player.8>=4|target.boss|target.time_to_die>4)
+actions.fight+=holy_shield,if=!buff.holy_shield.up&!player.moving&active_enemies.player.8>=1&mana.pct>=${cost.shield}&(variable.pack|target.boss)
+actions.fight+=judgement,if=buff.seal_of_light.up&!player.moving&target.distance<=5&variable.durable&mana.pct>=${cost.judge}&!debuff.judgement_of_light.any.up&!debuff.judgement_of_wisdom.any.up
+
+# На остатках пака бережём ману. Никакой автоматической смены печати.
+actions.fight+=consecration,if=active_enemies.player.8=2&!player.moving&mana.pct>=${cost.extra}&target.time_to_die>8
+actions.fight+=exorcism,if=active_enemies.player.8=1&target.distance<=5&!player.moving&mana.pct>=${cost.extra}&target.time_to_die>4&(target.creature_type.undead|target.creature_type.demon)
+actions.fight+=hammer_of_wrath,if=active_enemies.player.8=1&!player.moving&mana.pct>=${cost.extra}&target.health.pct<=20&target.time_to_die>3
+actions.fight+=attack,if=target.distance<=5
+`
+}
+
 // Keep the exported file, displayed thresholds and clipboard text in sync.
 export function rotation(role:number,mana:number,p:Profile){
+ if(p.id===4&&role===0)return damageRotation(mana,p)
  const tank=role===1,solo=role===0
  const cost=limits(mana),video=p.id===1
  const shieldUnderPressure=p.shield?`

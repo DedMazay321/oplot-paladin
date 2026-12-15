@@ -3,7 +3,7 @@ import {readBuild,ready} from './talent-data'
 import {farmByLog,timerLocation,farms,farmBySlug,timerId,logName} from './farm-data'
 import {buildId,roles,rotationLinks,savedRotation,thresholds} from './universal-apl'
 
-export const builds=['Не отмечена','Из видео · 13/33/5','Универсал · 13/31/7','Своя сборка']
+export const builds=['Не отмечена','Из видео · 13/33/5','Универсал · 13/31/7','Своя сборка','Урон со щитом · 12/31/8']
 export const combined='Оружейная и Собор'
 export const routePath=(name:string)=>{
  const spot=farmByLog(name)
@@ -30,7 +30,7 @@ export function settings(d:Data){
  const a=readBuild(d)
  const build=ready(a)?buildId(a):0
  const last=Number(d['apl-last'])
- const selected=build||([1,2,3].includes(last)?last:2)
+ const selected=build||([1,2,3,4].includes(last)?last:2)
  const profile=savedRotation(d,selected)
  return {build,apl:profile?profile.role*100+profile.mana:0,rotationLink:rotationLinks[selected]}
 }

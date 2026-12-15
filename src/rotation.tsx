@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Check,ChevronDown,Copy,Download,Droplets,Shield,Swords,UserRound} from 'lucide-react'
 import type {Props} from './game'
 import {cap,conflict,total,type Build} from './talent-data'
-import {fileName,limits,profileFor,roles,rotation,rotationLinks,savedRotation,saveRotation,type Profile} from './universal-apl'
+import {fileName,limits,damageLimits,profileFor,roles,rotation,rotationLinks,savedRotation,saveRotation,type Profile} from './universal-apl'
 
 const signs=[UserRound,Shield,Swords]
 const spells={
@@ -12,8 +12,19 @@ const spells={
 } as const
 type Step=[keyof typeof spells,string]
 
-function Priority({p,role,mana}:{p:Profile,role:number,mana:number}){
- const [pack,showPack]=useState(true)
+function damageSteps(pack:boolean,mana:number){
+ const cost=damageLimits(mana)
+ const list:Step[]=[
+  ['light','Обновляй в бою, когда печать спала. Даже на низкой мане сохраняй Свет.'],
+  ['strike','Бей по готовности в ближнем бою. Удар с «Клятвой щита» помогает возвращать ману.']
+ ]
+ if(pack)list.push(['ground','От '+cost.ground+'% маны после остановки. На 4+ врагах ставь сразу. На трёх дождись цели с запасом жизни больше 4 сек. или выбери босса.'])
+ list.push(['shield',(pack?'На паке':'На боссе')+' от '+cost.shield+'% маны. При здоровье ниже 45% щит поднимается в приоритете и доступен от 20% маны.'])
+ list.push(['judge','От '+cost.judge+'% маны по боссу или цели, которая проживёт больше 10 сек. Не затирай действующее правосудие Света или Мудрости.'])
+ if(!pack)list.push(['exorcism','От '+cost.extra+'% маны по нежити и демонам вблизи, если цель проживёт больше 4 сек.'],['hammer','От '+cost.extra+'% маны при здоровье цели до 20% и запасе жизни больше 3 сек.'])
+ return list
+}
+function generalSteps(p:Profile,role:number,mana:number,pack:boolean){
  const cost=limits(mana),tank=role===1
  const list:Step[]=[['strike',p.vow?'Бей по готовности. «Клятва щита» позволяет блокировать заклинания на 6 сек.':'Бей по готовности в ближнем бою. Между ударами оставь автоатаку.']]
  if(tank){
@@ -29,6 +40,11 @@ function Priority({p,role,mana}:{p:Profile,role:number,mana:number}){
   list.push(['exorcism','Только по нежити и демонам вблизи, от '+cost.damage+'% маны. До гибели цели больше 5 сек.'])
   list.push(['hammer','Остановись для добивания, если у врага осталось до 20% здоровья и больше 3 сек. жизни. Мана от '+cost.damage+'%.'])
  }
+ return list
+}
+function Priority({p,role,mana}:{p:Profile,role:number,mana:number}){
+ const [pack,showPack]=useState(true)
+ const list=p.id===4?damageSteps(pack,mana):generalSteps(p,role,mana,pack)
  return <div className="apl-order">
   <div className="apl-row">
    <h3>Приоритет умений</h3>
@@ -55,11 +71,12 @@ function Editor({p,d,update,partial}:{p:Profile,partial:boolean}&Props){
  const {role,mana}=draft??saved??{role:0,mana:p.reserve}
  const changed=!saved||saved.role!==role||saved.mana!==mana
  const cost=limits(mana)
+ const dmg=p.id===4?damageLimits(mana):null
  const [state,setState]=useState(''),[expanded,toggle]=useState(false)
  const area=useRef<HTMLTextAreaElement>(null)
  useEffect(()=>{if(expanded)area.current?.scrollIntoView({block:'nearest'})},[expanded])
  const text=rotation(role,mana,p)
- const special=[p.swift&&role!==1?'swift_judgement':'',p.templar?'templars_bulwark':''].filter(Boolean)
+ const special=dmg?[]:[p.swift&&role!==1?'swift_judgement':'',p.templar?'templars_bulwark':''].filter(Boolean)
  useEffect(()=>{setState('')},[text])
  useEffect(()=>{
   if(state==='manual'){area.current?.focus();area.current?.select()}
@@ -74,12 +91,12 @@ function Editor({p,d,update,partial}:{p:Profile,partial:boolean}&Props){
  return <>
   <div className="apl-row apl-head">
    <h2 id="apl-title">Ротация <span>{p.name} · {p.ranks}</span></h2>
-   <div role="group" aria-label="Роль" className="tal-cases">
+   {dmg?<span className="apl-solo"><Swords size={16}/>Соло · без прямого лечения</span>:<div role="group" aria-label="Роль" className="tal-cases">
     {roles.map((name,i)=>{const Icon=signs[i];return <button key={name} onClick={()=>setDraft({role:i,mana})} aria-pressed={role===i}><Icon size={16}/>{name}</button>})}
-   </div>
+   </div>}
   </div>
   <p className="apl-prep"><b>Перед боем</b> {[
-   'Возьми одноручку и щит. Включи «Праведное неистовство» и «Ауру воздаяния». Начинай бой вручную.',
+   dmg?'Возьми одноручку и щит. Проверь «Ауру воздаяния» и «Праведное неистовство». Перед сбором включи «Печать Света» вручную. В бою APL продлит её сам.':'Возьми одноручку и щит. Включи «Праведное неистовство» и «Ауру воздаяния». Начинай бой вручную.',
    'Включи «Праведное неистовство», выбери ауру под группу. При потере угрозы используй «Правосудие» вручную.',
    'Выключи «Праведное неистовство» и сними «Печать ярости». Дождись, пока танк соберёт врагов.'
   ][role]}</p>
@@ -94,18 +111,23 @@ function Editor({p,d,update,partial}:{p:Profile,partial:boolean}&Props){
      <div><span>Чаще атаковать</span><button className="link" onClick={()=>setDraft({role,mana:p.reserve})}>Сбросить</button><span>Беречь ману</span></div>
     </div>
     <ul className="tal-rules" aria-live="polite">
+     {dmg?<><li><b>От {dmg.ground}%</b><span>Освящение на 3+ врагах</span></li>
+      <li><b>От {dmg.judge}%</b><span>Правосудие Света на живучей цели</span></li>
+      <li><b>От {dmg.shield}%</b><span>Щит небес на группе или боссе</span></li>
+      <li><b>От {dmg.extra}%</b><span>Освящение на двух врагах, Экзорцизм и Молот гнева на одном</span></li></>:<>
      <li><b>От {cost.ground}%</b><span>Освящение на 3+ врагах</span></li>
      {p.shield&&<li><b>От {cost.shield}%</b><span>Щит небес под нагрузкой</span></li>}
      <li><b>От {cost.damage}%</b><span>Экзорцизм и Молот гнева</span></li>
+     </>}
     </ul>
-    <p className="apl-note">{role===1?'Для удержания угрозы можешь ставить «Освящение» вручную ниже порога.':p.id===1?'На группе сохраняй Свет. Мудрость пригодится против одной живучей цели.':'При нехватке маны переходи на Мудрость, если хватает здоровья.'} Порог ограничивает траты, но не гарантирует остаток маны.</p>
-    <button className="link tal-persist" disabled={!changed} onClick={()=>{update(saveRotation(p.id,role,mana));setDraft(null)}}>{changed?'Запомнить роль и порог':<><Check size={16}/>Роль и порог сохранены</>}</button>
+    <p className="apl-note">{dmg?'Если приходится пить после каждого пака, подними порог на 5%. На ходу APL не ставит «Освящение».':role===1?'Для удержания угрозы можешь ставить «Освящение» вручную ниже порога.':p.id===1?'На группе сохраняй Свет. Мудрость пригодится против одной живучей цели.':'При нехватке маны переходи на Мудрость, если хватает здоровья.'} Порог ограничивает траты, но не гарантирует остаток маны.</p>
+    <button className="link tal-persist" disabled={!changed} onClick={()=>{update(saveRotation(p.id,role,mana));setDraft(null)}}>{changed?(dmg?'Запомнить порог':'Запомнить роль и порог'):<><Check size={16}/>{dmg?'Порог сохранён':'Роль и порог сохранены'}</>}</button>
     <div className="tal-export">
      <button className="tal-main" onClick={()=>void copy()}>{state==='done'?<Check size={17}/>:<Copy size={17}/>}{state==='done'?'Скопировано':'Скопировать APL'}</button>
      <a className="tal-plain" download={fileName(role,mana,p)} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}><Download size={17}/>Скачать .txt</a>
     </div>
     <button className="link apl-code" aria-expanded={expanded} aria-controls="apl-code" onClick={()=>toggle(!expanded)}><ChevronDown size={16}/>{expanded?'Скрыть код':'Показать код APL'}</button>
-    <p role="status" className="apl-note">{state==='manual'?'Скопируй выделенный текст вручную. ':state==='done'?'Код скопирован. ':''}После изменения настроек скопируй код заново. Включи лечение на себя. Защитные умения и очищение применяй вручную.</p>
+    <p role="status" className="apl-note">{state==='manual'?'Скопируй выделенный текст вручную. ':state==='done'?'Код скопирован. ':''}После изменения настроек скопируй код заново. {dmg?'Лечение и зелья оставлены тебе.':'Включи лечение на себя.'} Защитные умения и очищение применяй вручную.</p>
    </div>
   </div>
   <div id="apl-code" hidden={!expanded}>
@@ -122,7 +144,7 @@ export function Rotation({a,d,update}:{a:Build}&Props){
   {!used||broken?<div className="apl-empty">
    <h2 id="apl-title">Ротация <span>Моя сборка</span></h2>
    <p>{broken?'Исправь распределение очков в дереве, чтобы получить код для своей сборки.':'Добавь таланты в дерево выше или открой ротацию готовой сборки.'}</p>
-   <div className="tal-export"><a href={rotationLinks[1]} className="tal-plain">Из видео · 13/33/5</a><a href={rotationLinks[2]} className="tal-plain">Универсал · 13/31/7</a></div>
+   <div className="tal-export"><a href={rotationLinks[1]} className="tal-plain">Из видео · 13/33/5</a><a href={rotationLinks[2]} className="tal-plain">Универсал · 13/31/7</a><a href={rotationLinks[4]} className="tal-plain">Урон со щитом · 12/31/8</a></div>
   </div>:<Editor key={p.id} p={p} d={d} update={update} partial={used<cap}/>}
  </section>
 }

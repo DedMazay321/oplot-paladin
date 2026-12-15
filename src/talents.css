@@ -391,3 +391,18 @@ body:has(.tal-sheet[open]){overflow:hidden}
 .tal-controls .tal-toggle button{flex-shrink:0}
 @media(max-width:610px){.tal-controls .tal-toggle button{min-width:max-content;flex:1 0 auto}}
 @media(max-width:355px){.tal-controls .tal-toggle button{font-size:.77rem;padding-inline:1px}}
+.tal-damage{background:linear-gradient(112deg,#282332,#142235 65%);border-color:#574250}
+.tal-damage summary{width:fit-content;color:var(--gold);cursor:pointer;font-size:.925rem;padding-top:10px;font-weight:550}
+.tal-damage-diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:12px}
+.tal-damage-diff button{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:.95rem;padding:10px 0;border-top:1px solid #39475c;color:#c5d5e8;text-align:left}
+.tal-damage-diff b{color:var(--diff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tal-damage-diff button:hover{color:#ffdc95}
+.tal-damage-note{font-size:.875rem;line-height:1.45;margin:7px 0 0;color:#aabed2}
+.apl-solo{display:flex;align-items:center;gap:7px;color:#99e5c4;font-size:.94rem;font-weight:550}
+@media(max-width:720px){
+ .tal-damage-diff{grid-template-columns:1fr}
+ .tal-controls .tal-toggle{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tal-controls .tal-toggle button{min-width:0;padding:5px 2px;min-height:38px;white-space:normal}
+ .tal-controls .tal-toggle button svg{display:block}
+}
+@media(max-width:370px){.tal-controls .tal-toggle button svg{display:none}}
