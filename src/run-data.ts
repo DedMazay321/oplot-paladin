@@ -1,0 +1,71 @@
+import type {Data,Run} from './game'
+import {readBuild,ready,same,target,universal} from './talent-data'
+import {farmByLog,timerLocation,farms,farmBySlug,timerId,logName} from './farm-data'
+import {roles} from './universal-apl'
+
+export const builds=['Не отмечена','Из видео · 13/33/5','Универсал · 13/31/7','Своя сборка']
+export const combined='Оружейная и Собор'
+export const routePath=(name:string)=>{
+ const spot=farmByLog(name)
+ return spot?'#route/'+spot.slug:name===combined?'#route/monastery':'#journal'
+}
+export const lastRoute=(d:Data)=>farms.find(f=>f.id===d.lastRoute)
+export function routeLocation(d:Data,focus:string){
+ const named=farmBySlug(focus)
+ if(named)return logName(named)
+ if(focus==='monastery')return combined
+ const active=timerLocation(d)
+ if(active&&active!=='Другое')return active
+ const last=lastRoute(d)
+ return last?logName(last):combined
+}
+export const stepId=(slug:string,n:number)=>'stage-'+slug+'-'+n
+export const mapKey=(slug:string)=>'map-stop-'+slug
+
+// A saved rotation is identified by its role and mana threshold. Zero means unknown.
+export const thresholds=[30,35,40,45,50,55,60]
+export const rotations=roles.flatMap((name,i)=>thresholds.map(n=>({id:i*100+n,label:name+' · '+n+'%'})))
+export const rotationName=(value?:number)=>rotations.find(p=>p.id===value)?.label
+export function settings(d:Data){
+ const a=readBuild(d)
+ const build=same(a,target)?1:same(a,universal)?2:ready(a)?3:0
+ const role=d['apl-role'],reserve=d['apl-reserve']
+ const apl=typeof role==='number'&&typeof reserve==='number'&&roles[role]&&thresholds.includes(reserve)?role*100+reserve:0
+ return {build,apl}
+}
+export function runSettings(d:Data){
+ if(!d.timer&&!d.timed)return settings(d)
+ return {build:Number(d.timerBuild||0),apl:Number(d.timerApl||0)}
+}
+export function startRun(d:Data,location:string,now:number):Data{
+ const {build,apl}=settings(d),id=timerId(location)
+ return {timer:now,timed:null,timerFarm:id||null,timerBuild:build,timerApl:apl,...(id&&id!==102?{lastRoute:id}:{})}
+}
+export const clearTimer:Data={timer:null,timed:null,timerFarm:null,timerBuild:null,timerApl:null}
+export const shortStats=(r:Pick<Run,'build'|'apl'>)=>[r.build?builds[r.build]:'',rotationName(r.apl)].filter(Boolean).join(' · ')
+export function experiments(list:Run[],where:string){
+ const sets=new Map<string,Run[]>()
+ for(const r of list){
+  if(r.location!==where||(!r.build&&!r.apl&&r.mana==null))continue
+  const key=(r.build||0)+'-'+(r.apl||0)
+  if(!sets.has(key))sets.set(key,[])
+  sets.get(key)!.push(r)
+ }
+ return Array.from(sets,([key,rs])=>{
+  const count=rs.length,minutes=rs.reduce((a,r)=>a+r.minutes,0)
+  const profit=rs.reduce((a,r)=>a+r.loot-r.cost,0)
+  const samples=rs.filter(r=>r.mana!=null)
+  const mana=samples.length?Math.round(samples.reduce((a,r)=>a+r.mana!,0)/samples.length):null
+  return {key,profile:rs[0],count,rate:Math.round(profit*6000/minutes)/100,mean:Math.round(minutes*10/count)/10,mana,samples:samples.length}
+ }).sort((a,b)=>b.rate-a.rate||b.count-a.count)
+}
+export function exportRuns(list:Run[]){
+ const field=(s:string|number)=>{
+  if(typeof s==='number')return String(s).replace('.',',')
+  const literal=/^\s*[=+@-]/.test(s)?"'"+s:s
+  return '"'+literal.replaceAll('"','""')+'"'
+ }
+ const rows:(string|number)[][]=[['Дата','Место','Минуты','Добыча','Расходы','Чистыми','Золото в час','Сборка','Ротация и порог','Мана в конце, %','Заметка']]
+ for(const r of list)rows.push([r.date,r.location,r.minutes,r.loot,r.cost,Math.round((r.loot-r.cost)*10000)/10000,Math.round((r.loot-r.cost)*6000/r.minutes)/100,r.build?builds[r.build]:'',rotationName(r.apl)||'',r.mana??'',r.note])
+ return '\uFEFF'+rows.map(row=>row.map(field).join(';')).join('\r\n')
+}

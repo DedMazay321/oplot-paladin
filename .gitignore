@@ -1,0 +1,7 @@
+node_modules/
+.env*
+*.log
+*.tsbuildinfo
+*.zip
+*.csv
+oplot-*.json

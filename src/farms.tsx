@@ -1,0 +1,168 @@
+import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {Star,Compass,Map,BookOpen,MapPin,Copy,Check,Info,ChevronDown,Shield,Timer,Search,X,TrendingUp,AlertTriangle,PackageOpen,Footprints,Coins} from 'lucide-react'
+import {type Props,totals,gold,covered,item} from './game'
+import {known,detailUrl} from './aoe-data'
+import {FarmMap} from './farm-map'
+import {RunClock} from './run-clock'
+import {Stamp} from './ui'
+import {farms,types,stages,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
+
+export function View({f}:{f:Place}){
+ const x=(f.id-1)%4,y=Math.floor((f.id-1)/4)
+ return <div className="farm-land" aria-hidden><i style={{'--col':x,'--row':y} as CSSProperties}/></div>
+}
+function Mark({f,d,update,wide=false}:{f:Place,wide?:boolean}&Props){
+ const fav=!!d[favKey(f)]
+ return <button className={'farm-fav'+(wide?' wide':'')} onClick={()=>update({[favKey(f)]:!fav})} aria-pressed={fav}
+  aria-label={(fav?'Убрать из избранного · ':'В избранное · ')+f.name} title={fav?'Убрать из избранного':'В избранное'}>
+  <Star size={18} fill={fav?'currentColor':'none'}/>{wide&&(fav?'В избранном':'В избранное')}
+ </button>
+}
+function Way({f}:{f:Place}){
+ const [state,set]=useState(0)
+ const cmd='/way '+f.pin+' '+f.name
+ async function copy(){
+  try{await navigator.clipboard.writeText(cmd);set(1)}catch{set(2)}
+ }
+ useEffect(()=>{if(state!==1)return;const id=setTimeout(()=>set(0),2500);return()=>clearTimeout(id)},[state])
+ return <div className="farm-pin">
+  <span><MapPin size={16}/>{f.zone}{f.pin?' · '+f.pin.replaceAll('.',',').replace(' ',' / '):''}</span>
+  {f.pin&&<button className="link" onClick={()=>void copy()}>{state===1?<><Check size={15}/>Скопировано</>:<><Copy size={15}/>Метка цели</>}</button>}
+  {state===2&&<input aria-label="Команда для чата" readOnly value={cmd} onFocus={e=>e.currentTarget.select()}/>}
+ </div>
+}
+function Details({f,d,update,close}:{f:Place,close:()=>void}&Props){
+ const dialog=useRef<HTMLDialogElement>(null)
+ const {runs}=totals(d)
+ const {rate,count,minutes,net}=allRuns(runs,logName(f)),tried=!!d[tryKey(f)]||!!count
+ const timed=!!(d.timer||d.timed)
+ useEffect(()=>{
+  const el=dialog.current!
+  el.showModal()
+  return ()=>el.close()
+ },[])
+ return <dialog className="farm-dialog" ref={dialog} aria-label={f.name} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  <article>
+   <div className="farm-dtop">
+    <span><Compass size={17}/>{types[f.type]}</span>
+    <button onClick={close} aria-label="Закрыть маршрут"><X size={21}/></button>
+   </div>
+   <div className="farm-banner"><View f={f}/><div>
+    <span className={'farm-grade gr'+f.level}>{stages[f.level]}</span>
+    <h2>{f.name}</h2><p>{f.targets}</p>
+   </div></div>
+   <div className="farm-detail">
+    <FarmMap f={f} d={d} update={update}/>
+    <Way f={f}/>
+    <p>{f.access}</p>
+    <div className="farm-toolstrip">
+     <a className="trip-track" href={'#route/'+f.slug}><Footprints size={16}/>К этапам захода</a>
+     <Mark {...{f,d,update}} wide/>
+     <button className="farm-tried" aria-pressed={tried} disabled={!!count} onClick={()=>update({[tryKey(f)]:!tried})}><Check size={16}/>{count?'Есть в журнале':tried?'Уже пробовал':'Отметить заход'}</button>
+    </div>
+    <div className="farm-dcols">
+     <section>
+      <h3><Footprints size={18}/>Как пройти в соло</h3>
+      <ol>{f.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
+      <div className="farm-risk"><AlertTriangle size={17}/><span>{f.risk}</span></div>
+      {f.video&&<div className="farm-orig"><a href="#route/monastery" className="link">Чек-лист монастыря</a><Stamp time={f.video}/></div>}
+     </section>
+     <section>
+      <h3><PackageOpen size={19}/>Что забирать</h3>
+      <ul>{f.loot.map(id=><li key={id}><a target="_blank" rel="noopener" href={detailUrl(id)}>
+       <img alt="" width={33} height={33} src={'./gear/'+id+'.png'}/><span>{material[id]}</span>
+       {f.id===4&&known(d,id)&&<Check className="success" aria-label="Уже есть" size={16}/>}
+      </a></li>)}</ul>
+      <p>{f.sell}</p>
+      {f.id===4&&<a href="#aoe" className="link farm-orig">Сверить с АоЕ-бисом</a>}
+      {count>0&&<div className="farm-info"><strong>Твой результат · {gold(rate!)} з./ч</strong>Заходов {count} · {minutes} мин · {gold(net)} з. чистыми</div>}
+     </section>
+    </div>
+    <div className="farm-sources"><span>Источники</span>{f.links.map(([text,url])=><a className="link" key={url} href={url} rel="noopener" target="_blank">{text}</a>)}</div>
+    <small>{f.pin&&'Координаты приблизительные. С аддоном TomTom вставь метку в чат, когда будешь в этой зоне. '}Добыча зависит от удачи. Часть карт и таблиц основана на данных классической версии.</small>
+   </div>
+   <div className="farm-dfoot">
+    <RunClock d={d} update={update} route farm={f}/>
+    {!timed&&<a className="link" href={'#journal/'+f.slug}><BookOpen size={16}/>Внести вручную</a>}
+   </div>
+  </article>
+ </dialog>
+}
+
+const initial={q:'',level:-1,goal:-1,kind:-1,rank:false,untested:false}
+type Filter=typeof initial
+function Pick({items,value,name,choose}:{items:readonly string[],name:string,value:number,choose:(v:number)=>void}){
+ return <label className="farm-select"><select aria-label={name} value={value} onChange={e=>choose(Number(e.target.value))}>
+  <option value={-1}>{name}</option>{items.map((s,i)=><option key={i} value={i}>{s}</option>)}
+ </select><ChevronDown size={16}/></label>
+}
+export function Farms({d,update,focus}:{focus:string}&Props){
+ const [filter,set]=useState<Filter>(initial)
+ const fromList=useRef(false)
+ useEffect(()=>{window.scrollTo(0,0)},[])
+ const {runs}=totals(d)
+ const chosen=farmBySlug(focus)
+ useEffect(()=>{if(!chosen)fromList.current=false},[chosen])
+ const favs=farms.filter(f=>d[favKey(f)]).length
+ const attempted=farms.filter(f=>d[tryKey(f)]||runs.some(r=>r.location===logName(f))).length
+ const list=results(d,runs,filter)
+ const prep=(!covered(d,item('blade'))&&!known(d,13361))||(!covered(d,item('shield'))&&![13375,278216,1168].some(id=>known(d,id)))
+ function change(next:Partial<Filter>){set(prev=>({...prev,...next}))}
+ function close(){
+  if(fromList.current&&window.history.length>1){fromList.current=false;window.history.back()}
+  else window.location.replace('#farm')
+ }
+ const current=farmByTimer(d)
+ return <section className="farm-page">
+  {chosen&&<Details key={chosen.id} f={chosen} d={d} update={update} close={close}/>}
+  <div className="farm-head">
+   <div><div className="server">Паладин 60<i/>Защита<i/>Орда<i/>Европа PvP</div><h1>Соло-фарм</h1></div>
+   <div className="farm-track"><span>Опробовано</span><strong>{attempted} из {farms.length}</strong><div><i style={{width:100*attempted/farms.length+'%'}}/></div></div>
+  </div>
+  <div className="farm-intro" onClick={e=>{if((e.target as Element).closest('a[href^="#farm/"]'))fromList.current=true}}>
+   <Shield size={19}/><span>{prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
+  </div>
+  {!!(d.timer||d.timed)&&<div className="farm-live"><a className="link" onClick={()=>{fromList.current=!!current}} href={current?'#farm/'+current.slug:'#journal'}><Timer size={16}/>{current?.name||'Заход в журнале'}</a><RunClock d={d} update={update} route farm={current}/></div>}
+  <section className="farm-filter panel" aria-label="Подбор места">
+   <div className="farm-tabs" role="group" aria-label="Тип места">
+    {['Все места',...types,'Избранное'].map((label,i)=><button key={label} aria-pressed={filter.kind===i-1} onClick={()=>change({kind:i-1})}>{i===4&&<Star size={15}/>}{label}{i===4&&' · '+favs}</button>)}
+   </div>
+   <div className="farm-fields">
+    <label className="farm-search"><Search size={17}/><input aria-label="Поиск места или добычи" placeholder="Локация, моб или добыча" value={filter.q} onChange={e=>change({q:e.target.value})}/>{filter.q&&<button aria-label="Очистить поиск" onClick={()=>change({q:''})}><X size={17}/></button>}</label>
+    <Pick name="Любая добыча" items={purposes} value={filter.goal} choose={goal=>change({goal})}/>
+    <Pick name="Любая сложность" items={stages} value={filter.level} choose={level=>change({level})}/>
+    <button className="farm-button" aria-pressed={filter.untested} onClick={()=>change({untested:!filter.untested})}>Ещё не пробовал</button>
+    <button className="farm-button" aria-pressed={filter.rank} onClick={()=>change({rank:!filter.rank})}><TrendingUp size={16}/>По доходу</button>
+   </div>
+  </section>
+  <div className="farm-count"><span role="status">Найдено {list.length} из {farms.length}</span>
+   {Object.keys(initial).some(k=>filter[k as keyof Filter]!==initial[k as keyof Filter])&&<button className="link" onClick={()=>set(initial)}>Сбросить фильтры</button>}
+   <a className="link" href="#journal"><BookOpen size={16}/>Журнал фарма</a>
+  </div>
+  {filter.rank&&<p className="farm-sortinfo">Сверху места с наибольшим доходом за час по твоим записям. Из суммы добычи вычитаются все расходы. Места без замеров идут в конце.</p>}
+  {list.length?<div className="farm-grid">
+   {list.map(({f,stats,tried})=><article className="farm-card panel" key={f.id}>
+    <a className="farm-open" href={'#farm/'+f.slug} aria-label={'Маршрут · '+f.name+' · '+f.subtitle} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)fromList.current=true}}>
+     <div className="farm-banner"><View f={f}/>
+      <div><span className={'farm-grade gr'+f.level}>{stages[f.level]}</span><h2>{f.name}</h2></div>
+     </div>
+     <div className="farm-body">
+      <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
+      <p>{f.subtitle}</p>
+      <div className="farm-loot">{f.loot.map(id=><img key={id} src={'./gear/'+id+'.png'} width={32} height={32} title={material[id]} alt={material[id]}/>)}
+       <span>{stats.rate!==null?<b title={'Заходов '+stats.count+' · '+stats.minutes+' мин'} className={stats.rate<0?'negative':'success'}>{gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
+      </div>
+     </div>
+    </a>
+    <Mark {...{f,d,update}}/>
+    <div className="farm-bottom"><a className="link" href={'#farm/'+f.slug} onClick={()=>{fromList.current=true}}><Map size={16}/>Карта и путь</a>
+     {current?.id===f.id&&d.timed?<a className="link" href="#journal">Записать доход</a>:
+      <a className="farm-log" href={'#route/'+f.slug}><Footprints size={15}/>{current?.id===f.id?'Продолжить':'Этапы захода'}</a>}</div>
+   </article>)}
+  </div>:<div className="panel farm-empty"><Search size={25}/><h2>{filter.kind===3&&!favs?'Здесь будут избранные места':'Нет подходящих мест'}</h2><p>{filter.kind===3&&!favs?'Нажми звезду на карточке нужного маршрута.':'Сними ограничение по сложности или попробуй другое название.'}</p><button className="link" onClick={()=>set(initial)}>Все места</button></div>}
+  <section className="panel farm-about">
+   <div><h2><Info size={18}/>Как выбрать сложность</h2><p>«Для старта» подходит для проверки снаряжения на 60-м уровне. На средней сложности сначала проверь одну группу. Для высокой пригодятся четыре части Крол’дока, лечебная кираса и щит с шипом.</p><a className="link" href="#aoe">АоЕ-бис</a> · <a className="link" href="#talents">Таланты</a></div>
+   <div><h2><Coins size={18}/>Как сравнить места</h2><p>Запиши по три круга в каждом месте. Учти время в пути и затраты на ремонт. Учитывай только проданную добычу. Если достигнут лимит в пять входов за час для подземелья, переключись на открытый мир.</p><a className="link" target="_blank" rel="noopener" href="https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-11-2026/2403040">Ограничения от Blizzard</a></div>
+  </section>
+ </section>
+}

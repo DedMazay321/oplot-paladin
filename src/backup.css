@@ -1,0 +1,18 @@
+.backups{width:min(460px,94vw);max-height:92dvh;background:var(--card);color:#e9edf4;border:1px solid #3e4a5e;border-radius:16px;padding:24px;box-shadow:0 12px 64px #0009;white-space:normal;font:1rem/1.5 Inter,Arial,sans-serif}
+.backups::backdrop{background:#050a14ce;backdrop-filter:blur(4px)}
+.backups .data-title,.backups button{display:flex;align-items:center;gap:8px}
+.backups .data-title{justify-content:space-between}
+.backups h2{color:var(--cream);font:700 1.55rem/1.2 var(--serif)}
+.backups p{margin:12px 0 0;color:#bdc9dc;font-size:.92rem;line-height:1.55}
+.data-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.backups button{justify-content:center;min-height:36px;font-size:.92rem;font-weight:600}
+.backups .data-title button{width:36px}
+.data-actions button{flex:1 1 158px;padding:10px 6px;border-radius:8px;border:1px solid #39465a;background:#1a2535}
+.data-actions button:first-child{color:#15110c;background:var(--gold);border-color:var(--gold)}
+.backups button:hover{filter:brightness(1.13)}
+.backups .share-data,.confirm-data{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.share-data button,.backups p[role=status]{color:var(--gold)}
+.backups .share-data p{font-size:.84rem;margin-top:6px;color:var(--dim)}
+.confirm-data b{color:#ffc4a0}
+.tools .cloud.negative svg{color:var(--red)}
+@media(max-width:500px){.backups{padding:18px}}
