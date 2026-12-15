@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-mobs','farm-videos','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-repair','farm-mobs','farm-videos','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -31,6 +31,28 @@ async function test(){
   check('farm-videos.png')
   check('farm-pulls.png')
   assert.equal(farms.length,36)
+  const {repairMap,repairFor,waypoint}=data
+  for(const farm of farms){
+    const {map,region,shops}=repairFor(farm.slug)
+    const layer=repairMap(farm)
+    assert(layer.world&&layer.title===region&&layer.image===map+'.webp',farm.slug)
+    check('maps/'+layer.image)
+    assert(shops.length>0&&new Set(shops.map(s=>s.id)).size===shops.length)
+    assert.equal(layer.stops.length,shops.length+Number(!!farm.pin&&farm.zone===region))
+    for(const s of layer.stops)assert(s.at.length===2&&s.at.every(n=>n>0&&n<100))
+    for(const v of shops){
+      assert(v.id&&v.name&&v.hub&&v.tip&&['Орда','Обе фракции'].includes(v.side))
+      assert.equal(waypoint(v,map),'/way #'+map+' '+v.at.join(' ')+' '+v.name)
+      assert(find(v.name).includes(farm.slug),v.name)
+    }
+  }
+  assert.equal(waypoint(repairFor('ravenhill').shops[0],1434),'/way #1434 35.7 10.7 Жаклина Драмет')
+  assert.equal(repairFor('dalson').map,1420)
+  assert.equal(repairFor('armory').shops[1].id,2137)
+  assert.equal(repairFor('kroldok').shops[0].id,256657)
+  assert.equal(repairFor('shore').shops[0].id,260566)
+  assert.equal(repairFor('fishing').shops.length,2)
+  console.log('OK • проверены метки ремонта и команды TomTom для '+farms.length+' мест')
   assert.deepEqual(find('',4),Object.keys(camps).filter(id=>!camps[id].scattered))
   const {clips,clipUrl,clipTime,videoOrder}=data
   assert.deepEqual(find('',5),videoOrder)
@@ -141,7 +163,8 @@ async function test(){
   assert(ready(damageBuild))
   assert.equal(damage.id,4)
   assert.equal(damage.ranks,'12/31/8')
-  assert.deepEqual(damageLimits(damage.reserve),{ground:35,judge:45,shield:55,extra:60})
+  assert.equal(damage.reserve,45)
+  assert.deepEqual(damageLimits(damage.reserve),{ground:55,three:75,shield:30,extra:85})
   for(const [id,rank] of [[20262,5],[1237268,2],[20150,2],[20177,5],[20060,5],[20117,3],[1328544,1],[20216,0]]){
     assert.equal(damageBuild[nodes.find(n=>n.spell===id).index],rank)
   }
@@ -154,12 +177,17 @@ async function test(){
     assert.equal(fileName(0,mana,damage),'WoW-Forever-12-31-8-solo-'+mana+'.txt')
     assert(!/undefined|NaN|holy_light|flash_of_light|divine_favor|swift_judgement|seal_of_(wisdom|command|fury|righteousness)|potion/.test(code))
     assert(code.includes('seal_of_light,if=player.in_combat&!buff.seal_of_light.up'))
-    assert(code.includes('judgement,if=buff.seal_of_light.up'))
-    assert(code.includes('mana.pct>='+(mana+10)+'&!debuff.judgement_of_light.any.up'))
-    assert(code.includes('consecration,if=variable.pack&!player.moving&mana.pct>='+mana+'&(active_enemies.player.8>=4|'))
-    assert(code.includes('consecration,if=active_enemies.player.8=2&!player.moving&mana.pct>='+(mana+25)+'&'))
-    assert(code.includes('mana.pct>='+(mana+20)+'&(variable.pack|target.boss)'))
-    assert(code.indexOf('+=holy_strike,')<code.indexOf('+=consecration,'))
+    const casts=code.split('\n').filter(l=>l.startsWith('actions.fight'))
+    const rules=name=>casts.filter(l=>l.includes('='+name+',')).map(l=>l.split(',if=')[1])
+    assert.equal(casts[0],'actions.fight=holy_strike,if=target.distance<=5')
+    assert.deepEqual(rules('consecration'),[
+      '!player.moving&active_enemies.player.8>=4&mana.pct>='+(mana+10),
+      '!player.moving&active_enemies.player.8=3&mana.pct>='+(mana+30)+'&(target.boss|target.time_to_die>6)'
+    ])
+    assert.deepEqual(rules('holy_shield'),['!buff.holy_shield.up&active_enemies.player.8>=1&player.health.pct<55&mana.pct>='+(mana-15)])
+    assert.equal(rules('judgement').length+rules('hammer_of_wrath').length,0)
+    assert(rules('exorcism')[0].includes('mana.pct>='+(mana+40)+'&target.time_to_die>10'))
+    assert(casts.at(-1).includes('attack,if=target.distance<=5'))
     for(const line of code.split('\n').filter(l=>l.startsWith('actions'))){
       assert.equal(line.split('(').length,line.split(')').length)
     }

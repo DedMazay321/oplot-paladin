@@ -9,7 +9,7 @@ export type Trail={
 function stop(name:string,x:number,y:number,tip:string,...via:Point[]):Stop{
  return {name,at:[x,y],tip,via}
 }
-function zone(id:number,stops:Stop[],note?:string):Trail{
+export function zone(id:number,stops:Stop[],note?:string):Trail{
  return {tab:'К месту',title:'',image:id+'.webp',width:1002,height:668,world:true,source:'https://forevercraft.ru/maps/?map='+id,stops,note}
 }
 function floor(tab:string,title:string,guide:string,image:string,width:number,height:number,stops:Stop[],note?:string):Trail{

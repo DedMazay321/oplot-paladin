@@ -9,7 +9,7 @@ export function profileFor(a:Build){
  const rank=(spell:number)=>a[nodes.find(t=>t.spell===spell)!.index]
  return {
   id,name:['','Из видео','Универсал','Моя сборка','Урон со щитом'][id],ranks:points(a).join('/'),
-  reserve:id===4?35:id===1?50:45,swift:!!rank(1310994),shield:!!rank(20925),
+  reserve:id===1?50:45,swift:!!rank(1310994),shield:!!rank(20925),
   favor:!!rank(20216),templar:!!rank(1311015),vow:!!rank(1328544)
  }
 }
@@ -29,16 +29,17 @@ export const limits=(mana:number)=>({ground:mana+10,shield:mana+7,damage:mana+25
 export const fileName=(role:number,mana:number,p:Profile)=>'WoW-Forever-'+(p.id===3?'custom-':'')+p.ranks.replaceAll('/','-')+'-'+['solo','tank','group'][role]+'-'+mana+'.txt'
 
 export const damageLimits=(mana:number)=>({
- ground:mana,judge:mana+10,shield:mana+20,extra:mana+25
+ ground:mana+10,three:mana+30,shield:mana-15,extra:mana+40
 })
 // A dying selected mob should not veto the floor effect on a large pack.
 function damageRotation(mana:number,p:Profile){
  const cost=damageLimits(mana)
  return `# WoW Forever | Паладин 60 | ${p.name} ${p.ranks} | Соло
 # Одноручка и щит. Включи Work out of combat для ауры и неистовства.
-# Начни бой вручную. Перед большим сбором заранее включи «Печать Света».
-# Печать остаётся до конца боя. Прямое лечение, зелья и большие защитные умения вручную.
-# Освящение от ${cost.ground}% на 3+ целях. Две цели от ${cost.extra}%. Остановись перед заливкой.
+# Перед сбором включи «Печать Света». При нехватке маны выбери «Благословение мудрости» вручную.
+# Начни бой сам. Держи врагов перед щитом и выбери живучую цель в ближнем бою.
+# Порог экономии ${mana}%. Освящение от ${cost.ground}% на 4+ врагах и от ${cost.three}% на трёх.
+# Правосудие, Молот гнева, прямое лечение, зелья и большие защитные умения вручную.
 
 actions+=call_action_list,name=main,if=!player.is_mounted
 
@@ -47,21 +48,17 @@ actions.main+=retribution_aura,if=!player.in_combat&!buff.retribution_aura.up
 actions.main+=seal_of_light,if=player.in_combat&!buff.seal_of_light.up
 actions.main+=call_action_list,name=fight,if=player.in_combat&!(target.incapacitated|target.feared|target.rooted)
 
-actions.fight=variable,name=pack,value=active_enemies.player.8>=3
-actions.fight+=variable,name=durable,value=target.boss|target.time_to_die>10
-actions.fight+=hammer_of_justice,if=target.is_casting_interruptible&!target.boss&target.distance<=10
-actions.fight+=holy_strike,if=target.distance<=5
-actions.fight+=holy_shield,if=!buff.holy_shield.up&active_enemies.player.8>=1&player.health.pct<45&mana.pct>=20
+# Удар щитом с «Клятвой щита» помогает вернуть ману. Не трать её на постоянное обновление защиты.
+actions.fight=holy_strike,if=target.distance<=5
+actions.fight+=hammer_of_justice,if=target.is_casting_interruptible&!target.boss&target.distance<=10&mana.pct>=20
+actions.fight+=holy_shield,if=!buff.holy_shield.up&active_enemies.player.8>=1&player.health.pct<55&mana.pct>=${cost.shield}
 
-# При четырёх и более врагах не оглядываемся на время жизни одной цели.
-actions.fight+=consecration,if=variable.pack&!player.moving&mana.pct>=${cost.ground}&(active_enemies.player.8>=4|target.boss|target.time_to_die>4)
-actions.fight+=holy_shield,if=!buff.holy_shield.up&!player.moving&active_enemies.player.8>=1&mana.pct>=${cost.shield}&(variable.pack|target.boss)
-actions.fight+=judgement,if=buff.seal_of_light.up&!player.moving&target.distance<=5&variable.durable&mana.pct>=${cost.judge}&!debuff.judgement_of_light.any.up&!debuff.judgement_of_wisdom.any.up
+# На большом паке время жизни одной цели не ограничивает урон по площади.
+actions.fight+=consecration,if=!player.moving&active_enemies.player.8>=4&mana.pct>=${cost.ground}
+actions.fight+=consecration,if=!player.moving&active_enemies.player.8=3&mana.pct>=${cost.three}&(target.boss|target.time_to_die>6)
 
-# На остатках пака бережём ману. Никакой автоматической смены печати.
-actions.fight+=consecration,if=active_enemies.player.8=2&!player.moving&mana.pct>=${cost.extra}&target.time_to_die>8
-actions.fight+=exorcism,if=active_enemies.player.8=1&target.distance<=5&!player.moving&mana.pct>=${cost.extra}&target.time_to_die>4&(target.creature_type.undead|target.creature_type.demon)
-actions.fight+=hammer_of_wrath,if=active_enemies.player.8=1&!player.moving&mana.pct>=${cost.extra}&target.health.pct<=20&target.time_to_die>3
+# Остатки пака добиваем в ближнем бою. Экзорцизм только с большим запасом маны.
+actions.fight+=exorcism,if=active_enemies.player.8=1&target.distance<=5&!player.moving&mana.pct>=${cost.extra}&target.time_to_die>10&(target.creature_type.undead|target.creature_type.demon)
 actions.fight+=attack,if=target.distance<=5
 `
 }

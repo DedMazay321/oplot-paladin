@@ -1,5 +1,6 @@
-import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from 'react'
-import {Map as MapIcon,Maximize2,X,Minus,Plus,Scan,Eye,EyeOff,Route,ChevronRight,ChevronLeft,Copy,Check,ExternalLink} from 'lucide-react'
+import {useEffect,useImperativeHandle,useLayoutEffect,useRef,useState,type Ref,type PointerEvent} from 'react'
+import {Map as MapIcon,MapPin,Wrench,Maximize2,X,Minus,Plus,Scan,Eye,EyeOff,Route,ChevronRight,ChevronLeft,Copy,Check,ExternalLink} from 'lucide-react'
+import {repairFor,repairMap,waypoint} from './farm-repair'
 import type {Props} from './game'
 import {mapKey} from './run-data'
 import type {Place} from './farm-data'
@@ -7,9 +8,9 @@ import {itineraries,type Stop,type Trail} from './trails'
 import {project,whole,clamp,labelPosition,type Camera} from './map-projection'
 
 const coord=(s:Stop)=>s.at.map(n=>n.toFixed(1).replace('.',',')).join(' / ')
-function CopyPoint({stop}:{stop:Stop}){
+function CopyPoint({stop,map}:{stop:Stop,map?:number}){
  const [status,set]=useState(0)
- const text='/way '+stop.at.join(' ')+' '+stop.name
+ const text=waypoint(stop,map)
  useEffect(()=>{
   if(!status)return
   const t=setTimeout(()=>set(0),status===1?2300:15000)
@@ -22,12 +23,13 @@ function CopyPoint({stop}:{stop:Stop}){
   <button type="button" className="link" onClick={()=>void copy()} title="Вставь команду в чат в указанной зоне с аддоном TomTom">
    {status===1?<><Check size={14}/>Скопировано</>:<><Copy size={14}/>Метка TomTom</>}
   </button>
-  {status===2&&<input aria-label="Команда для чата" value={text} readOnly onFocus={e=>e.currentTarget.select()}/>}
+  {status===2&&(map?<span role="status">Выдели команду выше и скопируй вручную.</span>:<input aria-label="Команда для чата" value={text} readOnly onFocus={e=>e.currentTarget.select()}/>)}
  </div>
 }
 
 type Target={x:number,y:number}
-function Canvas({t,title,point,pick,hidden}:{t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean}){
+function Canvas({t,title,point,pick,hidden,service}:{t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,service?:ReturnType<typeof repairFor>}){
+ const vendor=service?.shops[point]
  const box=useRef<HTMLDivElement>(null)
  const [size,resize]=useState({w:480,h:320})
  const [view,setView]=useState<Camera|null>(null)
@@ -93,15 +95,22 @@ function Canvas({t,title,point,pick,hidden}:{t:Trail,title:string,point:number,p
    <img src={'./maps/'+t.image} alt={'Карта · '+title} draggable={false} onError={()=>fail(true)}
     style={{width:cam.w,height:cam.h,left:cam.left,top:cam.top}}/>
    {!hidden&&!failed&&<>
-    <svg className="trail-path" width={size.w} height={size.h} aria-hidden="true">
+    {!service&&<svg className="trail-path" width={size.w} height={size.h} aria-hidden="true">
      <polyline points={cam.line} stroke="#1b1009" strokeWidth="6"/>
      <polyline points={cam.line} stroke="#ffdc64" strokeWidth="3.3"/>
      {cam.arrows.map((p,i)=><path key={i} d="M-5 -6L7 0 -5 6Z" fill="#fff5c0" stroke="#29180a" strokeWidth="1.7" transform={'translate('+p.x+' '+p.y+') rotate('+p.angle+')'}/>)}
-    </svg>
+    </svg>}
     {label&&<span className="trail-caption" aria-hidden="true" style={label}>{t.stops[point].name}</span>}
-    {cam.pins.map((p,n)=>visible.has(n)&&<button type="button" className="trail-mark" data-kind={kind(t,n)} style={{left:p.x,top:p.y}} key={n}
-      aria-label={'Точка '+(n+1)+' · '+t.stops[n].name} aria-pressed={point===n} title={t.stops[n].name}
-      onClick={()=>{pick(n);focus(n)}} tabIndex={p.x<0||p.y<0||p.x>size.w||p.y>size.h?-1:0}>{n+1}</button>)}
+    {cam.pins.map((p,n)=>{
+     if(!visible.has(n))return null
+     const shop=service?.shops[n],landmark=service&&!shop
+     const name=(shop?'Ремонт и продажа':landmark?'Место фарма':'Точка '+(n+1))+' · '+t.stops[n].name
+     return <button type="button" className="trail-mark" data-kind={shop?'shop':landmark?'start':kind(t,n)} style={{left:p.x,top:p.y}} key={n}
+      aria-label={name} aria-pressed={landmark?undefined:point===n} title={name}
+      onClick={()=>{if(!landmark)pick(n);focus(n)}} tabIndex={p.x<0||p.y<0||p.x>size.w||p.y>size.h?-1:0}>
+      {shop?<Wrench size={15}/>:landmark?<MapPin size={16}/>:n+1}
+     </button>
+    })}
    </>}
    {failed&&<a className="link" href={t.source} target="_blank" rel="noopener">Открыть карту в справочнике ↗</a>}
   </div>
@@ -109,27 +118,50 @@ function Canvas({t,title,point,pick,hidden}:{t:Trail,title:string,point:number,p
    <button type="button" aria-label="Уменьшить" disabled={cam.zoom<=1} onClick={()=>zoom(1/1.45)}><Minus size={17}/></button>
    <button type="button" aria-label="Приблизить" disabled={cam.zoom>=maxZoom} onClick={()=>zoom(1.45)}><Plus size={17}/></button>
    <button type="button" title="Показать карту целиком" onClick={()=>setView(whole)}><Scan size={16}/>Вся карта</button>
-   <button type="button" title="Вернуть масштаб маршрута" onClick={()=>setView(null)}><Route size={16}/>Весь путь</button>
+   <button type="button" title={service?'Показать все точки':'Вернуть масштаб маршрута'} onClick={()=>setView(null)}>{service?<><Wrench size={16}/>Все точки</>:<><Route size={16}/>Весь путь</>}</button>
   </div>
-  <div className="trail-list" aria-label="Ориентиры" role="group">
+  {service&&vendor?<div className="trail-shops" role="group" aria-label="Ремонт и продажа">
+   <strong><Wrench size={16}/>Ремонт и продажа</strong>
+   {service.shops.map((v,n)=><button type="button" className="trail-shop" key={v.id} aria-pressed={n===point} onClick={()=>{pick(n);focus(n)}}>
+    <b>{v.name}</b>
+    <span>{v.hub} · {coord(v)}</span>
+   </button>)}
+   <div className="trail-shop-details" aria-live="polite">
+    <span>{vendor.side} · {service.region}</span>
+    <code title="Вставь в чат с аддоном TomTom">{waypoint(vendor,service.map)}</code>
+    <CopyPoint key={vendor.id} stop={vendor} map={service.map}/>
+    <a className="link" href={'https://www.wowhead.com/forever/ru/npc='+vendor.id} target="_blank" rel="noopener">НПС в базе<ExternalLink size={13}/></a>
+   </div>
+  </div>:<div className="trail-list" aria-label="Ориентиры" role="group">
    {t.stops.map((s,n)=><button key={n} type="button" aria-label={n+1+' · '+s.name} onClick={()=>{pick(n);focus(n)}} aria-pressed={n===point}>
     <span className="trail-dot" data-kind={kind(t,n)}>{n+1}</span><span>{s.name}</span>
     {t.world&&<small>{coord(s)}</small>}
    </button>)}
-  </div>
+  </div>}
  </div>
 }
 function kind(t:Trail,i:number){return i===0?'start':i===t.stops.length-1?'end':'turn'}
 
-export function FarmMap({f,d,update}:{f:Place}&Partial<Props>){
+export function FarmMap({f,d,update,openRepair}:{f:Place,openRepair?:Ref<()=>void>}&Partial<Props>){
+ // Opening the shop never advances or resets the saved route.
+ const [shop,selectShop]=useState<number|null>(null)
+ const service=shop===null?undefined:repairFor(f.slug)
+ const repairTab=useRef<HTMLButtonElement>(null)
+ function showRepair(){selectShop(0);hide(false)}
+ function back(){selectShop(null);hide(false)}
+ useImperativeHandle(openRepair,()=>()=>{
+  showRepair()
+  repairTab.current?.focus({preventScroll:true})
+  document.getElementById('farm-guide-map')?.scrollIntoView({block:'start'})
+ })
  const maps=itineraries[f.slug]
  const [local,remember]=useState(0),[wide,expand]=useState(false),[hidden,hide]=useState(false)
  const key=mapKey(f.slug),cursor=Number(d&&update?d[key]||0:local)
  const desired=Math.floor(cursor/100)
- const page=maps[desired]?desired:0,point=maps[page].stops[cursor%100]?cursor%100:0
+ const page=maps[desired]?desired:0,point=shop??(maps[page].stops[cursor%100]?cursor%100:0)
  const modal=useRef<HTMLDialogElement>(null)
  const button=useRef<HTMLButtonElement>(null)
- const t=maps[page],s=t.stops[point],title=t.title||f.zone
+ const t=service?repairMap(f):maps[page],s=t.stops[point],title=t.title||f.zone
  useEffect(()=>{
   if(!wide)return
   const el=modal.current!
@@ -137,26 +169,31 @@ export function FarmMap({f,d,update}:{f:Place}&Partial<Props>){
   return ()=>{el.close();button.current?.focus({preventScroll:true})}
  },[wide])
  function switchMap(n:number,step=0){
+  if(service){back();if(n===page)return}
   const value=n*100+step
   if(d&&update)update({[key]:value})
   else remember(value)
   hide(false)
  }
- function pick(n:number){switchMap(page,n)}
+ function pick(n:number){if(service)selectShop(n);else switchMap(page,n)}
  const other=page+1<maps.length&&maps[page+1].tab!=='За ключом'
  const last=point===t.stops.length-1
  const inner=(wide:boolean)=><section className="trail" aria-label={'Карта и путь · '+f.name}>
   <div className="trail-heading">
    <h3><MapIcon size={18}/>{title}</h3>
-   <button type="button" aria-label={hidden?'Показать маршрут':'Скрыть маршрут'} title={hidden?'Показать маршрут':'Скрыть маршрут'} onClick={()=>hide(!hidden)}>{hidden?<EyeOff size={17}/>:<Eye size={17}/>}</button>
+   {!service&&<button type="button" aria-label={hidden?'Показать маршрут':'Скрыть маршрут'} title={hidden?'Показать маршрут':'Скрыть маршрут'} onClick={()=>hide(!hidden)}>{hidden?<EyeOff size={17}/>:<Eye size={17}/>}</button>}
    {wide?<button type="button" aria-label="Закрыть большую карту" onClick={()=>expand(false)}><X size={21}/></button>:
     <button type="button" className="trail-full" ref={button} onClick={()=>expand(true)} aria-label="Открыть большую карту" aria-haspopup="dialog"><Maximize2 size={16}/><span>Развернуть</span></button>}
   </div>
-  {maps.length>1&&<div className="trail-tabs" role="group" aria-label="Карты маршрута">
-   {maps.map((m,i)=><button type="button" aria-pressed={page===i} key={m.tab} onClick={()=>switchMap(i)}>{i===0&&f.type===0?'До входа':m.tab}</button>)}
-  </div>}
-  <Canvas key={t.tab} {...{t,title,point,pick,hidden}}/>
-  <div className="trail-instruction">
+  <div className="trail-tabs" role="group" aria-label="Карты маршрута">
+   {maps.map((m,i)=><button type="button" aria-pressed={!service&&page===i} key={m.tab} onClick={()=>switchMap(i)}>{i===0&&f.type===0?'До входа':m.tab}</button>)}
+   <button type="button" className="trail-repair-tab" aria-pressed={!!service} ref={wide?undefined:repairTab} onClick={showRepair}><Wrench size={15}/>Ремонт</button>
+  </div>
+  <Canvas key={t.tab} {...{t,title,point,pick,hidden,service}}/>
+  {service?<div className="trail-instruction trail-shop-tip">
+   <button type="button" className="link" onClick={back}><ChevronLeft size={16}/>К маршруту</button>
+   <p>{s.tip}</p>
+  </div>:<div className="trail-instruction">
    <div className="trail-step">
     <button type="button" aria-label="Предыдущий ориентир" disabled={!point&&!page} onClick={()=>{if(point)pick(point-1);else switchMap(page-1,maps[page-1].stops.length-1)}}><ChevronLeft size={17}/></button>
     <strong aria-live="polite">{point+1} / {t.stops.length} · {s.name}</strong>
@@ -167,10 +204,11 @@ export function FarmMap({f,d,update}:{f:Place}&Partial<Props>){
    </div>
    <p>{s.tip}</p>
    {t.world&&<div className="trail-pin"><span>{f.zone} · {coord(s)}</span><CopyPoint key={t.tab+point} stop={s}/></div>}
-  </div>
+  </div>}
   {t.note&&<p className="trail-aside">{t.note}</p>}
   <div className="trail-credit">
-   <span>Начни с зелёной метки 1. Нажми номер, чтобы приблизить. Путь примерный.</span>
+   {service?<span>{t.stops.length>service.shops.length?'Зелёная метка — место фарма. ':''}Ключ — торговец. Нажми на имя для приближения. Координаты примерные.</span>:
+    <span>Начни с зелёной метки 1. Нажми номер, чтобы приблизить. Путь примерный.</span>}
    {t.reference&&<a className="link" href={t.reference} target="_blank" rel="noopener">Точки фарма<ExternalLink size={13}/></a>}
    {f.slug==='kroldok'&&!t.world&&<a className="link" href="https://mmonerds.com/guides/kroldok-stronghold-guide-wow-forever/" target="_blank" rel="noopener">Автор схемы<ExternalLink size={13}/></a>}
    <a className="link" href={t.source} target="_blank" rel="noopener">{t.world?'Карта зоны':f.slug==='kroldok'?'Схема крепости':'План этажа'}<ExternalLink size={13}/></a>

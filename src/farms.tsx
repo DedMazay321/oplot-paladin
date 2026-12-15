@@ -3,6 +3,8 @@ import {Star,Compass,Map,BookOpen,MapPin,Copy,Check,Info,ChevronDown,Shield,Time
 import {type Props,totals,gold,covered,item} from './game'
 import {known,detailUrl} from './aoe-data'
 import {FarmMap} from './farm-map'
+import {repairFor} from './farm-repair'
+import {Wrench,ChevronRight} from 'lucide-react'
 import {MobGuide,MobPreview,PackSize} from './farm-mob-guide'
 import {farmMobs} from './farm-mobs'
 import {clips,clipUrl,clipTime,largePulls} from './farm-videos'
@@ -71,6 +73,8 @@ function Grade({f,kind}:{f:Place,kind:number}){
 }
 function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind:number}&Props){
  const dialog=useRef<HTMLDialogElement>(null)
+ const openRepair=useRef<()=>void>(null)
+ const {region,shops:[vendor]}=repairFor(f.slug)
  const {runs}=totals(d)
  const {rate,count,minutes,net}=allRuns(runs,logName(f)),tried=!!d[tryKey(f)]||!!count
  const timed=!!(d.timer||d.timed)
@@ -90,10 +94,15 @@ function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind
     <h2>{f.name}</h2><p>{f.targets}</p>
    </div></div>
    <div className="farm-detail">
+    <button className="farm-shop-jump" type="button" onClick={()=>openRepair.current?.()} aria-controls="farm-guide-map">
+     <Wrench size={19}/><span><b>Ремонт и продажа</b> <span>{vendor.name} · {vendor.hub}</span></span>
+     <small>{region!==f.zone?region+' · ':''}{vendor.at.map(n=>n.toFixed(1).replace('.',',')).join(' / ')}</small>
+     <strong>На карте <ChevronRight size={16}/></strong>
+    </button>
     <PullGuide f={f}/>
     <VideoLinks f={f}/>
     <MobGuide f={f} q={q}/>
-    <div id="farm-guide-map"><FarmMap f={f} d={d} update={update}/></div>
+    <div id="farm-guide-map"><FarmMap f={f} d={d} update={update} openRepair={openRepair}/></div>
     <Way f={f}/>
     <p>{f.access}</p>
     <div className="farm-toolstrip">
@@ -183,7 +192,7 @@ export function Farms({d,update,focus}:{focus:string}&Props){
     </button>)}
    </div>
    <div className="farm-fields">
-    <label className="farm-search"><Search size={17}/><input aria-label="Поиск места, моба или добычи" placeholder="Локация, моб или добыча" value={filter.q} onChange={e=>change({q:e.target.value})}/>{filter.q&&<button aria-label="Очистить поиск" onClick={()=>change({q:''})}><X size={17}/></button>}</label>
+    <label className="farm-search"><Search size={17}/><input aria-label="Поиск места, моба, торговца или добычи" placeholder="Место, моб, торговец или добыча" value={filter.q} onChange={e=>change({q:e.target.value})}/>{filter.q&&<button aria-label="Очистить поиск" onClick={()=>change({q:''})}><X size={17}/></button>}</label>
     <Pick name="Любая добыча" items={purposes} value={filter.goal} choose={goal=>change({goal})}/>
     <Pick name="Любая сложность" items={stages} value={filter.level} choose={level=>change({level})}/>
     <button className="farm-button" aria-pressed={filter.untested} onClick={()=>change({untested:!filter.untested})}>Ещё не пробовал</button>

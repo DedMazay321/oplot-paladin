@@ -1,4 +1,5 @@
 import type {Data,Run} from './game'
+import {repairFor} from './farm-repair'
 import {farmMobs,mobTerms,camps} from './farm-mobs'
 import {clips,videoOrder,largePulls,pullOrder} from './farm-videos'
 
@@ -316,7 +317,7 @@ export const allRuns=(runs:Run[],where:string)=>{
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я0-9a-z]/g,'')
 const aliases:Record<string,string>={armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ'}
-const index=farms.map(f=>normalize([f.name,f.zone,f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
+const index=farms.map(f=>normalize([f.name,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
 export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
  switch(kind){
