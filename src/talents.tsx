@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode,type MouseEvent,type CSSProperties} from 'react'
 import {Check,ChevronRight,Copy,Flame,Info,SlidersHorizontal,LockKeyhole,Minus,MousePointer2,Play,Plus,Redo2,RotateCcw,Shield,Sun,Swords,Undo2,UserRound,X} from 'lucide-react'
 import {Rotation} from './rotation'
+import {rotationLinks} from './universal-apl'
 import {type Props,video} from './game'
 import {block,branches,cap,changeBuild,conflict,changes,describe,universal,nodes,points,readBuild,repair,requirement,same,tabs,tally,target,total,withRank,type Build,type Talent} from './talent-data'
 
@@ -68,14 +69,14 @@ function UniversalNotes({rotation}:{rotation:()=>void}){
  </section>
 }
 
-function Sheet({label,close,children,wide=false}:{label:string,close:()=>void,children:ReactNode,wide?:boolean}){
+function Sheet({label,close,children}:{label:string,close:()=>void,children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{
   const el=ref.current!
   el.showModal()
   return ()=>el.close()
  },[])
- return <dialog ref={ref} aria-label={label} className={wide?"tal-sheet tal-rotation":"tal-sheet"} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+ return <dialog ref={ref} aria-label={label} className="tal-sheet" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
   <div className="tal-inside">
    <button className="tal-close" aria-label="Закрыть" onClick={close}><X size={20}/></button>
    {children}
@@ -120,8 +121,16 @@ type Confirm={name:string,description:string,action:string,next:Build}
 export function Talents({d,update,focus=''}:Props&{focus?:string}){
  const mine=readBuild(d)
  const result=nodes.find(t=>'t'+t.spell===focus)
- const universalMode=focus==='universal'||focus==='rotation'||!!result
- const edit=focus==='mine'||(!universalMode&&focus!=='video'&&(!!d['tp-custom']||total(mine)>0))
+ const rotationTab=rotationLinks.indexOf('#talents/'+focus)
+ const universalMode=focus==='universal'||rotationTab===2||!!result
+ const edit=focus==='mine'||rotationTab===3||(!universalMode&&focus!=='video'&&rotationTab!==1&&(!!d['tp-custom']||total(mine)>0))
+ const rotationLink=rotationLinks[edit?3:universalMode?2:1]
+ const jump=()=>{
+  const section=document.getElementById('tal-apl')
+  section?.focus({preventScroll:true})
+  section?.scrollIntoView({block:'start'})
+ }
+ useEffect(()=>{if(rotationTab>0)jump()},[rotationTab])
  const preset=universalMode?universal:target
  const [branch,selectBranch]=useState(1)
  const [peek,hover]=useState<Peek|null>(null),[detail,inspect]=useState<Talent|null>(null)
@@ -217,7 +226,8 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
     <button aria-pressed={edit} onClick={()=>view('mine')}><UserRound size={17}/>Моя сборка</button>
    </div>
    <div className="tal-tools">
-    {!edit?<>{universalMode?<button className="tal-apl-link" onClick={()=>view('rotation')}><SlidersHorizontal size={16}/>Ротация APL</button>:<a className="link" href={video+'&t=447s'} target="_blank" rel="noopener"><Play size={14} fill="currentColor"/>Разбор с 7:27</a>}
+    {!edit?<>{!universalMode&&<a className="link tal-video-source" href={video+'&t=447s'} target="_blank" rel="noopener"><Play size={14} fill="currentColor"/>Разбор с 7:27</a>}
+     <a className="tal-apl-link" href={rotationLink} onClick={e=>{e.preventDefault();jump()}}><SlidersHorizontal size={16}/>Ротация APL</a>
      <button className="tal-main" onClick={apply}>{matches?<Check size={17}/>:<Copy size={17}/>}{matches?'Моя сборка':'Взять за основу'}</button></>:
     <>
      <button aria-label="Отменить действие" title="Отменить действие" disabled={!canUndo} onClick={()=>move(false)}><Undo2 size={18}/></button>
@@ -227,7 +237,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
     </>}
    </div>
   </div>
-  {edit&&savedUniversal&&<button className="link tal-saved-rotation" onClick={()=>view('rotation')}><SlidersHorizontal size={16}/>Ротация APL для моей сборки</button>}
+  {edit&&<a className="link tal-saved-rotation" href={rotationLink} onClick={e=>{e.preventDefault();jump()}}><SlidersHorizontal size={16}/>Ротация APL для моей сборки</a>}
   {universalMode&&<UniversalSummary open={t=>{selectBranch(t.tree);show(t)}}/>}
   {edit&&invalid?<div className="tal-fix"><Info size={17}/><span>Для «{invalid.name}» пока не хватает очков в предыдущих рядах. {canFix?'Можно дополнить старые отметки по видео.':'Сними недоступные ранги или добавь очки выше.'}</span>
    {canFix&&<button className="link" onClick={()=>save(repaired)}>Добавить {total(repaired)-used} очк.</button>}
@@ -257,7 +267,8 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
    })}
   </div>
   <div className="tal-caption"><Info size={15}/>Слева от ряда указано, сколько очков нужно вложить выше в этой ветке.</div>
-  {universalMode&&<UniversalNotes rotation={()=>view('rotation')}/>}
+  <Rotation a={a} d={d} update={update}/>
+  {universalMode&&<UniversalNotes rotation={jump}/>}
   <section className="tal-tips"><h2>{universalMode||edit&&savedUniversal?'Как экономить ману':'Ключевые таланты для АоЕ-фарма'}</h2>
    <div>{(universalMode||edit&&savedUniversal?[24,8,33]:keyTips).map(index=>{
     const t=nodes[index]
@@ -266,10 +277,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
     </button>
    })}</div>
   </section>
-  {focus==='rotation'&&<Sheet label="Ротация APL" close={()=>view('universal')} wide>
-   <Rotation d={d} update={update}/>
-  </Sheet>}
-  <div className="tal-source">Версия 1.60.1.71346 · <a className="link" href="https://forevercraft.ru/talents/paladin/" target="_blank" rel="noopener">Данные талантов</a> · Иконки © Blizzard Entertainment</div>
+  <div className="tal-source">Версия 1.60.1.71346 · <a className="link" href="https://forevercraft.ru/talents/paladin/" target="_blank" rel="noopener">Данные талантов</a> · <a className="link" href="https://forevercraft.ru/abilities/paladin/" target="_blank" rel="noopener">Книга заклинаний</a> · Иконки © Blizzard Entertainment</div>
   {peek&&!detail&&!confirm&&<Tooltip peek={peek} a={a} edit={edit}/>}
   {detail&&<Sheet label={detail.name} close={dismiss}>
    <Description t={detail} a={a} edit={edit} detail/>

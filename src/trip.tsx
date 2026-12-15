@@ -35,13 +35,13 @@ function Planner({d,update,name}:{name:string}&Props){
 
 function Loadout({d}:Pick<Props,'d'>){
  const h=readHands(d),hasShield=!!(h.off&&h.main&&h.main!==original.main)
- const {build,apl}=settings(d)
+ const {build,apl,rotationLink}=settings(d)
  return <div className="trip-kit">
   <a href="#gear/arms" title={describe(h)}>{hasShield?<ShieldCheck size={18}/>:<ShieldAlert size={18}/>}
    <span><small>На персонаже</small>{hasShield?'Одноручка и щит':h.main===original.main?'Двуручник · сменить':!h.off?'Выбрать щит':'Выбрать оружие'}</span>
   </a>
   <a href={build?'#talents/mine':'#talents/universal'}><Network size={18}/><span><small>Таланты</small>{build?builds[build]:'Выбрать сборку'}</span></a>
-  <a href="#talents/rotation"><Droplets size={18}/><span><small>Ротация APL</small>{rotationName(apl)||'Настроить экономию'}</span></a>
+  <a href={rotationLink}><Droplets size={18}/><span><small>Ротация APL</small>{rotationName(apl)||'Настроить экономию'}</span></a>
  </div>
 }
 

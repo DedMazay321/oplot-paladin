@@ -17,7 +17,7 @@ export function DownloadRuns({runs}:{runs:Run[]}){
  return <button type="button" className="link" onClick={download}><Download size={15}/>Скачать CSV</button>
 }
 
-export function Profiles({runs,location}:{runs:Run[],location:string}){
+export function Profiles({runs,location,rotationLink}:{runs:Run[],location:string,rotationLink:string}){
  const groups=experiments(runs,location)
  return <section className="panel sidecard trip-compare">
   <div className="heading"><ChartNoAxesCombined size={19}/><h2>Сравнение сборок</h2></div>
@@ -33,6 +33,6 @@ export function Profiles({runs,location}:{runs:Run[],location:string}){
    </>}
   </div>)}
   <p>{!groups.length?'Выбери сборку или ротацию при записи захода. Укажи, сколько маны осталось после последнего боя.':groups.length===1?'Для сравнения попробуй другой порог маны на том же маршруте.':'Доход рассчитан по суммарному времени. Сравнивай похожие по размеру группы и одинаковые маршруты.'}</p>
-  <a className="link" href="#talents/rotation">Настроить ротацию</a>
+  <a className="link" href={rotationLink}>Настроить ротацию</a>
  </section>
 }

@@ -1,17 +1,65 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,Copy,Download,Droplets} from 'lucide-react'
+import {Check,ChevronDown,Copy,Download,Droplets,Shield,Swords,UserRound} from 'lucide-react'
 import type {Props} from './game'
-import {defaultReserve,fileName,roles,rotation} from './universal-apl'
+import {cap,conflict,total,type Build} from './talent-data'
+import {fileName,limits,profileFor,roles,rotation,rotationLinks,savedRotation,saveRotation,type Profile} from './universal-apl'
 
-export function Rotation({d,update}:Props){
- const savedRole=Number(d['apl-role']),savedMana=Number(d['apl-reserve'])
- const [chosen,setRole]=useState<number|null>(null),[threshold,setMana]=useState<number|null>(null)
- const role=chosen??(roles[savedRole]?savedRole:0)
- const mana=threshold??(savedMana>=30&&savedMana<=60&&savedMana%5===0?savedMana:defaultReserve)
- const same=savedRole===role&&savedMana===mana
+const signs=[UserRound,Shield,Swords]
+const spells={
+ strike:[10333,'Священный удар'],light:[20349,'Печать Света'],wisdom:[20357,'Печать мудрости'],
+ fury:[20423,'Печать ярости'],judge:[20271,'Правосудие'],swift:[1310994,'Стремительное правосудие'],
+ ground:[20924,'Освящение'],shield:[20925,'Щит небес'],exorcism:[10314,'Экзорцизм'],hammer:[24239,'Молот гнева']
+} as const
+type Step=[keyof typeof spells,string]
+
+function Priority({p,role,mana}:{p:Profile,role:number,mana:number}){
+ const [pack,showPack]=useState(true)
+ const cost=limits(mana),tank=role===1
+ const list:Step[]=[['strike',p.vow?'Бей по готовности. «Клятва щита» позволяет блокировать заклинания на 6 сек.':'Бей по готовности в ближнем бою. Между ударами оставь автоатаку.']]
+ if(tank){
+  list.push(['fury','Поддерживай печать. '+(p.swift?'Оба правосудия оставь для ручного перехвата.':'Применяй «Правосудие» вручную, если враг ушёл к союзнику.')])
+ }else{
+  list.push(['light',pack?(p.id===1?'Собери врагов перед щитом. Смени Мудрость на Свет и поддерживай его до конца боя с группой.':'Держи врагов перед щитом. Если здоровье упало ниже 70%, верни Свет.'):'В затяжном бою поддерживай Свет. Если здоровье упало ниже 60%, смени Мудрость на Свет.'])
+  if(p.id!==1||!pack)list.push(['wisdom','В долгом бою при здоровье от '+(pack?90:80)+'% и мане ниже '+cost.wisdom+'%. Без печати порог выше — '+cost.empty+'%.'])
+  list.push(p.swift?['swift','Наложи эффект печати на босса или врага, который проживёт дольше 10 сек. Если умение не готово, используй «Правосудие».']:['judge','Выбери босса или врага, который проживёт дольше 10 сек. Не обновляй действующий эффект.'])
+ }
+ if(pack)list.push(['ground','Остановись, собрав хотя бы троих. Ставь от '+cost.ground+'% маны, если цель проживёт больше 6 сек. или это босс.'])
+ if(p.shield)list.push(['shield',(pack?'Против группы':'Против босса')+' от '+cost.shield+'% маны. При здоровье ниже 60% щит важнее печати, если маны больше 18%.'])
+ if(!pack){
+  list.push(['exorcism','Только по нежити и демонам вблизи, от '+cost.damage+'% маны. До гибели цели больше 5 сек.'])
+  list.push(['hammer','Остановись для добивания, если у врага осталось до 20% здоровья и больше 3 сек. жизни. Мана от '+cost.damage+'%.'])
+ }
+ return <div className="apl-order">
+  <div className="apl-row">
+   <h3>Приоритет умений</h3>
+   <div role="group" aria-label="Пример боя" className="apl-example">
+    <button aria-pressed={pack} onClick={()=>showPack(true)}>3+ врага</button>
+    <button aria-pressed={!pack} onClick={()=>showPack(false)}>Одна цель</button>
+   </div>
+  </div>
+  <ol aria-label="Приоритет умений">{list.map(([key,hint])=>{
+   const [id,name]=spells[key]
+   return <li key={key}>
+    <img src={(key==='shield'||key==='swift'?'./talents/':'./spells/')+id+'.jpg'} alt="" width="38" height="38"/>
+    <div><a href={'https://forevercraft.ru/database/spell/'+id+'/'} title="Открыть описание заклинания" target="_blank" rel="noopener">{name}</a>
+     <p>{hint}</p></div>
+   </li>
+  })}</ol>
+  <p className="apl-note">Проверяй условия сверху вниз. Пропускай неподходящие действия. Код APL сам учитывает число целей.</p>
+ </div>
+}
+
+function Editor({p,d,update,partial}:{p:Profile,partial:boolean}&Props){
+ const saved=savedRotation(d,p.id)
+ const [draft,setDraft]=useState<{role:number,mana:number}|null>(null)
+ const {role,mana}=draft??saved??{role:0,mana:p.reserve}
+ const changed=!saved||saved.role!==role||saved.mana!==mana
+ const cost=limits(mana)
  const [state,setState]=useState(''),[expanded,toggle]=useState(false)
  const area=useRef<HTMLTextAreaElement>(null)
- const text=rotation(role,mana)
+ useEffect(()=>{if(expanded)area.current?.scrollIntoView({block:'nearest'})},[expanded])
+ const text=rotation(role,mana,p)
+ const special=[p.swift&&role!==1?'swift_judgement':'',p.templar?'templars_bulwark':''].filter(Boolean)
  useEffect(()=>{setState('')},[text])
  useEffect(()=>{
   if(state==='manual'){area.current?.focus();area.current?.select()}
@@ -24,34 +72,57 @@ export function Rotation({d,update}:Props){
   catch{toggle(true);setState('manual')}
  }
  return <>
-  <h3>Ротация APL · 13/31/7</h3>
-  <div role="group" aria-label="Роль" className="tal-cases">
-   {roles.map((name,i)=><button type="button" key={name} onClick={()=>setRole(i)} aria-pressed={role===i}>{name}</button>)}
+  <div className="apl-row apl-head">
+   <h2 id="apl-title">Ротация <span>{p.name} · {p.ranks}</span></h2>
+   <div role="group" aria-label="Роль" className="tal-cases">
+    {roles.map((name,i)=>{const Icon=signs[i];return <button key={name} onClick={()=>setDraft({role:i,mana})} aria-pressed={role===i}><Icon size={16}/>{name}</button>})}
+   </div>
   </div>
-  <p>{[
-   'Начни бой сам. Включи применение лечения на себя. С включённым Work out of combat профиль поддерживает «Ауру воздаяния» и «Праведное неистовство».',
-   'Профиль поддерживает «Печать ярости» в бою. Оба правосудия оставлены тебе для перехвата врагов. Когда нужна угроза, применяй «Освящение» вручную даже ниже порога.',
-   'Выключи «Праведное неистовство» и сними «Печать ярости» вручную. Профиль не включает их и оставляет выбор ауры тебе.'
+  <p className="apl-prep"><b>Перед боем</b> {[
+   'Возьми одноручку и щит. Включи «Праведное неистовство» и «Ауру воздаяния». Начинай бой вручную.',
+   'Включи «Праведное неистовство», выбери ауру под группу. При потере угрозы используй «Правосудие» вручную.',
+   'Выключи «Праведное неистовство» и сними «Печать ярости». Дождись, пока танк соберёт врагов.'
   ][role]}</p>
-  <div className="tal-mana">
-   <label htmlFor="mana-limit"><Droplets size={18}/>Порог экономии <output>{mana}%</output></label>
-   <input id="mana-limit" type="range" min="30" max="60" step="5" value={mana} aria-valuetext={mana+'%'} onChange={e=>setMana(Number(e.target.value))}/>
-   <div><span>Чаще атаковать</span><button className="link" onClick={()=>setMana(defaultReserve)}>Сбросить</button><span>Беречь ману</span></div>
+  {partial&&<p className="apl-warning">Предпросмотр для паладина защиты 60-го уровня. Свободные очки ещё есть. В код попали только выбранные таланты и базовые умения.</p>}
+  <div className="apl-body">
+   <Priority p={p} role={role} mana={mana}/>
+   <div className="apl-settings">
+    <h3>Настройка APL</h3>
+    <div className="tal-mana">
+     <label htmlFor="mana-limit"><Droplets size={18}/>Порог экономии <output>{mana}%</output></label>
+     <input id="mana-limit" type="range" min="30" max="60" step="5" value={mana} aria-valuetext={mana+'%'} onChange={e=>setDraft({role,mana:Number(e.target.value)})}/>
+     <div><span>Чаще атаковать</span><button className="link" onClick={()=>setDraft({role,mana:p.reserve})}>Сбросить</button><span>Беречь ману</span></div>
+    </div>
+    <ul className="tal-rules" aria-live="polite">
+     <li><b>От {cost.ground}%</b><span>Освящение на 3+ врагах</span></li>
+     {p.shield&&<li><b>От {cost.shield}%</b><span>Щит небес под нагрузкой</span></li>}
+     <li><b>От {cost.damage}%</b><span>Экзорцизм и Молот гнева</span></li>
+    </ul>
+    <p className="apl-note">{role===1?'Для удержания угрозы можешь ставить «Освящение» вручную ниже порога.':p.id===1?'На группе сохраняй Свет. Мудрость пригодится против одной живучей цели.':'При нехватке маны переходи на Мудрость, если хватает здоровья.'} Порог ограничивает траты, но не гарантирует остаток маны.</p>
+    <button className="link tal-persist" disabled={!changed} onClick={()=>{update(saveRotation(p.id,role,mana));setDraft(null)}}>{changed?'Запомнить роль и порог':<><Check size={16}/>Роль и порог сохранены</>}</button>
+    <div className="tal-export">
+     <button className="tal-main" onClick={()=>void copy()}>{state==='done'?<Check size={17}/>:<Copy size={17}/>}{state==='done'?'Скопировано':'Скопировать APL'}</button>
+     <a className="tal-plain" download={fileName(role,mana,p)} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}><Download size={17}/>Скачать .txt</a>
+    </div>
+    <button className="link apl-code" aria-expanded={expanded} aria-controls="apl-code" onClick={()=>toggle(!expanded)}><ChevronDown size={16}/>{expanded?'Скрыть код':'Показать код APL'}</button>
+    <p role="status" className="apl-note">{state==='manual'?'Скопируй выделенный текст вручную. ':state==='done'?'Код скопирован. ':''}После изменения настроек скопируй код заново. Включи лечение на себя. Защитные умения и очищение применяй вручную.</p>
+   </div>
   </div>
-  <ul className="tal-rules" aria-live="polite">
-   <li><b>От {mana+10}%</b><span>«Освящение» на месте от трёх врагов. Цель должна прожить дольше 6 секунд или быть боссом.</span></li>
-   <li><b>От {mana+7}%</b><span>«Щит небес» под нагрузкой. При здоровье ниже 60% можно потратить ману на защиту, если её больше 18%.</span></li>
-   {role!==1&&<li><b>Ниже {mana+10}%</b><span>«Печать мудрости» в долгом бою от 80% здоровья, от трёх врагов — от 90%. Если печати нет, порог для Мудрости — {mana+18}%. При падении здоровья профиль вернёт Свет.</span></li>}
-   <li><b>От {mana+25}%</b><span>«Экзорцизм» и «Молот гнева» по одиночной цели, если выполнены условия заклинания.</span></li>
-  </ul>
-  <p className="tal-manual">«Священный удар» остаётся первым в атаке. Порог ограничивает траты. Запас маны может опуститься ниже. Очищение и большие защитные умения нажимай сам.</p>
-  <div className="tal-export">
-   <button type="button" className="tal-main" onClick={()=>void copy()}>{state==='done'?<Check size={17}/>:<Copy size={17}/>}{state==='done'?'Скопировано':'Скопировать APL'}</button>
-   <a className="tal-plain" download={fileName(role,mana)} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}><Download size={17}/>Скачать .txt</a>
-   <button type="button" className="link" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{expanded?'Скрыть код':'Показать код'}</button>
+  <div id="apl-code" hidden={!expanded}>
+   <textarea readOnly wrap="off" rows={12} aria-label="Текст ротации APL" ref={area} onFocus={e=>e.currentTarget.select()} value={text}/>
+   <p className="apl-note">Для усилений вне боя включи «Work out of combat». {special.length>0&&'Проверь, что программа распознаёт '+special.join(' и ')+'. '}Профиль составлен для этой сборки. Проверь его на небольшой группе врагов.</p>
   </div>
-  {expanded&&<textarea readOnly wrap="off" rows={10} aria-label="Текст ротации APL" ref={area} onFocus={e=>e.currentTarget.select()} value={text}/>}
-  <button type="button" className="link tal-persist" disabled={same} onClick={()=>update({'apl-role':role,'apl-reserve':mana})}>{same?'Роль и порог выбраны':'Запомнить роль и порог'}</button>
-  <small role="status">{state==='manual'?'Выделенный текст можно скопировать вручную. ':'Меняешь порог или роль — скопируй обновлённый текст в программу. '}Профиль составлен по твоему примеру. Проверь распознавание swift_judgement и templars_bulwark в своей программе.</small>
  </>
+}
+
+export function Rotation({a,d,update}:{a:Build}&Props){
+ const p=profileFor(a),used=total(a)
+ const broken=!!conflict(a)||used>cap
+ return <section id="tal-apl" tabIndex={-1} aria-labelledby="apl-title" className="tal-rotation">
+  {!used||broken?<div className="apl-empty">
+   <h2 id="apl-title">Ротация <span>Моя сборка</span></h2>
+   <p>{broken?'Исправь распределение очков в дереве, чтобы получить код для своей сборки.':'Добавь таланты в дерево выше или открой ротацию готовой сборки.'}</p>
+   <div className="tal-export"><a href={rotationLinks[1]} className="tal-plain">Из видео · 13/33/5</a><a href={rotationLinks[2]} className="tal-plain">Универсал · 13/31/7</a></div>
+  </div>:<Editor key={p.id} p={p} d={d} update={update} partial={used<cap}/>}
+ </section>
 }

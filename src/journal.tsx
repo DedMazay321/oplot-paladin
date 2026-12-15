@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {allRuns,farmByLog,farmBySlug,timerLocation,locations,logName} from './farm-data'
-import {builds,combined,runSettings,shortStats,clearTimer,rotations,routePath} from './run-data'
+import {builds,combined,runSettings,shortStats,clearTimer,rotations,routePath,settings} from './run-data'
 import {DownloadRuns,Profiles} from './run-stats'
 import {RunClock} from './run-clock'
 import {Clock,BookOpen,Pencil,Plus,Trash2,Coins,ChevronDown,TrendingUp,ReceiptText} from 'lucide-react'
@@ -91,7 +91,7 @@ export function Journal({d,update,focus}:{focus?:string}&Props){
  <button onClick={()=>ask(r.id)}><Trash2 size={14}/> Удалить</button></>}</div></div>)}
  </div></div>
  <aside>
- <Profiles runs={runs} location={where}/>
+ <Profiles runs={runs} location={where} rotationLink={settings(d).rotationLink}/>
  {comparison.length>0&&<section className="panel sidecard spot-ranking">
   <div className="heading"><TrendingUp size={19}/><h2>Доход по местам</h2></div>
   {comparison.map(s=>{const dest=farmByLog(s.name);return <div className="pair" key={s.name}>

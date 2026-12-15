@@ -6,16 +6,22 @@ import {branches,nodes} from './talent-data'
 import {targets} from './bis-data'
 import {options} from './alternatives'
 import {choices,loadout,slotNames} from './aoe-data'
-import {routeLocation,routePath} from './run-data'
+import {routeLocation,routePath,settings} from './run-data'
+import {rotationLinks} from './universal-apl'
 
 type Destination={name:string,hint:string,href:string,image?:string,icon?:LucideIcon,keywords?:string}
 const icon=(id:number)=>'./gear/'+id+'.png'
+const aplLinks:Destination[]=[['Из видео','13/33/5'],['Универсал','13/31/7'],['Моя сборка','По выбранным талантам']].map(([label,hint],i)=>({
+ name:'Ротация APL · '+label,hint,
+ href:rotationLinks[i+1],icon:SlidersHorizontal,keywords:'апл апи api порог экономия маны ротации'
+}))
 const clean=(s:string)=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9a-z]/g,'')
 function shortcuts(d:Data):Destination[]{
  const place=timerLocation(d)||routeLocation(d,'')
+ const {rotationLink}=settings(d)
  return [
   {name:place,hint:d.timer?'Текущий заход':d.timed?'Записать доход':'Маршрут и этапы',href:d.timed?'#journal':routePath(place),icon:Compass,keywords:'таймер карта'},
-  {name:'Ротация APL',hint:'Роль и экономия маны',href:'#talents/rotation',icon:SlidersHorizontal,keywords:'апл апи api порог'},
+  aplLinks.find(link=>link.href===rotationLink)!,
   {name:'Универсал · 13/31/7',hint:'Таланты для соло и группы',href:'#talents/universal',icon:Network,keywords:'билд'},
   {name:'Примерка оружия',hint:'Одноручка и щит',href:'#gear/arms',icon:Swords,keywords:'персонаж модель'},
   {name:'Журнал фарма',hint:'Доход и сравнение сборок',href:'#journal',icon:BookOpen,keywords:'золото мана расходы окупаемость'},
@@ -25,9 +31,9 @@ function shortcuts(d:Data):Destination[]{
 export function destinations(d:Data,q:string){
  const first=shortcuts(d),query=clean(q)
  if(!query)return first
- if(['апл','апи','apl','api'].includes(query))return first.filter(item=>item.href==='#talents/rotation')
+ if(['апл','апи','apl','api'].includes(query))return aplLinks
  const solo=!!d['aoe-no-raids']
- const entries:Destination[]=[...first,
+ const entries:Destination[]=[...first,...aplLinks,
   {name:'Сборка из видео · 13/33/5',hint:'Таланты',href:'#talents/video',icon:Network,keywords:'билд'},
   {name:'Моя сборка',hint:'Редактор талантов',href:'#talents/mine',icon:Network},
   {name:'Список покупок',hint:'Аукцион · цены и бюджет',href:'#gear',icon:BookOpen},

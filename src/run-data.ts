@@ -1,7 +1,7 @@
 import type {Data,Run} from './game'
-import {readBuild,ready,same,target,universal} from './talent-data'
+import {readBuild,ready} from './talent-data'
 import {farmByLog,timerLocation,farms,farmBySlug,timerId,logName} from './farm-data'
-import {roles} from './universal-apl'
+import {buildId,roles,rotationLinks,savedRotation,thresholds} from './universal-apl'
 
 export const builds=['Не отмечена','Из видео · 13/33/5','Универсал · 13/31/7','Своя сборка']
 export const combined='Оружейная и Собор'
@@ -23,15 +23,16 @@ export const stepId=(slug:string,n:number)=>'stage-'+slug+'-'+n
 export const mapKey=(slug:string)=>'map-stop-'+slug
 
 // A saved rotation is identified by its role and mana threshold. Zero means unknown.
-export const thresholds=[30,35,40,45,50,55,60]
+export {thresholds}
 export const rotations=roles.flatMap((name,i)=>thresholds.map(n=>({id:i*100+n,label:name+' · '+n+'%'})))
 export const rotationName=(value?:number)=>rotations.find(p=>p.id===value)?.label
 export function settings(d:Data){
  const a=readBuild(d)
- const build=same(a,target)?1:same(a,universal)?2:ready(a)?3:0
- const role=d['apl-role'],reserve=d['apl-reserve']
- const apl=typeof role==='number'&&typeof reserve==='number'&&roles[role]&&thresholds.includes(reserve)?role*100+reserve:0
- return {build,apl}
+ const build=ready(a)?buildId(a):0
+ const last=Number(d['apl-last'])
+ const selected=build||([1,2,3].includes(last)?last:2)
+ const profile=savedRotation(d,selected)
+ return {build,apl:profile?profile.role*100+profile.mana:0,rotationLink:rotationLinks[selected]}
 }
 export function runSettings(d:Data){
  if(!d.timer&&!d.timed)return settings(d)
