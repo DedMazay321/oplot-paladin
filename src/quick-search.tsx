@@ -1,5 +1,7 @@
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent as KeyEvent} from 'react'
-import {BookOpen,Compass,MapPin,Network,Search,SlidersHorizontal,Swords,X,type LucideIcon} from 'lucide-react'
+import {BookOpen,Compass,MapPin,Network,Search,SlidersHorizontal,Swords,X,FlaskConical,type LucideIcon} from 'lucide-react'
+import {catalog} from './consumables'
+import {names,recipes} from './recipes'
 import {type Data,totals,drops,later} from './game'
 import {farms,material,purposes,timerLocation,favKey} from './farm-data'
 import {branches,nodes} from './talent-data'
@@ -24,6 +26,7 @@ function shortcuts(d:Data):Destination[]{
   aplLinks.find(link=>link.href===rotationLink)!,
   {name:'Универсал · 13/31/7',hint:'Таланты для соло и группы',href:'#talents/universal',icon:Network,keywords:'билд'},
   {name:'Примерка оружия',hint:'Одноручка и щит',href:'#gear/arms',icon:Swords,keywords:'персонаж модель'},
+  {name:'Алхимия и еда',hint:'Наборы на час и рецепты',href:'#alchemy',icon:FlaskConical,keywords:'зелья расходники эликсиры реагенты кулинария настои вода бафы'},
   {name:'Журнал фарма',hint:'Доход и сравнение сборок',href:'#journal',icon:BookOpen,keywords:'золото мана расходы окупаемость'},
  ]
 }
@@ -34,6 +37,7 @@ export function destinations(d:Data,q:string){
  if(['апл','апи','apl','api'].includes(query))return aplLinks
  const solo=!!d['aoe-no-raids']
  const entries:Destination[]=[...first,...aplLinks,
+  ...catalog.map(i=>({name:i.name,hint:i.kind+' · '+i.effect,href:'#alchemy/'+i.id,image:icon(i.id),keywords:[i.id,'расходники',recipes[i.id]?.craft,...(recipes[i.id]?.parts.map(p=>names[p[0]])||[])].join(' ')})),
   {name:'Сборка из видео · 13/33/5',hint:'Таланты',href:'#talents/video',icon:Network,keywords:'билд'},
   {name:'Моя сборка',hint:'Редактор талантов',href:'#talents/mine',icon:Network},
   {name:'Список покупок',hint:'Аукцион · цены и бюджет',href:'#gear',icon:BookOpen},

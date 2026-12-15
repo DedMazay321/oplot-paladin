@@ -1,4 +1,4 @@
-/* Seven destinations share the same header on every screen. */
+/* Use shorter labels when space is limited. */
 .top nav a span.shortnav{display:none}
 @media(min-width:811px){
  .top.wrap{gap:20px}

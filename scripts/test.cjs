@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','talent-data','trails','store','universal-apl','run-data']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -69,6 +69,42 @@ async function test(){
     }
   }
   assert.equal(settings({'apl-role':2,'apl-reserve':60}).apl,260)
+  const {catalog,names,recipes,inventory,kits,shoppingList,stock,setStock,goalKey,priceKey,supplies,videoIds}=data
+  for(const [id,title] of Object.entries(names)){
+    assert(title)
+    gear(id)
+    assert.equal(fs.readFileSync(path.join(folder,'gear',id+'.png')).readUInt32BE(),0x89504e47)
+  }
+  assert.equal(new Set(catalog.map(r=>r.id)).size,30)
+  for(const r of catalog){
+    if(r.kind==='Напитки')continue
+    const recipe=recipes[r.id]
+    assert(recipe.amount>0&&recipe.parts.every(([id,n])=>names[id]&&n>0))
+  }
+  videoIds.forEach((id,i)=>{if(id)assert.equal(names[id],supplies[i])})
+  const inv=inventory({})
+  assert.equal(inv.done,0)
+  for(const [i,kit] of kits.entries()){
+    const plan=inventory({kit:i})
+    assert.equal(plan.wanted.length,Object.keys(kit.need).length)
+    const filled=Object.assign({kit:i},...plan.planned.map(r=>setStock(r.id,r.goal)))
+    assert.equal(inventory(filled).wanted.length,0)
+    assert.equal(inventory(backup.parse(JSON.parse(copyOf(filled))).data).done,plan.planned.length)
+  }
+  assert.equal(stock({supply1:true},13445),1)
+  assert.equal(setStock(13445,3).supply1,true)
+  assert.equal(setStock(13445,0).supply1,false)
+  const sample={...setStock(13444,1),[goalKey(0,13444)]:4,[priceKey(13444)]:1.25}
+  const plan=inventory(sample)
+  assert.equal(plan.sum,3.75)
+  assert.equal(totals(sample).spent,0)
+  assert.equal(inventory({...sample,kit:1}).wanted.find(i=>i.id===13444).missing,4)
+  const food=shoppingList([{id:16766,missing:3}],true)
+  assert.equal(food.find(p=>p.id===7974).n,4)
+  const both=shoppingList([{id:13444,missing:2},{id:20007,missing:1},{id:8766,missing:4}],true)
+  assert.equal(both.find(p=>p.id===13463).n,5)
+  assert.equal(both.find(p=>p.id===8766).n,4)
+  console.log('OK • расходники',catalog.length,'• рецепты',Object.keys(recipes).length,'• наборы',kits.length)
   console.log('OK • вариантов APL проверено',sets.length*roles.length*thresholds.length)
   for(const w of weapons)check('undead/'+w.art+'.webp')
   const example={blade:true,'p-blade':5.4,'run-test':{date:'2026-01-01',location:'Оружейная',note:'',minutes:10,loot:10,cost:1,created:Date.now(),build:2,apl:45,mana:60}}

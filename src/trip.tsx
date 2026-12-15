@@ -8,6 +8,7 @@ import {readHands,describe,original} from './hands'
 import {detailUrl} from './aoe-data'
 import {RunClock} from './run-clock'
 import {routeKeys} from './plan'
+import {inventory,videoIds,stock,setStock} from './consumables'
 import {Bar,Row,Stamp} from './ui'
 import {type Change,type Props,route,supplies,totals,gold} from './game'
 
@@ -80,6 +81,7 @@ function Loot({f}:{f:Place}){
 }
 
 export function Trip({d,update,focus}:Props&{focus:string}){
+ const bag=inventory(d)
  const name=routeLocation(d,focus),f=farmByLog(name)
  const [wing,switchWing]=useState(0)
  const shown=f||farms[wing]
@@ -117,12 +119,20 @@ export function Trip({d,update,focus}:Props&{focus:string}){
    <div className="trip-side">
     <Progress key={name} f={f} d={d} update={progress}/>
     <p className="trip-risk"><ShieldAlert size={18}/>{shown.risk}</p>
+    <a className="panel trip-supplies" href="#alchemy">
+     <Backpack size={21}/><span>Алхимия и еда<small>{bag.kit.title} · Собрано {bag.done} из {bag.planned.length}</small></span>
+     <span>{bag.wanted.length?'Добрать '+bag.wanted.length:'Открыть'} →</span>
+    </a>
     {!f&&<><section className="panel sidecard"><div className="heading"><ShieldCheck size={20}/><h2>Если здоровье падает</h2></div>
      <p>Повернись лицом к группе. Используй «Божественный щит», затем «Божественное одобрение» и «Свет небес». Пока действует «Воздержанность», «Щит храмовника» недоступен.</p><Stamp time={1145}/>
     </section>
-    <section className="panel tree"><div className="heading"><Backpack size={19}/><h2>Расходники</h2><Stamp time={698}/></div>
-     <div className="notice">Бери по необходимости. Отметки сохраняются между заходами.</div>
-     {supplies.map((s,i)=><Row {...{d,update}} key={i} id={'supply'+i} name={s}/>)}
+    <section className="panel tree"><div className="heading"><Backpack size={19}/><h2>Расходники из видео</h2><Stamp time={698}/></div>
+     <div className="notice">Галочка означает, что есть хотя бы одна штука. Снятие отметки обнуляет запас. <a className="link" href="#alchemy">Изменить количество</a></div>
+     {supplies.map((s,i)=>{
+      const id=videoIds[i],key='supply'+i
+      return id?<Row key={key} id={key} name={s} d={{[key]:stock(d,id)>0}} update={patch=>update(setStock(id,patch[key]?1:0))}/>:
+       <Row {...{d,update}} key={key} id={key} name={s}/>
+     })}
     </section></>}
    </div>
   </div>
