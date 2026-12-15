@@ -4,14 +4,33 @@ import {type Props,totals,gold,covered,item} from './game'
 import {known,detailUrl} from './aoe-data'
 import {FarmMap} from './farm-map'
 import {MobGuide,MobPreview,PackSize} from './farm-mob-guide'
-import {farmMobs,camps} from './farm-mobs'
+import {farmMobs} from './farm-mobs'
+import {clips,clipUrl,clipTime} from './farm-videos'
 import {RunClock} from './run-clock'
-import {Stamp} from './ui'
+import {Play,ExternalLink} from 'lucide-react'
 import {farms,types,stages,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
- const camp=!!camps[f.slug],tile=camp?f.id-17:f.id-1,cols=camp?2:4
- return <div className={camp?'farm-land farm-camp':'farm-land'} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
+ const [atlas,tile,cols]=f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
+ return <div className={'farm-land'+atlas} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
+}
+function VideoLinks({f,preview=false}:{f:Place,preview?:boolean}){
+ const group=clips[f.slug]
+ if(!group?.length)return null
+ if(preview){
+  const first=group[0]
+  return <a className="farm-watch" href={clipUrl(first)} target="_blank" rel="noopener noreferrer"
+   aria-label={'Видео · '+f.name+' · '+clipTime(first)} title={first.topic+' · '+first.author}>
+   <Play size={13} fill="currentColor"/>{first.at?clipTime(first):'Видео'}
+  </a>
+ }
+ return <section className="farm-film" aria-label="Видео с YouTube">
+  {group.map(c=><a href={clipUrl(c)} target="_blank" rel="noopener noreferrer" key={c.id+c.at}>
+   <span className="farm-film-time"><Play size={13} fill="currentColor"/>{c.at?clipTime(c):'Видео'}</span>
+   <span><strong>{c.topic}</strong><small>YouTube · {c.author}</small></span>
+   <ExternalLink size={16}/>
+  </a>)}
+ </section>
 }
 function Mark({f,d,update,wide=false}:{f:Place,wide?:boolean}&Props){
  const fav=!!d[favKey(f)]
@@ -54,6 +73,7 @@ function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
     <h2>{f.name}</h2><p>{f.targets}</p>
    </div></div>
    <div className="farm-detail">
+    <VideoLinks f={f}/>
     <MobGuide f={f} q={q}/>
     <div id="farm-guide-map"><FarmMap f={f} d={d} update={update}/></div>
     <Way f={f}/>
@@ -68,7 +88,7 @@ function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
       <h3><Footprints size={18}/>Как пройти в соло</h3>
       <ol>{f.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
       <div className="farm-risk"><AlertTriangle size={17}/><span>{f.risk}</span></div>
-      {f.video&&<div className="farm-orig"><a href="#route/monastery" className="link">Чек-лист монастыря</a><Stamp time={f.video}/></div>}
+      {f.video&&<div className="farm-orig"><a href="#route/monastery" className="link">Чек-лист монастыря</a></div>}
      </section>
      <section>
       <h3><PackageOpen size={19}/>Что забирать</h3>
@@ -100,8 +120,12 @@ function Pick({items,value,name,choose}:{items:readonly string[],name:string,val
  </select><ChevronDown size={16}/></label>
 }
 export function Farms({d,update,focus}:{focus:string}&Props){
- const [filter,set]=useState<Filter>(()=>focus==='dense'?{...initial,kind:4}:initial)
- useEffect(()=>{if(focus==='dense')set(prev=>({...prev,kind:4}))},[focus])
+ const collection=focus==='dense'?4:focus==='video'?5:-1
+ const [filter,set]=useState<Filter>(()=>({...initial,kind:collection}))
+ useEffect(()=>{
+  if(collection!==-1)set(prev=>({...prev,kind:collection}))
+  else if(!focus)set(prev=>prev.kind===4||prev.kind===5?{...prev,kind:-1}:prev)
+ },[collection,focus])
  const fromList=useRef(false)
  useEffect(()=>{window.scrollTo(0,0)},[])
  const {runs}=totals(d)
@@ -112,8 +136,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
  const list=results(d,runs,filter)
  const prep=(!covered(d,item('blade'))&&!known(d,13361))||(!covered(d,item('shield'))&&![13375,278216,1168].some(id=>known(d,id)))
  function change(next:Partial<Filter>){
-  if(next.kind!==undefined&&(next.kind===4||focus==='dense')){
-   const nextUrl=next.kind===4?'#farm/dense':'#farm'
+  if(next.kind!==undefined&&(next.kind===4||next.kind===5||collection!==-1)){
+   const nextUrl=next.kind===4?'#farm/dense':next.kind===5?'#farm/video':'#farm'
    if(window.location.hash!==nextUrl){window.history.replaceState(window.history.state,'',nextUrl);window.dispatchEvent(new Event('hashchange'))}
   }
   set(prev=>({...prev,...next}))
@@ -135,8 +159,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
   {!!(d.timer||d.timed)&&<div className="farm-live"><a className="link" onClick={()=>{fromList.current=!!current}} href={current?'#farm/'+current.slug:'#journal'}><Timer size={16}/>{current?.name||'Заход в журнале'}</a><RunClock d={d} update={update} route farm={current}/></div>}
   <section className="farm-filter panel" aria-label="Подбор места">
    <div className="farm-tabs" role="group" aria-label="Тип места">
-    {[-1,4,0,1,2,3].map(kind=><button key={kind} className={kind===4?'farm-dense':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
-     {kind===3&&<Star size={15}/>}{kind===-1?'Все места':kind===4?'Плотные группы':kind===3?'Избранное · '+favs:types[kind]}
+    {[-1,4,5,0,1,2,3].map(kind=><button key={kind} className={kind===4?'farm-dense':kind===5?'farm-with-video':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
+     {kind===3&&<Star size={15}/>}{kind===5&&<Play size={13} fill="currentColor"/>}{kind===-1?'Все места':kind===4?'Плотные группы':kind===5?'С видео':kind===3?'Избранное · '+favs:types[kind]}
     </button>)}
    </div>
    <div className="farm-fields">
@@ -152,7 +176,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
    <a className="link" href="#journal"><BookOpen size={16}/>Журнал фарма</a>
   </div>
   {filter.rank&&<p className="farm-sortinfo">Сверху места с наибольшим доходом за час по твоим записям. Из суммы добычи вычитаются все расходы. Места без замеров идут в конце.</p>}
-  {filter.kind===4&&<p className="farm-density-note">Для больших групп начни с пиратов или огров в Танарисе. В Зул’Машаре и Силитусе бери по 1–2 цели.<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
+  {filter.kind===4&&<p className="farm-density-note">Для больших групп начни с Кладбища, катакомб или пиратов Танариса. У троллей и культистов бери по 1–2 цели.<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
+  {filter.kind===5&&<p className="farm-density-note">Нажми на время, чтобы открыть фрагмент на YouTube. В карточке найдёшь карту, цели и другие главы. Суммы за 100 мобов указаны без аукциона и расходов.</p>}
   {list.length?<div className="farm-grid">
    {list.map(({f,stats,tried})=><article className="farm-card panel" key={f.id}>
     <a className="farm-open" href={'#farm/'+f.slug} aria-label={'Маршрут · '+f.name+' · '+f.subtitle+' · '+(farmMobs(f.slug).map(m=>m.name).join(', ')||'Мобы не нужны')} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)fromList.current=true}}>
@@ -163,12 +188,13 @@ export function Farms({d,update,focus}:{focus:string}&Props){
       <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
       <p>{f.subtitle}</p>
       <MobPreview f={f} q={filter.q}/>
-      <PackSize f={f} compare={filter.kind===4}/>
+      <PackSize f={f} compare={filter.kind===4||filter.kind===5}/>
       <div className="farm-loot">{f.loot.map(id=><img key={id} src={'./gear/'+id+'.png'} width={32} height={32} title={material[id]} alt={material[id]}/>)}
        <span>{stats.rate!==null?<b title={'Заходов '+stats.count+' · '+stats.minutes+' мин'} className={stats.rate<0?'negative':'success'}>{gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
       </div>
      </div>
     </a>
+    <VideoLinks f={f} preview/>
     <Mark {...{f,d,update}}/>
     <div className="farm-bottom"><a className="link" href={'#farm/'+f.slug} onClick={()=>{fromList.current=true}}><Map size={16}/>Карта и путь</a>
      {current?.id===f.id&&d.timed?<a className="link" href="#journal">Записать доход</a>:

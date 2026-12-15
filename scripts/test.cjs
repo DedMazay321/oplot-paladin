@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-mobs','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-mobs','farm-videos','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -28,8 +28,26 @@ async function test(){
   const {camps,farmMobs,results,goldPerHundred,timerId,timerLocation,logName}=data
   const find=(q,kind=-1)=>results({},[],{q,kind,goal:-1,level:-1}).map(row=>row.f.slug)
   check('farm-camps.png')
-  assert.equal(farms.length,22)
-  assert.deepEqual(find('',4),Object.keys(camps))
+  check('farm-videos.png')
+  assert.equal(farms.length,34)
+  assert.deepEqual(find('',4),Object.keys(camps).filter(id=>!camps[id].scattered))
+  const {clips,clipUrl,clipTime,videoOrder}=data
+  assert.deepEqual(find('',5),videoOrder)
+  assert.deepEqual(find('Frostadamus',5),['fungal','noxious','weeping'])
+  assert.equal(clipTime(clips.weeping[0]),'7:03')
+  assert.equal(goldPerHundred(camps.graveyard),null)
+  assert.equal(find('мозгоед',4)[0],'ravenhill')
+  assert.equal(find('Ларвальная кислота',5)[0],'grubs')
+  assert.deepEqual(find('рыбалка',5),[])
+  assert.equal(videoOrder.length,22)
+  for(const entry of Object.values(clips).flat()){
+    assert(/^[a-zA-Z0-9_-]{11}$/.test(entry.id))
+    assert(entry.author && entry.topic && Number.isInteger(entry.at) && entry.at>=0)
+    const url=new URL(clipUrl(entry))
+    assert.equal(url.host,'www.youtube.com')
+    assert.equal(url.searchParams.get('v'),entry.id)
+    assert.equal(url.searchParams.get('t'),entry.at?entry.at+'s':null)
+  }
   assert.deepEqual(find('стенающий охранник'),['shadowfang'])
   assert.deepEqual(find('гниющий ужас'),['weeping'])
   assert.deepEqual(find('Зашифрованный Сумеречный текст'),['twilight'])
@@ -47,7 +65,9 @@ async function test(){
     }
     if(camps[farm.slug]){
       assert(camps[farm.slug].ah.every(id=>farm.loot.includes(id)))
-      assert.equal(itineraries[farm.slug].length,2)
+      assert(itineraries[farm.slug].length>=2)
+      if(farm.id>=23)assert(clips[farm.slug]?.length)
+      if(camps[farm.slug].source)assert(goldPerHundred(camps[farm.slug])>0)
       for(const path of itineraries[farm.slug]){
         assert(path.stops.length>=3&&path.stops.every(stop=>stop.at.every(n=>n>0&&n<100)))
       }

@@ -10,9 +10,61 @@ const base=(id:number)=>'https://foreverbase.org/ru/db/npc/'+id+'/'
 const meta=(slug:string)=>'https://metabot.gg/ru_RU/wow-forever/npcs/'+slug
 const wiki=(slug:string)=>'https://azeroth.wiki/ru/forever/существа/'+slug
 const dungeon=(slug:string)=>'https://azeroth.wiki/ru/forever/подземелья/'+slug
+const monastery='https://forevercraft.ru/dungeons/scarlet-monastery/'
 const mobs:Record<string,FarmMob[]>={
+ graveyard:[
+  mob('Тоскующий мертвец','31–33','Основная цель','Начинай с нежити у центральной дорожки. Разверни щит ко всей группе, когда мертвецы подойдут.',monastery),
+  mob('Блуждающий фантазм','32–33','В первую очередь','Если рядом появились копии, смени цель на самого фантазма до следующего сбора.',monastery),
+  mob('Провидец из Алого ордена','30–31','По пути','Для шёлка зачисти людей в первом коридоре. Провидца подтяни за поворот.',monastery),
+  mob('Дознаватель Вишас','32','Босс','Убей помощника отдельно. Вишаса ищи в комнате пыток перед выходом во двор.',monastery)
+ ],
+ library:[
+  mob('Монах из Алого ордена','35–36','Основная цель','Собирай у дверей читальных залов ради шёлка. Не отпускай раненого монаха к следующей группе.',monastery),
+  mob('Капеллан из Алого ордена','34–36','В первую очередь','Заведи за дверь и прерви лечение «Молотом правосудия».',db('4299/scarlet-chaplain')),
+  mob('Зверолов из Алого ордена','34–35','По пути','Встречается во дворе с ищейками. Отведи их к проходу, подальше от псаря.',db('4288/scarlet-beastmaster')),
+  mob('Чародей Доан','37','Босс','Иди к нему за жезлом и Алым ключом. После победы обыщи сейф в конце зала.',monastery)
+ ],
+ ravenhill:[
+  mob('Мозгоед','28–29','Основная цель','Собирай зомби в коридорах под кладбищем. Обыскивай ради шерсти и шёлка.',db('570/brain-eater'),'зомби'),
+  mob('Распространитель чумы','27–28','В первую очередь','Следи за болезнью, которая отнимает ману. Сними её «Очищением» перед следующим сбором.','https://www.wowhead.com/forever/ru/npc=604','зомби')
+ ],
+ fungal:[
+  mob('Темный адепт','58–59','Основная цель','Ищи у южной и западной палаток. Может оставить рецепт сильного зелья защиты от темной магии.',db('8546/dark-adept'),'Адепт Тьмы'),
+  mob('Темный маг','59–60','В первую очередь','Второй источник рецепта. Подтяни за край палатки и не бери сразу двух заклинателей.',db('8550/shadowmage'),'Маг Тьмы')
+ ],
+ noxious:[
+  mob('Темный маг','59–60','Основная цель','Подходи к южному краю лагеря вдоль скал. Ради рецепта в первую очередь проверяй заклинателей.',db('8550/shadowmage'),'Маг Тьмы'),
+  mob('Темный адепт','58–59','По пути','Проверь второй лагерь к северо-западу от первого. Рецепт тот же, что у мага.',db('8546/dark-adept'),'Адепт Тьмы')
+ ],
+ badlands:[
+  mob('Каменный элементаль','39–40','Основная цель','Собирай на осыпи у гор ради первородной земли и соли. Передвигайся короткими отрезками вдоль скал.',db('92/rock-elemental'))
+ ],
+ winterfall:[
+  mob('Дозорный из племени Зимней Спячки','55–56','Основная цель','Проверь забор и склон. Ищи огненную воду и рунную ткань.',db('7440/winterfall-den-watcher'),'фурболг'),
+  mob('Шаман из племени Зимней Спячки','56–57','В первую очередь','Если стоит с дозорным, зайди за частокол и первым убери шамана.',db('7439/winterfall-shaman'),'фурболг')
+ ],
+ toxic:[
+  mob('Ядовитый ужас','53–54','Основная цель','Обходи зелёные пруды по берегу. Если нужна Субстанция Воды, не отвлекайся на деревья.',db('7132/toxic-horror'),'элементаль воды')
+ ],
+ turtles:[
+  mob('Береговая черепаха','48–50','Основная цель','Бери обычных черепах на песке у воды. Обыщи тело перед снятием шкуры.',db('5431/surf-glider')),
+  mob('Гигантская береговая черепаха','48–50','Опасен','Элитная цель. Обойди её, если хочешь быстро пройти берег без пауз на лечение.',db('5432/giant-surf-glider'))
+ ],
+ grubs:[
+  mob('Личинка-падальщик','54–55','Основная цель','Ищи жёлтых личинок на полях к востоку от Перекрёстка. С них падает ларвальная кислота.',db('8603/carrion-grub'),'личинка трупоед червь'),
+  mob('Падальщик-пожиратель','56–57','По пути','Ещё один источник кислоты. Чаще встречается севернее. Специально отклоняться от короткого круга не нужно.',db('8605/carrion-devourer'),'червь')
+ ],
+ spiders:[
+  mob('Скальный паук-скакун','57–58','Основная цель','Ищи в южной части зоны на песке. Убирай остальных противников только если они мешают добраться до паука.',db('11739/rock-stalker')),
+  mob('Песчаный паук-быстроног','55–56','По пути','Запасной вариант севернее Крепости Кенария. В южном круге целенаправленно его не ищи.',db('11738/sand-skitterer'))
+ ],
+ plume:[
+  mob('Живое пламя','54–55','Основная цель','Ищи на склоне вулкана. Забирай сердца огня, первородный огонь и субстанции.',db('6521/living-blaze')),
+  mob('Жаркий элементаль','53–54','По пути','Встречается на том же склоне. Подводи к себе по сухой земле ради первородного огня.',db('6520/scorching-elemental'))
+ ],
  pirates:[
   mob('Пират Южных морей','44–45','Основная цель','Собирай вокруг ящиков на берегу. Обыскивай ради магической ткани и пиратских сундучков.',meta('southsea-pirate-7855'),'Пират из братства Южных Морей'),
+  mob('Висельник Южных морей','44–45','По пути','Бери рядом с рабочими на востоке бухты. Добей убегающего до того, как он приведёт соседей.',meta('southsea-swashbuckler-7858'),'Флибустьер Южных морей'),
   mob('Рабочий из порта Южных морей','44–45','По пути','Подбирай бойцов ближнего боя у причала. Держи их вместе с пиратами на «Освящении».',meta('southsea-dock-worker-7857'))
  ],
  sorrow:[
@@ -103,15 +155,30 @@ export const mobTerms=(m:FarmMob)=>[m.name,m.aliases,m.level,m.role].join(' ')
 
 // В каждой строке заданы размер первой группы, число убийств в расчёте,
 // монеты и стоимость серых вещей в серебряных. На Холме источник учитывает всю добычу торговцу.
-type Camp={pack:string,kills:number,coin:number,vendor:number,ah:number[],source:string}
+type Camp={pack:string,ah:number[],scattered?:boolean}&(
+ {kills:number,coin:number,vendor:number,source:string}|{kills?:undefined,source?:undefined}
+)
 const stacks=(name:string)=>'https://foreverstacks.com/farm/'+name+'/'
+const plagueCamp:Camp={pack:'1',kills:60,coin:68,vendor:620,ah:[13499,14047,10620],source:stacks('scourge-camps-at-fungal-vale-and-noxious-glade'),scattered:true}
 export const camps:Partial<Record<string,Camp>>={
  pirates:{pack:'4–5',kills:80,coin:56,vendor:260,ah:[4338],source:stacks('southsea-pirates-at-lost-rigger-cove')},
  sorrow:{pack:'3–4',kills:100,coin:120,vendor:935,ah:[14047],source:'https://wowcalc.net/en/forever/guides/gold-farming/western-plaguelands-sorrow-hill'},
  dunemaul:{pack:'4–5',kills:80,coin:84,vendor:360,ah:[4338],source:stacks('dunemaul-ogres-at-dunemaul-compound')},
  jadefire:{pack:'2–3',kills:75,coin:85,vendor:570,ah:[14256,14047],source:stacks('jadefire-satyrs-in-felwood')},
  zulmashar:{pack:'1–2',kills:140,coin:210,vendor:1200,ah:[12804,14047],source:stacks('mossflayer-trolls-at-zulmashar')},
- twilight:{pack:'1–2',kills:70,coin:110,vendor:990,ah:[20404,14047],source:stacks('twilight-cultist-camps-in-silithus')}
+ twilight:{pack:'1–2',kills:70,coin:110,vendor:990,ah:[20404,14047],source:stacks('twilight-cultist-camps-in-silithus')},
+ graveyard:{pack:'4–5',ah:[4306]},
+ library:{pack:'3–4',ah:[4306]},
+ ravenhill:{pack:'5–6',ah:[2592,4306]},
+ fungal:plagueCamp,
+ noxious:plagueCamp,
+ badlands:{pack:'3–4',kills:75,coin:0,vendor:100,ah:[7067,8150],source:stacks('rock-elementals-in-southern-badlands')},
+ winterfall:{pack:'2–3',kills:75,coin:110,vendor:730,ah:[12820,14047,10620],source:stacks('winterfall-furbolgs-at-winterfall-village')},
+ toxic:{pack:'2–3',kills:70,coin:45,vendor:430,ah:[7080,7070],source:stacks('toxic-horrors-in-irontree-woods'),scattered:true},
+ turtles:{pack:'3–4',kills:70,coin:0,vendor:180,ah:[3712,8167],source:stacks('surf-gliders-on-lands-end-beach'),scattered:true},
+ grubs:{pack:'1–2',ah:[18512],scattered:true},
+ spiders:{pack:'1–2',kills:75,coin:0,vendor:390,ah:[14227],source:stacks('spiders-and-scorpids-in-southern-silithus'),scattered:true},
+ plume:{pack:'2–3',kills:60,coin:0,vendor:230,ah:[7068,7077,7078],source:stacks('fire-elementals-on-fire-plume-ridge'),scattered:true}
 }
 // Серебряные за исходную выборку / число убийств = золотые на 100 мобов.
-export const goldPerHundred=(c:Camp)=>(c.coin+c.vendor)/c.kills
+export const goldPerHundred=(c:Camp)=>c.kills?(c.coin+c.vendor)/c.kills:null
