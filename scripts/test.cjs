@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-mobs','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -25,7 +25,33 @@ async function test(){
     assert(!known({},entry.id))
     for(const a of choices(entry,false)){gear(a.id);assert(!known({},a.id))}
   }
+  const {camps,farmMobs,results,goldPerHundred,timerId,timerLocation,logName}=data
+  const find=(q,kind=-1)=>results({},[],{q,kind,goal:-1,level:-1}).map(row=>row.f.slug)
+  check('farm-camps.png')
+  assert.equal(farms.length,22)
+  assert.deepEqual(find('',4),Object.keys(camps))
+  assert.deepEqual(find('стенающий охранник'),['shadowfang'])
+  assert.deepEqual(find('гниющий ужас'),['weeping'])
+  assert.deepEqual(find('Зашифрованный Сумеречный текст'),['twilight'])
+  assert.deepEqual(find('сатир',4),['jadefire'])
+  assert.deepEqual(find('Пират Южных морей',0),[])
+  assert.equal(goldPerHundred(camps.pirates),3.95)
   for(const farm of farms){
+    const list=farmMobs(farm.slug)
+    assert.equal(farm.id,farms.indexOf(farm)+1)
+    assert.equal(timerLocation({timer:1,timerFarm:timerId(logName(farm))}),logName(farm))
+    assert.equal(list.length===0,farm.type===2)
+    for(const mob of list){
+      assert(find(mob.name).includes(farm.slug),mob.name)
+      assert(mob.tip&&mob.level&&new URL(mob.url).protocol==='https:')
+    }
+    if(camps[farm.slug]){
+      assert(camps[farm.slug].ah.every(id=>farm.loot.includes(id)))
+      assert.equal(itineraries[farm.slug].length,2)
+      for(const path of itineraries[farm.slug]){
+        assert(path.stops.length>=3&&path.stops.every(stop=>stop.at.every(n=>n>0&&n<100)))
+      }
+    }
     farm.loot.forEach(gear)
     assert(itineraries[farm.slug]?.length,farm.slug)
     for(const map of itineraries[farm.slug])check('maps/'+map.image)

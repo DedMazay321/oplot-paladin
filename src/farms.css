@@ -263,3 +263,55 @@ body:has(.farm-dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .farm-land i,.farm-open:hover .farm-land i{transition:none;transform:translate(-50%,-50%)}
 }
+.farm-prey,.farm-gather,.farm-hunt-head,.farm-hunt h3,.farm-mob-name>div{display:flex;align-items:center;gap:8px}
+.farm-prey,.farm-gather{font-size:.92rem;color:#c2d6ee;line-height:1.35;font-weight:550}
+.farm-body .farm-prey,.farm-body .farm-gather{margin:0 0 15px}
+.farm-body .farm-prey span{overflow-wrap:anywhere}
+.farm-prey svg,.farm-gather svg,.farm-hunt h3 svg{color:var(--gold);flex:none}
+.farm-prey b{color:#c3d6ec;background:#233249;border-radius:6px;padding:2px 6px;font-size:.875rem;font-weight:550;white-space:nowrap}
+.farm-open:hover .farm-prey{color:var(--cream)}
+.farm-hunt{margin:0 0 16px;border:1px solid #354256;border-radius:12px;background:#111a27;overflow:hidden}
+.farm-resource{padding:14px 16px}
+.farm-hunt-head{padding:8px 16px;justify-content:space-between;background:#192536}
+.farm-hunt h3{margin:0;font:600 1.06rem/1.35 Inter,Arial,sans-serif;letter-spacing:-.02em;color:var(--cream)}
+.farm-hunt-head .link{min-height:32px;font-size:.9rem}
+.farm-hunt ul{list-style:none;padding:0;margin:0}
+.farm-hunt li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.58fr);padding:11px 16px;gap:18px;align-items:center;border-top:1px solid #2d3b4e}
+.farm-hunt li.hunt-match{box-shadow:inset 3px 0 var(--gold);background:#1b2839}
+.farm-mob-name>div:first-child{justify-content:space-between;gap:4px}
+.farm-mob-name>div+div{font-size:.875rem;color:var(--dim);flex-wrap:wrap;gap:2px 10px}
+.farm-mob-name a{font-size:1rem;font-weight:600;line-height:1.35;color:#e3efff;overflow-wrap:anywhere}
+.farm-mob-name a:hover{color:var(--gold)}
+.farm-mob-name a svg{color:#88a6cc;vertical-align:baseline}
+.farm-mob-name b{font-weight:550}
+.farm-mob-name .hunt-boss{color:#f5cd7c}
+.farm-mob-name .hunt-main{color:var(--green)}
+.farm-mob-name .hunt-danger{color:#ffb69e}
+.farm-mob-copy{width:34px;height:34px;display:grid;place-items:center;flex:none;color:#b1c6df;border-radius:6px}
+.farm-mob-copy:hover{background:#263449;color:#fff}
+.farm-detail .farm-hunt p{font-size:1rem;line-height:1.45;margin:0}
+#farm-guide-map{scroll-margin-top:58px}
+@media(max-width:720px){
+ .farm-hunt li{grid-template-columns:minmax(0,1fr);gap:7px;padding:11px 13px 14px}
+ .farm-hunt-head{padding:6px 13px}
+ .farm-hunt h3{font-size:1rem}
+ .farm-mob-copy{width:38px;height:38px}
+}
+.farm-land.farm-camp i{background-image:url(./farm-camps.png);aspect-ratio:2.25;min-width:465px;background-size:200% 300%;background-position:calc(var(--col)*100%) calc(var(--row)*50%)}
+.farm-card .farm-camp i{min-width:460px}
+.farm-body .farm-pack{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-weight:500;line-height:1.35;font-size:.875rem;color:#82dbbb;margin:-6px 0 14px}
+.farm-pack strong{color:#ffdc94;font-weight:600}
+.farm-value{padding:14px 16px;border-top:1px solid #354256;background:#142329}
+.farm-value>div{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:.875rem;color:#b5c7db}
+.farm-value strong{color:#91ebc0;font-size:1rem;font-weight:600;margin-right:auto}
+.farm-detail .farm-value p{margin:8px 0;color:#c3d0df;font-size:.925rem}
+.farm-value p b{color:#ffdc94;font-weight:600}
+.farm-value a{display:inline-flex;align-items:center;gap:5px;color:#99caff}
+.farm-value a:hover{text-decoration:underline}
+.farm-value a.link{font-size:.875rem;color:var(--gold)}
+.farm-tabs .farm-dense{color:#a7e7d0}
+.farm-tabs .farm-dense svg{flex:none}
+.farm-density-note{color:#bdd1e7;font-size:.92rem;line-height:1.5;margin:10px 0 16px}
+@media(max-width:900px){.farm-tabs{flex-wrap:wrap;row-gap:0}.farm-tabs button{font-size:.875rem;min-height:44px}}
+@media(max-width:760px){.farm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px;padding:0 7px}.farm-tabs button,.farm-tabs button:nth-last-child(-n+2){grid-column:auto;justify-content:center;text-align:center;min-height:46px;line-height:1.2;font-size:.875rem}.farm-tabs button:last-child{margin-left:0}.farm-tabs button svg{display:none}.farm-value>div:last-child span{width:100%}}
+@media(max-width:460px){.farm-tabs button{font-size:clamp(.755rem,3.54vw,.875rem);letter-spacing:-.02em}.farm-tabs button{overflow-wrap:anywhere}.farm-value{padding:12px}}
