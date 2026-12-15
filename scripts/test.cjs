@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-repair','farm-mobs','farm-videos','talent-data','trails','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-repair','farm-mobs','farm-videos','talent-data','trails','map-projection','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -30,7 +30,17 @@ async function test(){
   check('farm-camps.png')
   check('farm-videos.png')
   check('farm-pulls.png')
-  assert.equal(farms.length,36)
+  check('farm-discovery.png')
+  check('farm-routes.png')
+  assert.equal(farms.length,48)
+  assert.deepEqual(find('',7),data.newFarms)
+  assert.equal(new Set(data.newFarms).size,12)
+  assert.deepEqual(find('Крак',7),['deserters','mirefin'])
+  assert.deepEqual(find('Золотая жемчужина',7),['reed','hatecrest'])
+  assert.deepEqual(find('Пылевые топи',7),['deserters','mirefin','darkmist'])
+  assert.deepEqual(find('тераморский',7),['deserters'])
+  assert.deepEqual(find('форум',7),['darkmist'])
+  assert.equal(results({'farm-test-deserters':true},[],{kind:7,goal:-1,level:-1,q:'',rank:false,untested:true}).length,11)
   const {repairMap,repairFor,waypoint}=data
   for(const farm of farms){
     const {map,region,shops}=repairFor(farm.slug)
@@ -56,16 +66,16 @@ async function test(){
   assert.deepEqual(find('',4),Object.keys(camps).filter(id=>!camps[id].scattered))
   const {clips,clipUrl,clipTime,videoOrder}=data
   assert.deepEqual(find('',5),videoOrder)
-  assert.deepEqual(find('Frostadamus',5),['shardtooth','fungal','noxious','weeping'])
-  const pulls=['shore','armory','cathedral','kroldok','shardtooth','weeping']
+  assert.deepEqual(find('Frostadamus',5),['shardtooth','fungal','noxious','weeping','yeti'])
+  const pulls=['shore','armory','cathedral','kroldok','shardtooth','weeping','deserters','mirefin','sunny','yeti','hearthglen']
   assert.deepEqual(find('',6),pulls)
   const starter={level:0,goal:-1,q:'',rank:false,untested:false}
   assert.deepEqual(results({},[],{...starter,kind:6}).map(r=>r.f.slug),['shore'])
   assert(results({},[],{...starter,kind:0}).some(r=>r.f.slug==='armory'))
   assert.deepEqual(find('мурлок-волнобег',6),['shore'])
-  assert.deepEqual(find('Лесоречье',6),['shore','kroldok'])
-  assert.deepEqual(find('Зимние Ключи',6),['shardtooth'])
-  assert.deepEqual(find('снятие шкур',6),['shardtooth'])
+  assert.deepEqual(find('Лесоречье',6),['shore','kroldok','sunny'])
+  assert.deepEqual(find('Зимние Ключи',6),['shardtooth','yeti'])
+  assert.deepEqual(find('снятие шкур',6),['shardtooth','yeti'])
   assert.deepEqual(find('всепожирающий слизнюк',6),['weeping'])
   assert.deepEqual(find('мозгоед',6),[])
   assert.equal(itineraries.cathedral.find(t=>t.tab==='Весь двор').stops.length,5)
@@ -82,7 +92,20 @@ async function test(){
   assert.equal(find('мозгоед',4)[0],'ravenhill')
   assert.equal(find('Ларвальная кислота',5)[0],'grubs')
   assert.deepEqual(find('рыбалка',5),[])
-  assert.equal(videoOrder.length,25)
+  assert.equal(videoOrder.length,36)
+  assert.equal(clipTime(clips.deserters[0]),'6:34')
+  assert.equal(clipTime(clips.yeti[0]),'1:04:37')
+  for(const [w,h] of [[288,205],[338,216],[600,302]]){
+    const {pins}=data.project(itineraries.deserters[1],w,h,null)
+    assert.equal(pins.length,4)
+    for (const [i,p] of pins.entries()){
+      assert(p.x>16&&p.y>16&&p.x<w-16&&p.y<h-16)
+      for (const q of pins.slice(0,i))assert(Math.hypot(p.x-q.x,p.y-q.y)>=28)
+    }
+  }
+  assert.equal(clipTime(clips.mirefin[1]),'5:50')
+  assert.equal(clips.hearthglen[0].id,'BVvLVmXuk4M')
+  for(const s of ['deserters','mirefin'])assert(data.largePulls[s].size.includes('маг'))
   for(const entry of Object.values(clips).flat()){
     assert(/^[a-zA-Z0-9_-]{11}$/.test(entry.id))
     assert(entry.author && entry.topic && Number.isInteger(entry.at) && entry.at>=0)
@@ -109,7 +132,16 @@ async function test(){
     if(camps[farm.slug]){
       assert(camps[farm.slug].ah.every(id=>farm.loot.includes(id)))
       assert(itineraries[farm.slug].length>=2)
-      if(farm.id>=23)assert(clips[farm.slug]?.length)
+      if(farm.id>=23&&farm.slug!=='darkmist')assert(clips[farm.slug]?.length)
+      if(farm.id>=37){
+        assert(data.newFarms.includes(farm.slug))
+        assert(farm.links.length&&farm.links.every(([,url])=>new URL(url).protocol==='https:'))
+        assert(farm.loot.every(id=>data.material[id]))
+        const [way,circuit]=itineraries[farm.slug]
+        assert(circuit.local&&circuit.reference&&circuit.image===way.image)
+        assert(way.stops.some(s=>s.at.join(' ')===farm.pin.split(' ').map(Number).join(' ')))
+        if(farm.slug==='darkmist')assert(farm.links.some(([,url])=>url.includes('reddit.com/')))
+      }
       if(camps[farm.slug].source)assert(goldPerHundred(camps[farm.slug])>0)
       for(const path of itineraries[farm.slug]){
         assert(path.stops.length>=3&&path.stops.every(stop=>stop.at.every(n=>n>0&&n<100)))

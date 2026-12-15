@@ -2,6 +2,7 @@ import type {Trail} from './trails'
 
 export type Camera={x:number,y:number,zoom:number}
 export const whole:Camera={x:50,y:50,zoom:1}
+export const maxMapZoom=(t:Trail)=>t.local?32:8
 export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 
 // Project the native map without stretching it. Markers stay the same size
@@ -13,7 +14,17 @@ export function project(t:Trail,width:number,height:number,view:Camera|null){
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
  const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys),yMax=Math.max(...ys)
  const bw=t.width*fit,bh=t.height*fit
- const zoom=view?.zoom??clamp(Math.min((width-74)*100/(bw*(xMax-xMin)||1),(height-74)*100/(bh*(yMax-yMin)||1)),1,t.local?12:t.world?3.7:2.6)
+ // On short loops around a building, leave room for every numbered button.
+ // The fit limit still keeps the complete route and the outside margins visible.
+ let autoMax=t.local?12:t.world?3.7:2.6
+ if(!view&&t.local){
+  for(let i=1;i<t.stops.length;i++)for(let j=0;j<i;j++){
+   const [x,y]=t.stops[i].at,[u,v]=t.stops[j].at
+   const distance=Math.hypot((x-u)*bw/100,(y-v)*bh/100)
+   if(distance>0)autoMax=Math.max(autoMax,36/distance)
+  }
+ }
+ const zoom=view?.zoom??clamp(Math.min((width-74)*100/(bw*(xMax-xMin)||1),(height-74)*100/(bh*(yMax-yMin)||1)),1,Math.min(autoMax,maxMapZoom(t)))
  const w=bw*zoom,h=bh*zoom
  const center=(v:number,screen:number,span:number)=>{
   const limit=Math.max(0,50-(screen/2-gutter)*100/span)

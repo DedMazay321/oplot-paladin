@@ -72,7 +72,7 @@ function FarmValue({f}:{f:Place}){
  return <div className="farm-value">
   <div><strong>Первая группа · {packLabel(camp)}</strong>{camp.source&&<a href={camp.source} className="link" target="_blank" rel="noopener">Как оценивали <ExternalLink size={13}/></a>}</div>
   {camp.source?<p><b>{estimate(camp)}</b> · {vendor}. Оценка по данным классической версии до вычета расходов.{f.slug==='sorrow'&&' По тем же данным, на холме 50 точек появления нежити. Мобы возвращаются примерно через 5 минут.'}</p>:<p>Для этого места нет надёжной оценки за 100 мобов. Запусти таймер, чтобы сравнить доход со своими заходами.</p>}
-  <div><span>Цены Орды · Европа PvP</span>{camp.ah.map(id=><a key={id} href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener">{material[id]} <ExternalLink size={12}/></a>)}</div>
+  {camp.ah.length>0&&<div><span>Цены Орды · Европа PvP</span>{camp.ah.map(id=><a key={id} href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener">{material[id]} <ExternalLink size={12}/></a>)}</div>}
  </div>
 }
 export function PackSize({f,compare}:{f:Place,compare:boolean}){

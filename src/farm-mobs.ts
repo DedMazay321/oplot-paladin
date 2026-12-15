@@ -12,6 +12,54 @@ const wiki=(slug:string)=>'https://azeroth.wiki/ru/forever/существа/'+sl
 const dungeon=(slug:string)=>'https://azeroth.wiki/ru/forever/подземелья/'+slug
 const monastery='https://forevercraft.ru/dungeons/scarlet-monastery/'
 const mobs:Record<string,FarmMob[]>={
+ yeti:[
+  mob('Йети с Холмов ледополоха','55–56','Основная цель','Собирай с поляны к камням у входа.','https://www.wowhead.com/forever/ru/npc=7458'),
+  mob('Матриарх ледополохов','56–57','Основная цель','Вытягивай из первого прохода.','https://www.wowhead.com/forever/ru/npc=7459'),
+  mob('Патриарх ледополохов','57–58','По пути','Добавляй только при свободном выходе.','https://www.wowhead.com/forever/ru/npc=7460')
+ ],
+ sunny:[
+  mob('Сумеречный грабитель','39–40','Основная цель','Начинай с южной стороны.','https://www.wowhead.com/forever/ru/npc=256952'),
+  mob('Сумеречный неофит','37–38','Основная цель','Подбирай по дороге между палатками.','https://www.wowhead.com/forever/ru/npc=256798'),
+  mob('Сумеречный тенемант','39–40','Опасен','Прерви заклинание «Молотом правосудия» и добей первым.','https://www.wowhead.com/forever/ru/npc=254560')
+ ],
+ scar:[
+  mob('Энтропический зверь','51–52','Основная цель','Начни с пары у края кратера.','https://www.wowhead.com/forever/ru/npc=9878'),
+  mob('Энтропический ужас','52–53','Основная цель','Забирай по кругу между ямами.','https://www.wowhead.com/forever/ru/npc=9879'),
+  mob('Караульный-инфернал','Элита','Опасен','Подожди, пока патруль отойдёт.','https://www.wowhead.com/forever/ru/npc=7136')
+ ],
+ webwood:[
+  mob('Воронковый паук Ядовитого Тумана','50','Основная цель','Основной источник паутины.','https://www.wowhead.com/forever/ru/npc=1822'),
+  mob('Больной черный медведь','51–52','По пути','Собирай рядом с пауками ради кожи.','https://www.wowhead.com/forever/ru/npc=1815')
+ ],
+ mirefin:[
+  mob('Мурлок из племени Болотного Плавника','35–36','Основная цель','Собирай вокруг хижин по сухому песку.','https://www.wowhead.com/forever/ru/npc=4359'),
+  mob('Пачкун из племени Болотного Плавника','35–36','По пути','Подводи к месту остановки у берега.','https://www.wowhead.com/forever/ru/npc=4358')
+ ],
+ reed:[
+  mob('Болотный мурлок','41–42','Основная цель','Подбирай с кромки воды.','https://www.wowhead.com/forever/ru/npc=747'),
+  mob('Болотный чернильщик','42–43','В первую очередь','Быстро добей, чтобы меньше промахиваться.','https://www.wowhead.com/forever/ru/npc=750')
+ ],
+ darkmist:[
+  mob('Паук Мглистой пещеры','35–36','Основная цель','Проверь наружные группы у скал.','https://www.wowhead.com/forever/ru/npc=4376')
+ ],
+ hatecrest:[
+  mob('Мирмидон из клана Гребня Ненависти','43–44','Основная цель','Собирай на суше у руин.','https://www.wowhead.com/forever/ru/npc=5334'),
+  mob('Колдунья из клана Гребня Ненависти','44–46','В первую очередь','Подойди к ней и прерви заклинание.','https://www.wowhead.com/forever/ru/npc=5336')
+ ],
+ deserters:[
+  mob('Тераморский дезертир','37','Основная цель','Враждебен Орде. Собирай людей возле одной башни, начиная с ближних.','https://www.wowhead.com/forever/ru/npc=5057')
+ ],
+ eastsea:[
+  mob('Налетчик из братства Восточных Морей','44–45','Основная цель','Веди к ближайшему бомбардиру.','https://www.wowhead.com/forever/ru/npc=257915'),
+  mob('Бомбардир из братства Восточных Морей','43–44','В первую очередь','Встань рядом с ним и следи за броском динамита.','https://www.wowhead.com/forever/ru/npc=257916')
+ ],
+ tarantula:[
+  mob('Смертоносный тарантул','40–41','Основная цель','Собирай вокруг корней на одной поляне.','https://www.wowhead.com/forever/ru/npc=769')
+ ],
+ ooze:[
+  mob('Нефритовый слизнюк','47–48','Основная цель','Проверь подход к пещере в восточной части плато.','https://www.wowhead.com/forever/ru/npc=2656'),
+  mob('Зеленый слякоч','46–47','Основная цель','Ищи в западной части маршрута.','https://www.wowhead.com/forever/ru/npc=2655')
+ ],
  shore:[
   mob('Мурлок-волнобег','37–38','Основная цель','Собирай вдоль кромки воды южнее порта. На развороте оставь путь к камню на траве.',db('255899/murloc-tideskimmer'),'мурлоки побережье Восточного Ветра'),
   mob('Мурлок-оракул','38–39','В первую очередь','Следи за лечением и прерви его «Молотом правосудия». Если оракул не подходит, закончи сбор рядом с ним.',db('255898/murloc-oracle'),'лекарь'),
@@ -188,7 +236,19 @@ export const camps:Partial<Record<string,Camp>>={
  turtles:{pack:'3–4',kills:70,coin:0,vendor:180,ah:[3712,8167],source:stacks('surf-gliders-on-lands-end-beach'),scattered:true},
  grubs:{pack:'1–2',ah:[18512],scattered:true},
  spiders:{pack:'1–2',kills:75,coin:0,vendor:390,ah:[14227],source:stacks('spiders-and-scorpids-in-southern-silithus'),scattered:true},
- plume:{pack:'2–3',kills:60,coin:0,vendor:230,ah:[7068,7077,7078],source:stacks('fire-elementals-on-fire-plume-ridge'),scattered:true}
+ plume:{pack:'2–3',kills:60,coin:0,vendor:230,ah:[7068,7077,7078],source:stacks('fire-elementals-on-fire-plume-ridge'),scattered:true},
+ yeti:{pack:'2–3',ah:[8170,4304,10620]},
+ sunny:{pack:'4–5',ah:[4306]},
+ scar:{pack:'2–3',ah:[7068,7077,7078],scattered:true},
+ webwood:{pack:'3–4',ah:[14227,4337,8170]},
+ mirefin:{pack:'4–5',ah:[17058,17057,5785]},
+ reed:{pack:'3–4',ah:[7973,13926,17058]},
+ darkmist:{pack:'3–4',ah:[12205,4337,10285]},
+ hatecrest:{pack:'2–3',ah:[7973,13926,17058],scattered:true},
+ deserters:{pack:'4–5',ah:[4306]},
+ eastsea:{pack:'3–4',ah:[4338]},
+ tarantula:{pack:'4–5',ah:[12205,4337]},
+ ooze:{pack:'3–4',ah:[]}
 }
 // Серебряные за исходную выборку / число убийств = золотые на 100 мобов.
 export const goldPerHundred=(c:Camp)=>c.kills?(c.coin+c.vendor)/c.kills:null

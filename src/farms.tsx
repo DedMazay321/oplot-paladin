@@ -10,10 +10,10 @@ import {farmMobs} from './farm-mobs'
 import {clips,clipUrl,clipTime,largePulls} from './farm-videos'
 import {RunClock} from './run-clock'
 import {Play,ExternalLink,Layers} from 'lucide-react'
-import {farms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
+import {farms,newFarms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
- const [atlas,tile,cols]=f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
+ const [atlas,tile,cols]=f.id>=45?[' farm-routes',f.id-45,2] as const:f.id>=37?[' farm-discovery',f.id-37,2] as const:f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
  return <div className={'farm-land'+atlas} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
 }
 function PullGuide({f,preview=false,showRoute=false}:{f:Place,preview?:boolean,showRoute?:boolean}){
@@ -140,7 +140,7 @@ function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind
 }
 
 const initial={q:'',level:-1,goal:-1,kind:-1,rank:false,untested:false}
-const collections:Partial<Record<number,string>>={4:'dense',5:'video',6:'packs'}
+const collections:Partial<Record<number,string>>={4:'dense',5:'video',6:'packs',7:'new'}
 type Filter=typeof initial
 function Pick({items,value,name,choose}:{items:readonly string[],name:string,value:number,choose:(v:number)=>void}){
  return <label className="farm-select"><select aria-label={name} value={value} onChange={e=>choose(Number(e.target.value))}>
@@ -182,13 +182,13 @@ export function Farms({d,update,focus}:{focus:string}&Props){
    <div className="farm-track"><span>Опробовано</span><strong>{attempted} из {farms.length}</strong><div><i style={{width:100*attempted/farms.length+'%'}}/></div></div>
   </div>
   <div className="farm-intro" onClick={e=>{if((e.target as Element).closest('a[href^="#farm/"]'))fromList.current=true}}>
-   <Shield size={19}/><span>{filter.kind===6?<>Возьми <a className="link" href="#gear">одноручку и щит</a>. Начни с 4–5 целей на <a className="link" href="#farm/shore">берегу мурлоков</a>. Добавляй мобов, пока хватает здоровья и маны.</>:prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
+   <Shield size={19}/><span>{filter.kind===7?<>За шёлком отправляйся к <a className="link" href="#farm/deserters">башне дезертиров</a>. Если она занята, проверь <a className="link" href="#farm/mirefin">три лагеря мурлоков</a> в той же зоне. Со снятием шкур попробуй <a className="link" href="#farm/yeti">йети</a>.</>:filter.kind===6?<>Возьми <a className="link" href="#gear">одноручку и щит</a>. Начни с 4–5 целей на <a className="link" href="#farm/shore">берегу мурлоков</a>. Добавляй мобов, пока хватает здоровья и маны.</>:prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
   </div>
   {!!(d.timer||d.timed)&&<div className="farm-live"><a className="link" onClick={()=>{fromList.current=!!current}} href={current?'#farm/'+current.slug:'#journal'}><Timer size={16}/>{current?.name||'Заход в журнале'}</a><RunClock d={d} update={update} route farm={current}/></div>}
   <section className="farm-filter panel" aria-label="Подбор места">
    <div className="farm-tabs" role="group" aria-label="Тип места">
-    {[-1,6,4,5,0,1,2,3].map(kind=><button key={kind} className={kind===6?'farm-big':kind===4?'farm-dense':kind===5?'farm-with-video':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
-     {kind===6&&<Layers size={16}/>}{kind===3&&<Star size={15}/>}{kind===5&&<Play size={13} fill="currentColor"/>}{kind===-1?'Все места':kind===6?'Большие паки':kind===4?'Мобы рядом':kind===5?'С видео':kind===3?'Избранное · '+favs:types[kind]}
+    {[-1,7,6,4,5,0,1,2,3].map(kind=><button key={kind} className={kind===7?'farm-new':kind===6?'farm-big':kind===4?'farm-dense':kind===5?'farm-with-video':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
+     {kind===6&&<Layers size={16}/>}{kind===3&&<Star size={15}/>}{kind===5&&<Play size={13} fill="currentColor"/>}{kind===-1?'Все места':kind===7?'Новые · '+newFarms.length:kind===6?'Большие паки':kind===4?'Мобы рядом':kind===5?'С видео':kind===3?'Избранное · '+favs:types[kind]}
     </button>)}
    </div>
    <div className="farm-fields">
@@ -205,7 +205,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
   </div>
   {filter.rank&&<p className="farm-sortinfo">Сверху места с наибольшим доходом за час по твоим записям. Из суммы добычи вычитаются все расходы. Места без замеров идут в конце.</p>}
   {filter.kind===4&&<p className="farm-density-note">Здесь мобы стоят близко друг к другу. Для сбора нескольких групп за один бой выбери «Большие паки».<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
-  {filter.kind===6&&<p className="farm-density-note">Сложность указана для большого пака за один бой. Нажми на время в углу карточки, чтобы увидеть сбор на YouTube.</p>}
+  {filter.kind===6&&<p className="farm-density-note">Сложность указана для большого пака за один бой. В двух местах Пылевых топей размер пака оценивал маг. Для паладина ориентируйся на строку «Первая группа».</p>}
+  {filter.kind===7&&<p className="farm-density-note">Зелёная метка показывает, как собирали мобов в гайде. «Первая группа» — с чего начать паладину со щитом. Нажми на время на картинке, чтобы открыть фрагмент ролика.</p>}
   {filter.kind===5&&<p className="farm-density-note">Нажми на время, чтобы открыть фрагмент на YouTube. В карточке найдёшь карту, цели и другие главы. Суммы за 100 мобов указаны без аукциона и расходов.</p>}
   {list.length?<div className="farm-grid">
    {list.map(({f,stats,tried})=><article className="farm-card panel" key={f.id}>
@@ -214,7 +215,7 @@ export function Farms({d,update,focus}:{focus:string}&Props){
       <div><Grade f={f} kind={filter.kind}/><h2>{f.name}</h2></div>
      </div>
      <div className="farm-body">
-      <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
+      <small><MapPin size={14}/>{f.zone} · {f.slug==='darkmist'?'Пробный маршрут · классика':['Данж','Мир','Профессия'][f.type]}</small>
       <PullGuide f={f} preview showRoute={filter.kind===6}/>
       <p>{f.subtitle}</p>
       <MobPreview f={f} q={filter.q}/>
@@ -231,6 +232,11 @@ export function Farms({d,update,focus}:{focus:string}&Props){
       <a className="farm-log" href={'#route/'+f.slug}><Footprints size={15}/>{current?.id===f.id?'Продолжить':'Этапы захода'}</a>}</div>
    </article>)}
   </div>:<div className="panel farm-empty"><Search size={25}/><h2>{filter.kind===3&&!favs?'Здесь будут избранные места':'Нет подходящих мест'}</h2><p>{filter.kind===3&&!favs?'Нажми звезду на карточке нужного маршрута.':'Сними ограничение по сложности или попробуй другое название.'}</p><button className="link" onClick={()=>change(initial)}>Все места</button></div>}
+  {filter.kind===7&&<div className="farm-sources farm-communities"><span>Сообщества игроков</span>
+   <a className="link" href="https://wowcord.ru/" target="_blank" rel="noopener noreferrer">WoW Forever · СНГ <ExternalLink size={14}/></a>
+   <a className="link" href="https://discord.com/topics/1541925653283217448" target="_blank" rel="noopener noreferrer">Обсуждения · Европа PvP <ExternalLink size={14}/></a>
+   <a className="link" href="https://h2a2.dev/ru/forever/discords" target="_blank" rel="noopener noreferrer">Классовые каналы Discord <ExternalLink size={14}/></a>
+  </div>}
   <section className="panel farm-about">
    <div><h2><Info size={18}/>Как выбрать сложность</h2><p>«Для старта» подходит для проверки снаряжения на 60-м уровне. На средней сложности сначала проверь одну группу. Для высокой пригодятся четыре части Крол’дока, лечебная кираса и щит с шипом.</p><a className="link" href="#aoe">АоЕ-бис</a> · <a className="link" href="#talents">Таланты</a></div>
    <div><h2><Coins size={18}/>Как сравнить места</h2><p>Запиши по три круга в каждом месте. Учти время в пути и затраты на ремонт. Учитывай только проданную добычу. Если достигнут лимит в пять входов за час для подземелья, переключись на открытый мир.</p><a className="link" target="_blank" rel="noopener" href="https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-11-2026/2403040">Ограничения от Blizzard</a></div>

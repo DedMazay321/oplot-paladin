@@ -5,7 +5,7 @@ import type {Props} from './game'
 import {mapKey} from './run-data'
 import type {Place} from './farm-data'
 import {itineraries,type Stop,type Trail} from './trails'
-import {project,whole,clamp,labelPosition,type Camera} from './map-projection'
+import {project,whole,clamp,labelPosition,maxMapZoom,type Camera} from './map-projection'
 
 const coord=(s:Stop)=>s.at.map(n=>n.toFixed(1).replace('.',',')).join(' / ')
 function CopyPoint({stop,map}:{stop:Stop,map?:number}){
@@ -44,7 +44,7 @@ function Canvas({t,title,point,pick,hidden,service}:{t:Trail,title:string,point:
   return ()=>observer.disconnect()
  },[])
  const cam=project(t,size.w,size.h,view)
- const maxZoom=t.local?16:8
+ const maxZoom=maxMapZoom(t)
  const label=labelPosition(cam,size.w,size.h,point,t.stops[point].name)
  // On the zone overview keep the selected point above its neighbours.
  const visible=new Set([point])
