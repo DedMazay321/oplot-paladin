@@ -5,14 +5,27 @@ import {known,detailUrl} from './aoe-data'
 import {FarmMap} from './farm-map'
 import {MobGuide,MobPreview,PackSize} from './farm-mob-guide'
 import {farmMobs} from './farm-mobs'
-import {clips,clipUrl,clipTime} from './farm-videos'
+import {clips,clipUrl,clipTime,largePulls} from './farm-videos'
 import {RunClock} from './run-clock'
-import {Play,ExternalLink} from 'lucide-react'
-import {farms,types,stages,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
+import {Play,ExternalLink,Layers} from 'lucide-react'
+import {farms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
- const [atlas,tile,cols]=f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
+ const [atlas,tile,cols]=f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
  return <div className={'farm-land'+atlas} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
+}
+function PullGuide({f,preview=false,showRoute=false}:{f:Place,preview?:boolean,showRoute?:boolean}){
+ const pull=largePulls[f.slug]
+ if(!pull)return null
+ if(preview)return <div className="pull-preview">
+  <strong><Layers size={16}/> {pull.size}</strong>
+  {showRoute&&<span>{pull.short}</span>}
+ </div>
+ return <section className="pull-guide" aria-label="Большой пак">
+  <h3><Layers size={17}/> За один бой · {pull.size}</h3>
+  <p>{pull.route}</p>
+  <p><Shield size={15}/>{pull.caution}</p>
+ </section>
 }
 function VideoLinks({f,preview=false}:{f:Place,preview?:boolean}){
  const group=clips[f.slug]
@@ -52,7 +65,11 @@ function Way({f}:{f:Place}){
   {state===2&&<input aria-label="Команда для чата" readOnly value={cmd} onFocus={e=>e.currentTarget.select()}/>}
  </div>
 }
-function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
+function Grade({f,kind}:{f:Place,kind:number}){
+ const level=difficulty(f,kind)
+ return <span className={'farm-grade gr'+level}>{stages[level]}</span>
+}
+function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind:number}&Props){
  const dialog=useRef<HTMLDialogElement>(null)
  const {runs}=totals(d)
  const {rate,count,minutes,net}=allRuns(runs,logName(f)),tried=!!d[tryKey(f)]||!!count
@@ -69,10 +86,11 @@ function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
     <button onClick={close} aria-label="Закрыть маршрут"><X size={21}/></button>
    </div>
    <div className="farm-banner"><View f={f}/><div>
-    <span className={'farm-grade gr'+f.level}>{stages[f.level]}</span>
+    <Grade f={f} kind={kind}/>
     <h2>{f.name}</h2><p>{f.targets}</p>
    </div></div>
    <div className="farm-detail">
+    <PullGuide f={f}/>
     <VideoLinks f={f}/>
     <MobGuide f={f} q={q}/>
     <div id="farm-guide-map"><FarmMap f={f} d={d} update={update}/></div>
@@ -85,7 +103,7 @@ function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
     </div>
     <div className="farm-dcols">
      <section>
-      <h3><Footprints size={18}/>Как пройти в соло</h3>
+      <h3><Footprints size={18}/>{largePulls[f.slug]?'Первый пробный заход':'Как пройти в соло'}</h3>
       <ol>{f.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
       <div className="farm-risk"><AlertTriangle size={17}/><span>{f.risk}</span></div>
       {f.video&&<div className="farm-orig"><a href="#route/monastery" className="link">Чек-лист монастыря</a></div>}
@@ -113,6 +131,7 @@ function Details({f,d,update,close,q}:{f:Place,close:()=>void,q:string}&Props){
 }
 
 const initial={q:'',level:-1,goal:-1,kind:-1,rank:false,untested:false}
+const collections:Partial<Record<number,string>>={4:'dense',5:'video',6:'packs'}
 type Filter=typeof initial
 function Pick({items,value,name,choose}:{items:readonly string[],name:string,value:number,choose:(v:number)=>void}){
  return <label className="farm-select"><select aria-label={name} value={value} onChange={e=>choose(Number(e.target.value))}>
@@ -120,11 +139,11 @@ function Pick({items,value,name,choose}:{items:readonly string[],name:string,val
  </select><ChevronDown size={16}/></label>
 }
 export function Farms({d,update,focus}:{focus:string}&Props){
- const collection=focus==='dense'?4:focus==='video'?5:-1
+ const collection=Number(Object.keys(collections).find(id=>collections[Number(id)]===focus)??-1)
  const [filter,set]=useState<Filter>(()=>({...initial,kind:collection}))
  useEffect(()=>{
   if(collection!==-1)set(prev=>({...prev,kind:collection}))
-  else if(!focus)set(prev=>prev.kind===4||prev.kind===5?{...prev,kind:-1}:prev)
+  else if(!focus)set(prev=>collections[prev.kind]?{...prev,kind:-1}:prev)
  },[collection,focus])
  const fromList=useRef(false)
  useEffect(()=>{window.scrollTo(0,0)},[])
@@ -136,8 +155,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
  const list=results(d,runs,filter)
  const prep=(!covered(d,item('blade'))&&!known(d,13361))||(!covered(d,item('shield'))&&![13375,278216,1168].some(id=>known(d,id)))
  function change(next:Partial<Filter>){
-  if(next.kind!==undefined&&(next.kind===4||next.kind===5||collection!==-1)){
-   const nextUrl=next.kind===4?'#farm/dense':next.kind===5?'#farm/video':'#farm'
+  if(next.kind!==undefined&&(collections[next.kind]||collection!==-1)){
+   const nextUrl=collections[next.kind]?'#farm/'+collections[next.kind]:'#farm'
    if(window.location.hash!==nextUrl){window.history.replaceState(window.history.state,'',nextUrl);window.dispatchEvent(new Event('hashchange'))}
   }
   set(prev=>({...prev,...next}))
@@ -148,19 +167,19 @@ export function Farms({d,update,focus}:{focus:string}&Props){
  }
  const current=farmByTimer(d)
  return <section className="farm-page">
-  {chosen&&<Details key={chosen.id} f={chosen} d={d} update={update} q={filter.q} close={close}/>}
+  {chosen&&<Details key={chosen.id} f={chosen} d={d} update={update} q={filter.q} kind={filter.kind} close={close}/>}
   <div className="farm-head">
    <div><div className="server">Паладин 60<i/>Защита<i/>Орда<i/>Европа PvP</div><h1>Соло-фарм</h1></div>
    <div className="farm-track"><span>Опробовано</span><strong>{attempted} из {farms.length}</strong><div><i style={{width:100*attempted/farms.length+'%'}}/></div></div>
   </div>
   <div className="farm-intro" onClick={e=>{if((e.target as Element).closest('a[href^="#farm/"]'))fromList.current=true}}>
-   <Shield size={19}/><span>{prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
+   <Shield size={19}/><span>{filter.kind===6?<>Возьми <a className="link" href="#gear">одноручку и щит</a>. Начни с 4–5 целей на <a className="link" href="#farm/shore">берегу мурлоков</a>. Добавляй мобов, пока хватает здоровья и маны.</>:prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
   </div>
   {!!(d.timer||d.timed)&&<div className="farm-live"><a className="link" onClick={()=>{fromList.current=!!current}} href={current?'#farm/'+current.slug:'#journal'}><Timer size={16}/>{current?.name||'Заход в журнале'}</a><RunClock d={d} update={update} route farm={current}/></div>}
   <section className="farm-filter panel" aria-label="Подбор места">
    <div className="farm-tabs" role="group" aria-label="Тип места">
-    {[-1,4,5,0,1,2,3].map(kind=><button key={kind} className={kind===4?'farm-dense':kind===5?'farm-with-video':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
-     {kind===3&&<Star size={15}/>}{kind===5&&<Play size={13} fill="currentColor"/>}{kind===-1?'Все места':kind===4?'Плотные группы':kind===5?'С видео':kind===3?'Избранное · '+favs:types[kind]}
+    {[-1,6,4,5,0,1,2,3].map(kind=><button key={kind} className={kind===6?'farm-big':kind===4?'farm-dense':kind===5?'farm-with-video':undefined} aria-pressed={filter.kind===kind} onClick={()=>change({kind})}>
+     {kind===6&&<Layers size={16}/>}{kind===3&&<Star size={15}/>}{kind===5&&<Play size={13} fill="currentColor"/>}{kind===-1?'Все места':kind===6?'Большие паки':kind===4?'Мобы рядом':kind===5?'С видео':kind===3?'Избранное · '+favs:types[kind]}
     </button>)}
    </div>
    <div className="farm-fields">
@@ -176,16 +195,18 @@ export function Farms({d,update,focus}:{focus:string}&Props){
    <a className="link" href="#journal"><BookOpen size={16}/>Журнал фарма</a>
   </div>
   {filter.rank&&<p className="farm-sortinfo">Сверху места с наибольшим доходом за час по твоим записям. Из суммы добычи вычитаются все расходы. Места без замеров идут в конце.</p>}
-  {filter.kind===4&&<p className="farm-density-note">Для больших групп начни с Кладбища, катакомб или пиратов Танариса. У троллей и культистов бери по 1–2 цели.<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
+  {filter.kind===4&&<p className="farm-density-note">Здесь мобы стоят близко друг к другу. Для сбора нескольких групп за один бой выбери «Большие паки».<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
+  {filter.kind===6&&<p className="farm-density-note">Сложность указана для большого пака за один бой. Нажми на время в углу карточки, чтобы увидеть сбор на YouTube.</p>}
   {filter.kind===5&&<p className="farm-density-note">Нажми на время, чтобы открыть фрагмент на YouTube. В карточке найдёшь карту, цели и другие главы. Суммы за 100 мобов указаны без аукциона и расходов.</p>}
   {list.length?<div className="farm-grid">
    {list.map(({f,stats,tried})=><article className="farm-card panel" key={f.id}>
-    <a className="farm-open" href={'#farm/'+f.slug} aria-label={'Маршрут · '+f.name+' · '+f.subtitle+' · '+(farmMobs(f.slug).map(m=>m.name).join(', ')||'Мобы не нужны')} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)fromList.current=true}}>
+    <a className="farm-open" href={'#farm/'+f.slug} aria-label={'Маршрут · '+f.name+' · '+f.subtitle+' · '+(largePulls[f.slug]?.size??'')+' '+(farmMobs(f.slug).map(m=>m.name).join(', ')||'Мобы не нужны')} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey)fromList.current=true}}>
      <div className="farm-banner"><View f={f}/>
-      <div><span className={'farm-grade gr'+f.level}>{stages[f.level]}</span><h2>{f.name}</h2></div>
+      <div><Grade f={f} kind={filter.kind}/><h2>{f.name}</h2></div>
      </div>
      <div className="farm-body">
       <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
+      <PullGuide f={f} preview showRoute={filter.kind===6}/>
       <p>{f.subtitle}</p>
       <MobPreview f={f} q={filter.q}/>
       <PackSize f={f} compare={filter.kind===4||filter.kind===5}/>

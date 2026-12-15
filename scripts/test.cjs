@@ -29,17 +29,38 @@ async function test(){
   const find=(q,kind=-1)=>results({},[],{q,kind,goal:-1,level:-1}).map(row=>row.f.slug)
   check('farm-camps.png')
   check('farm-videos.png')
-  assert.equal(farms.length,34)
+  check('farm-pulls.png')
+  assert.equal(farms.length,36)
   assert.deepEqual(find('',4),Object.keys(camps).filter(id=>!camps[id].scattered))
   const {clips,clipUrl,clipTime,videoOrder}=data
   assert.deepEqual(find('',5),videoOrder)
-  assert.deepEqual(find('Frostadamus',5),['fungal','noxious','weeping'])
+  assert.deepEqual(find('Frostadamus',5),['shardtooth','fungal','noxious','weeping'])
+  const pulls=['shore','armory','cathedral','kroldok','shardtooth','weeping']
+  assert.deepEqual(find('',6),pulls)
+  const starter={level:0,goal:-1,q:'',rank:false,untested:false}
+  assert.deepEqual(results({},[],{...starter,kind:6}).map(r=>r.f.slug),['shore'])
+  assert(results({},[],{...starter,kind:0}).some(r=>r.f.slug==='armory'))
+  assert.deepEqual(find('мурлок-волнобег',6),['shore'])
+  assert.deepEqual(find('Лесоречье',6),['shore','kroldok'])
+  assert.deepEqual(find('Зимние Ключи',6),['shardtooth'])
+  assert.deepEqual(find('снятие шкур',6),['shardtooth'])
+  assert.deepEqual(find('всепожирающий слизнюк',6),['weeping'])
+  assert.deepEqual(find('мозгоед',6),[])
+  assert.equal(itineraries.cathedral.find(t=>t.tab==='Весь двор').stops.length,5)
+  assert.equal(clipTime(clips.shore[0]),'0:35')
+  for(const slug of pulls){
+    const {size,short,route,caution}=data.largePulls[slug]
+    assert(size&&short&&route&&caution&&clips[slug]?.length>=2)
+    assert(itineraries[slug].every(t=>t.stops.every(stop=>stop.at.every(n=>n>0&&n<100))))
+  }
+  assert.equal(results({},[],{kind:6,goal:7,level:2,q:'',rank:false,untested:false})[0].f.slug,'shardtooth')
+  assert.equal(results({'farm-test-shore':true},[],{kind:6,goal:-1,level:-1,q:'',rank:false,untested:true}).length,pulls.length-1)
   assert.equal(clipTime(clips.weeping[0]),'7:03')
   assert.equal(goldPerHundred(camps.graveyard),null)
   assert.equal(find('мозгоед',4)[0],'ravenhill')
   assert.equal(find('Ларвальная кислота',5)[0],'grubs')
   assert.deepEqual(find('рыбалка',5),[])
-  assert.equal(videoOrder.length,22)
+  assert.equal(videoOrder.length,25)
   for(const entry of Object.values(clips).flat()){
     assert(/^[a-zA-Z0-9_-]{11}$/.test(entry.id))
     assert(entry.author && entry.topic && Number.isInteger(entry.at) && entry.at>=0)

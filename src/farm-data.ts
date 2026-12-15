@@ -1,10 +1,10 @@
 import type {Data,Run} from './game'
 import {farmMobs,mobTerms,camps} from './farm-mobs'
-import {clips,videoOrder} from './farm-videos'
+import {clips,videoOrder,largePulls,pullOrder} from './farm-videos'
 
 export const types=['Подземелья','Открытый мир','Профессии'] as const
 export const stages=['Для старта','Средняя','Высокая'] as const
-export const purposes=['Золото у торговца','Ткань','Экипировка','Стихии','Руда','Рыба','Редкости'] as const
+export const purposes=['Золото у торговца','Ткань','Экипировка','Стихии','Руда','Рыба','Редкости','Снятие шкур'] as const
 type Link=[string,string]
 export type Place={
  // Stable numeric IDs are shared with the run timer and atlas tiles.
@@ -201,7 +201,7 @@ export const farms:Place[]=[
  risk:'На одном участке встречаются и деревья, и элементали. При конкуренции сделай пробный круг и проверь число убитых ужасов.',
  sell:'Субстанция Воды и первородная вода продаются отдельно. Цена субстанции может дать основную часть дохода.',links:[npc('7132/toxic-horror')]},
  {id:31,slug:'turtles',name:'Черепахи Танариса',type:1,level:0,zone:'Танарис',pin:'65.1 64.7',
- targets:'Восточный берег · южнее бухты пиратов',subtitle:'Черепашье мясо, моллюски и панцири со снятия шкур',goals:[0,6],loot:[3712,7973,8167],
+ targets:'Восточный берег · южнее бухты пиратов',subtitle:'Черепашье мясо, моллюски и панцири со снятия шкур',goals:[0,6,7],loot:[3712,7973,8167],
  access:'От Прибамбасска спускайся на юго-восток вдоль подножия гор. Выйди к морю южнее пиратской бухты. Корабли и тоннель пропускай.',
  steps:['Осмотри кромку воды. Бери обычных береговых черепах, оставляя гигантских в стороне.','Иди вдоль песка, обыскивай каждую цель. При наличии навыка снимай шкуры.','Вскрой моллюсков, освободи место в сумках и вернись вдоль берега.'],
  risk:'Гигантские черепахи элитные. Название и уровень обычных черепах уточнены по базе, в видео автор указывает другой диапазон.',
@@ -224,6 +224,18 @@ export const farms:Place[]=[
  steps:['Проверь северное подножие и убей ближайших элементалей на земле без лавы.','Обойди склон по дуге, не перебегая через горячие потоки. Оставь место для отхода.','Спустись по знакомой тропе. Если точка занята, сравни с кругом огня в Арати.'],
  risk:'Обходи элитных противников. На крутом склоне враги могут обогнуть препятствие и подойти сзади.',
  sell:'Сравни цены трёх огненных реагентов. Редкую субстанцию записывай по фактической продаже.',links:[npc('6521/living-blaze'),['Жаркий элементаль','https://everlookdb.com/ru/npc/6520/scorching-elemental']]},
+ {id:35,slug:'shore',name:'Берег мурлоков',type:1,level:0,zone:'Лесоречье',pin:'75.0 59.6',
+ targets:'Побережье Восточного Ветра · мурлоки и песчаные крабы',subtitle:'Монеты, вещи торговцу и рыба с мурлоков',goals:[0],loot:[4603,268345],
+ access:'Из Рог’мара езжай на восток в сторону Порохового порта. Обогни порт с юга и спустись на травянистый берег. У воды держись на суше.',
+ steps:['Начни у северного края пляжа. Задень крабов, затем пройди боком вдоль воды к ближайшим мурлокам.','Возвращайся к камню на траве. Развернись щитом к группе. Убей оракула, чтобы он не успевал лечить других.','Собери добычу и проверь берег юго-западнее. Вторую бухту зачисти отдельным боем.'],
+ risk:'Если второй оракул остался в стороне и лечит, останови сбор. На PvP-сервере перед разворотом проверь, кто идёт из порта.',
+ sell:'Сравнивай монеты и продажу ненужных вещей. Мясо песчаного краба нужно для задания «Вкус моря». Не включай его в доход.',links:[npc('255898/murloc-oracle'),['Добыча с мурлоков','https://wowgoldscout.com/zone/2548'],['Вкус моря','https://foreverbase.org/ru/db/quest/95121/']]},
+ {id:36,slug:'shardtooth',name:'Медведи и химеры',type:1,level:2,zone:'Зимние Ключи',pin:'58.5 23.1',
+ targets:'Севернее Круговзора · старые щербозубы и хладновеи-опустошители',subtitle:'Грубая кожа и кожа боевого медведя при снятии шкур',goals:[0,7],loot:[15419,8170],
+ access:'От Круговзора выезжай на запад к развилке. Сверни на север и держись восточнее дороги. До первого сбора освободи сумки и проверь, можешь ли ты снять шкуру с добычи.',
+ steps:['Проверь южную поляну. Подтяни ближайших медведей и только тех химер, что идут к тебе.','Вернись на ровный снег. Когда звери подойдут, развернись к ним лицом и поставь «Освящение». Не гонись за одиночками.','Обыщи тела, затем сними шкуры. Если поляна занята, проверь северную часть долины. Не тяни между полянами один пак.'],
+ risk:'Здесь враги почти твоего уровня. Прекрати сбор, если к моменту остановки уже приходится лечиться. Не трать ману на полное «Освящение» по одиночным целям.',
+ sell:'Кожа боевого медведя снимается с щербозубов. Сравни цену кожи на своём аукционе. Без снятия шкур этот маршрут теряет основную часть ценности.',links:[npc('7445/elder-shardtooth'),['Химеры','https://everlookdb.com/ru/npc/7449/chillwind-ravager'],['Места для снятия шкур','https://forevergoblin.trade/mob/7449-chillwind-ravager']]},
 ]
 
 // Keep old values in storage, including combined runs, without double counting them.
@@ -241,6 +253,10 @@ export const timerLocation=(d:Data)=>{
  return f?logName(f):extra[Number(d.timerFarm)]
 }
 export const material:Record<number,string>={
+ "4603": "Сырой пятнистый желтохвост",
+ "268345": "Мясо песчаного краба",
+ "15419": "Кожа боевого медведя",
+ "8170": "Грубая кожа",
  "3712": "Черепашье мясо",
  "7067": "Первородная земля",
  "7070": "Первородная вода",
@@ -300,13 +316,15 @@ export const allRuns=(runs:Run[],where:string)=>{
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я0-9a-z]/g,'')
 const aliases:Record<string,string>={armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ'}
-const index=farms.map(f=>normalize([f.name,f.zone,f.targets,f.subtitle,aliases[f.slug],...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
+const index=farms.map(f=>normalize([f.name,f.zone,f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
+export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
  switch(kind){
   case -1:return true
   case 3:return fav
   case 4:return !!camps[f.slug]&&!camps[f.slug]?.scattered
   case 5:return !!clips[f.slug]?.length
+  case 6:return !!largePulls[f.slug]
   default:return f.type===kind
  }
 }
@@ -317,8 +335,9 @@ export function results(d:Data,runs:Run[],filter:{kind:number,level:number,goal:
  const places=farms.map(f=>{
   const stats=allRuns(runs,logName(f)),fav=!!d[favKey(f)],tried=!!d[tryKey(f)]||!!stats.count
   return {f,stats,fav,tried}
- }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||f.level===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?f.loot.includes(Number(exact)):query.every(w=>index[f.id-1].includes(w))))
+ }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||difficulty(f,kind)===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?f.loot.includes(Number(exact)):query.every(w=>index[f.id-1].includes(w))))
  if(kind===5)places.sort((a,b)=>videoOrder.indexOf(a.f.slug)-videoOrder.indexOf(b.f.slug))
+ if(kind===6)places.sort((a,b)=>pullOrder.indexOf(a.f.slug)-pullOrder.indexOf(b.f.slug))
  if(rank)places.sort((a,b)=>(b.stats.rate??-Number.MAX_VALUE)-(a.stats.rate??-Number.MAX_VALUE))
  return places
 }
