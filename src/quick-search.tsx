@@ -13,9 +13,9 @@ import {rotationLinks} from './universal-apl'
 
 type Destination={name:string,hint:string,href:string,image?:string,icon?:LucideIcon,keywords?:string}
 const icon=(id:number)=>'./gear/'+id+'.png'
-const aplLinks:Destination[]=[['Из видео','13/33/5'],['Универсал','13/31/7'],['Моя сборка','По выбранным талантам'],['Урон со щитом','12/31/8 · Печать Света']].map(([label,hint],i)=>({
+const aplLinks:Destination[]=[['Из видео','13/33/5'],['Универсал','13/31/7'],['Моя сборка','По выбранным талантам'],['Урон со щитом','12/31/8 · Паки со Светом'],['Боссы · урон со щитом','12/31/8 · Освящение по готовности']].map(([label,hint],i)=>({
  name:'Ротация APL · '+label,hint,
- href:rotationLinks[i+1],icon:SlidersHorizontal,keywords:'апл апи api порог экономия маны ротации'
+ href:rotationLinks[i+1],icon:SlidersHorizontal,keywords:'апл апи api порог экономия маны ротации'+(i===4?' зулфаррак дпс dps босс':'')
 }))
 const clean=(s:string)=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9a-z]/g,'')
 function shortcuts(d:Data):Destination[]{
@@ -25,7 +25,7 @@ function shortcuts(d:Data):Destination[]{
   {name:place,hint:d.timer?'Текущий заход':d.timed?'Записать доход':'Маршрут и этапы',href:d.timed?'#journal':routePath(place),icon:Compass,keywords:'таймер карта'},
   aplLinks.find(link=>link.href===rotationLink)!,
   {name:'Универсал · 13/31/7',hint:'Таланты для соло и группы',href:'#talents/universal',icon:Network,keywords:'билд'},
-  {name:'Урон со щитом · 12/31/8',hint:'Соло · большие паки · Печать Света',href:'#talents/damage',icon:Swords,keywords:'билд аое дпс урон'},
+  {name:'Урон со щитом · 12/31/8',hint:'Соло · боссы и большие паки',href:'#talents/damage',icon:Swords,keywords:'билд аое дпс урон'},
   {name:'Примерка оружия',hint:'Одноручка и щит',href:'#gear/arms',icon:Swords,keywords:'персонаж модель'},
   {name:'Алхимия и еда',hint:'Наборы на час и рецепты',href:'#alchemy',icon:FlaskConical,keywords:'зелья расходники эликсиры реагенты кулинария настои вода бафы'},
   {name:'Журнал фарма',hint:'Доход и сравнение сборок',href:'#journal',icon:BookOpen,keywords:'золото мана расходы окупаемость'},

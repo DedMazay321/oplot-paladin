@@ -1,7 +1,10 @@
+import {bossRotation} from './boss-apl'
 import {nodes,points,same,target,universal,damageBuild,type Build} from './talent-data'
 import type {Data} from './game'
 
 export const roles=['Соло','Танк в группе','Боец в группе'] as const
+export const bossRole=3
+export const rotationNames=[...roles,'Соло · боссы']
 export const thresholds=[30,35,40,45,50,55,60]
 export const buildId=(a:Build)=>same(a,target)?1:same(a,universal)?2:same(a,damageBuild)?4:3
 export function profileFor(a:Build){
@@ -14,19 +17,19 @@ export function profileFor(a:Build){
  }
 }
 export type Profile=ReturnType<typeof profileFor>
-export const rotationLinks=['','#talents/rotation-video','#talents/rotation','#talents/rotation-mine','#talents/rotation-damage']
+export const rotationLinks=['','#talents/rotation-video','#talents/rotation','#talents/rotation-mine','#talents/rotation-damage','#talents/rotation-boss']
 // Preserve the original storage keys for the universal profile.
 const prefix=(id:number)=>id===1?'apl-video-':id===3?'apl-mine-':id===4?'apl-damage-':'apl-'
 export function savedRotation(d:Data,id:number){
  const role=d[prefix(id)+'role'],mana=d[prefix(id)+'reserve']
- if(id===4&&role!==0)return null
- return typeof role==='number'&&roles[role]&&typeof mana==='number'&&thresholds.includes(mana)?{role,mana}:null
+ if(id===4?role!==0&&role!==bossRole:role===bossRole)return null
+ return typeof role==='number'&&rotationNames[role]&&typeof mana==='number'&&thresholds.includes(mana)?{role,mana}:null
 }
 export const saveRotation=(id:number,role:number,mana:number):Data=>({
  [prefix(id)+'role']:role,[prefix(id)+'reserve']:mana,'apl-last':id
 })
 export const limits=(mana:number)=>({ground:mana+10,shield:mana+7,damage:mana+25,wisdom:mana+10,empty:mana+18})
-export const fileName=(role:number,mana:number,p:Profile)=>'WoW-Forever-'+(p.id===3?'custom-':'')+p.ranks.replaceAll('/','-')+'-'+['solo','tank','group'][role]+'-'+mana+'.txt'
+export const fileName=(role:number,mana:number,p:Profile)=>'WoW-Forever-'+(p.id===3?'custom-':'')+p.ranks.replaceAll('/','-')+'-'+['solo','tank','group','boss'][role]+'-'+mana+'.txt'
 
 export const damageLimits=(mana:number)=>({
  ground:mana+10,three:mana+30,shield:mana-15,extra:mana+40
@@ -65,6 +68,7 @@ actions.fight+=attack,if=target.distance<=5
 
 // Keep the exported file, displayed thresholds and clipboard text in sync.
 export function rotation(role:number,mana:number,p:Profile){
+ if(p.id===4&&role===bossRole)return bossRotation(mana)
  if(p.id===4&&role===0)return damageRotation(mana,p)
  const tank=role===1,solo=role===0
  const cost=limits(mana),video=p.id===1

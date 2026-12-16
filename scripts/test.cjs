@@ -224,6 +224,28 @@ async function test(){
       assert.equal(line.split('(').length,line.split(')').length)
     }
   }
+  check('spells/20293.png')
+  assert.equal(damage.swift||damage.favor,false)
+  for(const mana of thresholds){
+    const code=rotation(data.bossRole,mana,damage)
+    const state={...saves,...changeBuild(empty,damageBuild),...saveRotation(4,data.bossRole,mana)}
+    const saved=backup.parse(JSON.parse(copyOf(state))).data
+    assert.deepEqual(settings(saved),{build:4,apl:300+mana,rotationLink:'#talents/rotation-boss'})
+    assert.equal(data.rotationName(300+mana),'Соло · боссы · '+mana+'%')
+    assert.equal(fileName(data.bossRole,mana,damage),'WoW-Forever-12-31-8-boss-'+mana+'.txt')
+    assert(!/undefined|NaN|divine_favor|swift_judgement|seal_of_command/.test(code))
+    assert(!code.includes('actions.fight+=seal_of_fury'))
+    const lines=code.split('\n').filter(l=>l.startsWith('actions'))
+    const ground=lines.filter(l=>l.includes('=consecration,'))
+    assert.deepEqual(ground,['actions.main+=consecration,if=player.in_combat&variable.free_target&variable.near'])
+    assert(lines.includes('actions.main+=variable,name=near,value=active_enemies.player.8>=1|target.distance<=8'))
+    assert(lines.indexOf(ground[0])<lines.findIndex(l=>l.includes('name=fight,')))
+    assert(lines.some(l=>l.includes('name=wisdom,')&&l.includes('mana.pct<='+(mana+15)+'|')&&l.includes('mana.pct<'+(mana+35)+')')))
+    for(const spell of ['seal_of_light','seal_of_wisdom','seal_of_righteousness']){
+      assert(lines.some(l=>l.includes('='+spell+',')&&l.includes('!buff.'+spell+'.up')))
+    }
+    for(const l of lines)assert.equal(l.split('(').length,l.split(')').length)
+  }
   const {catalog,names,recipes,inventory,kits,shoppingList,stock,setStock,goalKey,priceKey,supplies,videoIds}=data
   for(const [id,title] of Object.entries(names)){
     assert(title)
@@ -260,7 +282,7 @@ async function test(){
   assert.equal(both.find(p=>p.id===13463).n,5)
   assert.equal(both.find(p=>p.id===8766).n,4)
   console.log('OK • расходники',catalog.length,'• рецепты',Object.keys(recipes).length,'• наборы',kits.length)
-  console.log('OK • вариантов APL проверено',(sets.length*roles.length+1)*thresholds.length)
+  console.log('OK • вариантов APL проверено',(sets.length*roles.length+2)*thresholds.length)
   for(const w of weapons)check('undead/'+w.art+'.webp')
   const example={blade:true,'p-blade':5.4,'run-test':{date:'2026-01-01',location:'Оружейная',note:'',minutes:10,loot:10,cost:1,created:Date.now(),build:2,apl:45,mana:60}}
   const restored=backup.parse(JSON.parse(copyOf(example))).data

@@ -35,8 +35,8 @@ function reason(t:Talent,a:Build){
 }
 
 function DamageSummary({open}:{open:(t:Talent)=>void}){
- return <section className="tal-solo tal-damage" aria-label="Урон со щитом на больших паках">
-  <div className="tal-solo-top"><h2>Большие паки с «Печатью Света»</h2><a href="#farm/packs" className="link">К местам фарма</a></div>
+ return <section className="tal-solo tal-damage" aria-label="Урон со щитом в соло">
+  <div className="tal-solo-top"><h2>Урон со щитом в соло</h2><a href="#farm/packs" className="link">К местам фарма</a></div>
   <div className="tal-trades">
    {[1,31,37].map(index=>{
     const t=nodes[index],r=damageBuild[index]
@@ -46,7 +46,8 @@ function DamageSummary({open}:{open:(t:Talent)=>void}){
     </button>
    })}
   </div>
-  <p>Держи <b>«Печать Света»</b> и бей живучую цель. «Расплата» даёт дополнительные атаки по ней. «Освящение» задевает весь пак, первые четыре врага получают дополнительный урон.</p>
+  <p><b>На боссе</b> начни с «Печати праведности». <a className="link" href={rotationLinks[5]}>Ротация для боссов</a> ставит «Освящение» по готовности и меняет печать по здоровью и мане.</p>
+  <p><b>На больших паках</b> можно выбрать <a className="link" href={rotationLinks[4]}>ротацию с постоянной «Печатью Света»</a>. Она экономит ману на небольших группах. Бей живучую цель, чтобы использовать дополнительные атаки «Расплаты».</p>
   <details>
    <summary>Чем отличается от «Универсала»</summary>
    <p>Сохраняются парирование, возврат маны от блоков и скидка 40% на «Освящение». Теряешь 8 ед. защиты, второе правосудие, скидку 4% на мгновенные умения и бонусы к прямому лечению. Одно очко в «Духовной концентрации» открывает путь к «Священному проводнику» и помогает при ручном лечении.</p>
@@ -151,7 +152,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
  const result=nodes.find(t=>'t'+t.spell===focus)
  const rotationTab=rotationLinks.indexOf('#talents/'+focus)
  const universalMode=focus==='universal'||rotationTab===2||!!result
- const damageMode=focus==='damage'||rotationTab===4
+ const damageMode=focus==='damage'||rotationTab===4||rotationTab===5
  const edit=focus==='mine'||rotationTab===3||(!universalMode&&!damageMode&&focus!=='video'&&rotationTab!==1&&(!!d['tp-custom']||total(mine)>0))
  const rotationLink=rotationLinks[edit?3:damageMode?4:universalMode?2:1]
  const jump=()=>{
@@ -300,7 +301,7 @@ export function Talents({d,update,focus=''}:Props&{focus?:string}){
   </div>
   <div className="tal-caption"><Info size={15}/>Слева от ряда указано, сколько очков нужно вложить выше в этой ветке.</div>
   {activeDamage&&<div className="tal-damage-note">Цифры со знаком в дереве показывают разницу со сборкой из видео. Если изменить ранги в редакторе, сайт переключится на APL для своей сборки.</div>}
-  <Rotation a={a} d={d} update={update}/>
+  <Rotation preset={rotationTab} a={a} d={d} update={update}/>
   {universalMode&&<UniversalNotes rotation={jump}/>}
   {activeDamage&&<div className="tal-fights">
    <h2>Как ускорить зачистку</h2>
