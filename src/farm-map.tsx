@@ -28,7 +28,7 @@ function CopyPoint({stop,map}:{stop:Stop,map?:number}){
 }
 
 type Target={x:number,y:number}
-function Canvas({t,title,point,pick,hidden,service}:{t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,service?:ReturnType<typeof repairFor>}){
+function Canvas({t,title,point,pick,hidden,service,spawns}:{t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,spawns?:[number,number][],service?:ReturnType<typeof repairFor>}){
  const vendor=service?.shops[point]
  const box=useRef<HTMLDivElement>(null)
  const [size,resize]=useState({w:480,h:320})
@@ -96,6 +96,7 @@ function Canvas({t,title,point,pick,hidden,service}:{t:Trail,title:string,point:
     style={{width:cam.w,height:cam.h,left:cam.left,top:cam.top}}/>
    {!hidden&&!failed&&<>
     {!service&&<svg className="trail-path" width={size.w} height={size.h} aria-hidden="true">
+     {spawns?.map(([x,y],i)=><circle key={i} cx={cam.left+x*cam.w/100} cy={cam.top+y*cam.h/100} r={4.5} fill="#4bf2e4" stroke="#092729" strokeWidth="1.8"/>)}
      <polyline points={cam.line} stroke="#1b1009" strokeWidth="6"/>
      <polyline points={cam.line} stroke="#ffdc64" strokeWidth="3.3"/>
      {cam.arrows.map((p,i)=><path key={i} d="M-5 -6L7 0 -5 6Z" fill="#fff5c0" stroke="#29180a" strokeWidth="1.7" transform={'translate('+p.x+' '+p.y+') rotate('+p.angle+')'}/>)}
@@ -162,6 +163,9 @@ export function FarmMap({f,d,update,openRepair}:{f:Place,openRepair?:Ref<()=>voi
  const modal=useRef<HTMLDialogElement>(null)
  const button=useRef<HTMLButtonElement>(null)
  const t=service?repairMap(f):maps[page],s=t.stops[point],title=t.title||f.zone
+ const [selection,choose]=useState<{slug:string,name:string}>()
+ const names=Object.keys(t.spawns??{})
+ const active=selection?.slug===f.slug?selection.name:names[0]
  useEffect(()=>{
   if(!wide)return
   const el=modal.current!
@@ -189,7 +193,14 @@ export function FarmMap({f,d,update,openRepair}:{f:Place,openRepair?:Ref<()=>voi
    {maps.map((m,i)=><button type="button" aria-pressed={!service&&page===i} key={m.tab} onClick={()=>switchMap(i)}>{i===0&&f.type===0?'До входа':m.tab}</button>)}
    <button type="button" className="trail-repair-tab" aria-pressed={!!service} ref={wide?undefined:repairTab} onClick={showRepair}><Wrench size={15}/>Ремонт</button>
   </div>
-  <Canvas key={t.tab} {...{t,title,point,pick,hidden,service}}/>
+  {t.spawns&&<label className="trail-spawns">
+   <span>Места появления</span>
+   <select aria-label="Моб на карте" value={active} onChange={e=>{choose({slug:f.slug,name:e.target.value});hide(false)}}>
+    {names.map(name=><option key={name}>{name}</option>)}
+    <option value="">Только маршрут</option>
+   </select>
+  </label>}
+  <Canvas key={f.slug+t.tab} {...{t,title,point,pick,hidden,service}} spawns={t.spawns?.[active]}/>
   {service?<div className="trail-instruction trail-shop-tip">
    <button type="button" className="link" onClick={back}><ChevronLeft size={16}/>К маршруту</button>
    <p>{s.tip}</p>

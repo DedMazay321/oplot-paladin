@@ -369,6 +369,12 @@ body:has(.farm-dialog[open]){overflow:hidden}
 }
 .farm-land.farm-discovery i{background-image:url(./farm-discovery.png);min-width:450px;background-size:200% 400%;background-position:calc(var(--col)*100%) calc(var(--row)*100%/3)}
 .farm-land.farm-routes i{background-image:url(./farm-routes.png);aspect-ratio:1;min-width:450px;background-size:200% 200%;background-position:calc(var(--col)*100%) calc(var(--row)*100%)}
+.farm-land.farm-expeditions i{background-image:url(./farm-expeditions.png);min-width:460px;background-size:300% 400%;background-position:calc(var(--col)*50%) calc(var(--row)*100%/3)}
+.trail-spawns{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;padding:9px 14px;background:#121e2c;border-bottom:1px solid #354256;color:#a8e7e1;font-size:.88rem}
+.trail-spawns span{display:inline-flex;align-items:center;gap:8px}
+.trail-spawns span:before{content:'';border-radius:50%;width:9px;height:9px;background:#4bf2e4;box-shadow:0 0 0 2px #092729}
+.trail-spawns select{max-width:100%;min-width:0;flex:1 1 235px;color:#edfbff;background:#0b141f;padding:7px 8px;border:1px solid #415969;border-radius:6px;text-overflow:ellipsis;cursor:pointer;font:inherit}
+.trail-spawns select:focus-visible{outline:2px solid var(--gold)}
 .farm-tabs .farm-new{color:#93e5cc}
 .farm-communities{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:.92rem}
 .farm-communities svg{vertical-align:-2px}

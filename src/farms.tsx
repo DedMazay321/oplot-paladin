@@ -10,10 +10,10 @@ import {farmMobs} from './farm-mobs'
 import {clips,clipUrl,clipTime,largePulls} from './farm-videos'
 import {RunClock} from './run-clock'
 import {Play,ExternalLink,Layers} from 'lucide-react'
-import {farms,newFarms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
+import {farms,newFarms,latestFarms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
- const [atlas,tile,cols]=f.id>=45?[' farm-routes',f.id-45,2] as const:f.id>=37?[' farm-discovery',f.id-37,2] as const:f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
+ const [atlas,tile,cols]=f.id>=49?[' farm-expeditions',f.id-49,3] as const:f.id>=45?[' farm-routes',f.id-45,2] as const:f.id>=37?[' farm-discovery',f.id-37,2] as const:f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
  return <div className={'farm-land'+atlas} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
 }
 function PullGuide({f,preview=false,showRoute=false}:{f:Place,preview?:boolean,showRoute?:boolean}){
@@ -182,7 +182,7 @@ export function Farms({d,update,focus}:{focus:string}&Props){
    <div className="farm-track"><span>Опробовано</span><strong>{attempted} из {farms.length}</strong><div><i style={{width:100*attempted/farms.length+'%'}}/></div></div>
   </div>
   <div className="farm-intro" onClick={e=>{if((e.target as Element).closest('a[href^="#farm/"]'))fromList.current=true}}>
-   <Shield size={19}/><span>{filter.kind===7?<>За шёлком отправляйся к <a className="link" href="#farm/deserters">башне дезертиров</a>. Если она занята, проверь <a className="link" href="#farm/mirefin">три лагеря мурлоков</a> в той же зоне. Со снятием шкур попробуй <a className="link" href="#farm/yeti">йети</a>.</>:filter.kind===6?<>Возьми <a className="link" href="#gear">одноручку и щит</a>. Начни с 4–5 целей на <a className="link" href="#farm/shore">берегу мурлоков</a>. Добавляй мобов, пока хватает здоровья и маны.</>:prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
+   <Shield size={19}/><span>{filter.kind===7?<>За рунной тканью начни с <a className="link" href="#farm/northridge">лесопилки</a>. Для лёгких сборов за Орду подойдёт <a className="link" href="#farm/dabyrie">усадьба Дабири</a>. За репутацией отправляйся в <a className="link" href="#farm/felpaw">деревню Сквернолапов</a>.</>:filter.kind===6?<>Возьми <a className="link" href="#gear">одноручку и щит</a>. Начни с 4–5 целей на <a className="link" href="#farm/shore">берегу мурлоков</a>. Добавляй мобов, пока хватает здоровья и маны.</>:prep?<>Для АоЕ сначала подготовь <a className="link" href="#gear">одноручку и щит</a>. Пока собираешь комплект, попробуй <a href="#farm/shadowfang" className="link">Крепость Темного Клыка</a> или <a className="link" href="#farm/iron">добычу железа</a>.</>:<>Начни с <a className="link" href="#farm/armory">Оружейной</a>. Когда справишься с двумя группами подряд без экстренного лечения, переходи во <a className="link" href="#farm/cathedral">двор Собора</a> или за латами в <a className="link" href="#farm/kroldok">Крол’док</a>.</>}</span>
   </div>
   {!!(d.timer||d.timed)&&<div className="farm-live"><a className="link" onClick={()=>{fromList.current=!!current}} href={current?'#farm/'+current.slug:'#journal'}><Timer size={16}/>{current?.name||'Заход в журнале'}</a><RunClock d={d} update={update} route farm={current}/></div>}
   <section className="farm-filter panel" aria-label="Подбор места">
@@ -205,8 +205,8 @@ export function Farms({d,update,focus}:{focus:string}&Props){
   </div>
   {filter.rank&&<p className="farm-sortinfo">Сверху места с наибольшим доходом за час по твоим записям. Из суммы добычи вычитаются все расходы. Места без замеров идут в конце.</p>}
   {filter.kind===4&&<p className="farm-density-note">Здесь мобы стоят близко друг к другу. Для сбора нескольких групп за один бой выбери «Большие паки».<br/>Оценка за 100 мобов включает монеты и серые вещи, на Холме Печали* — монеты и продажу всей добычи торговцу. Аукцион и расходы не учтены.</p>}
-  {filter.kind===6&&<p className="farm-density-note">Сложность указана для большого пака за один бой. В двух местах Пылевых топей размер пака оценивал маг. Для паладина ориентируйся на строку «Первая группа».</p>}
-  {filter.kind===7&&<p className="farm-density-note">Зелёная метка показывает, как собирали мобов в гайде. «Первая группа» — с чего начать паладину со щитом. Нажми на время на картинке, чтобы открыть фрагмент ролика.</p>}
+  {filter.kind===6&&<p className="farm-density-note">Сложность указана для большого пака за один бой. На зелёной метке указан сбор из гайда. Для паладина со щитом начни с числа в строке «Первая группа».</p>}
+  {filter.kind===7&&<p className="farm-density-note">В новых маршрутах с пометкой «Мобы на карте» открой «Карта и путь» → «Где фармить». Выбери противника, чтобы увидеть его точки появления. Время на картинке открывает фрагмент видео.</p>}
   {filter.kind===5&&<p className="farm-density-note">Нажми на время, чтобы открыть фрагмент на YouTube. В карточке найдёшь карту, цели и другие главы. Суммы за 100 мобов указаны без аукциона и расходов.</p>}
   {list.length?<div className="farm-grid">
    {list.map(({f,stats,tried})=><article className="farm-card panel" key={f.id}>
@@ -215,7 +215,7 @@ export function Farms({d,update,focus}:{focus:string}&Props){
       <div><Grade f={f} kind={filter.kind}/><h2>{f.name}</h2></div>
      </div>
      <div className="farm-body">
-      <small><MapPin size={14}/>{f.zone} · {f.slug==='darkmist'?'Пробный маршрут · классика':['Данж','Мир','Профессия'][f.type]}</small>
+      <small><MapPin size={14}/>{f.zone} · {latestFarms.includes(f.slug)?'Мобы на карте':f.slug==='darkmist'?'Пробный маршрут · классика':['Данж','Мир','Профессия'][f.type]}</small>
       <PullGuide f={f} preview showRoute={filter.kind===6}/>
       <p>{f.subtitle}</p>
       <MobPreview f={f} q={filter.q}/>

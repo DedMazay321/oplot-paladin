@@ -32,15 +32,24 @@ async function test(){
   check('farm-pulls.png')
   check('farm-discovery.png')
   check('farm-routes.png')
-  assert.equal(farms.length,48)
+  check('farm-expeditions.png')
+  assert.equal(farms.length,60)
+  assert.deepEqual(find('',7).slice(0,12),data.latestFarms)
+  assert.deepEqual(find('чароплет',7),['spellbinders'])
+  assert.deepEqual(find('лесопилка',6),['northridge'])
+  assert.deepEqual(find('Дабири',6),['dabyrie'])
+  assert.deepEqual(find('шаман из племени мертвого леса',7),['felpaw'])
+  assert.deepEqual(find('Леденящая стужа',7),['keltheril'])
+  assert(!find('',6).includes('tyr'))
+  assert(!find('',4).includes('spellbinders'))
   assert.deepEqual(find('',7),data.newFarms)
-  assert.equal(new Set(data.newFarms).size,12)
+  assert.equal(new Set(data.newFarms).size,24)
   assert.deepEqual(find('Крак',7),['deserters','mirefin'])
   assert.deepEqual(find('Золотая жемчужина',7),['reed','hatecrest'])
   assert.deepEqual(find('Пылевые топи',7),['deserters','mirefin','darkmist'])
   assert.deepEqual(find('тераморский',7),['deserters'])
   assert.deepEqual(find('форум',7),['darkmist'])
-  assert.equal(results({'farm-test-deserters':true},[],{kind:7,goal:-1,level:-1,q:'',rank:false,untested:true}).length,11)
+  assert.equal(results({'farm-test-deserters':true},[],{kind:7,goal:-1,level:-1,q:'',rank:false,untested:true}).length,23)
   const {repairMap,repairFor,waypoint}=data
   for(const farm of farms){
     const {map,region,shops}=repairFor(farm.slug)
@@ -67,10 +76,10 @@ async function test(){
   const {clips,clipUrl,clipTime,videoOrder}=data
   assert.deepEqual(find('',5),videoOrder)
   assert.deepEqual(find('Frostadamus',5),['shardtooth','fungal','noxious','weeping','yeti'])
-  const pulls=['shore','armory','cathedral','kroldok','shardtooth','weeping','deserters','mirefin','sunny','yeti','hearthglen']
+  const pulls=['shore','armory','cathedral','kroldok','shardtooth','weeping','deserters','mirefin','sunny','yeti','hearthglen','northridge','dabyrie','felpaw','pirates','sorrow','dalson']
   assert.deepEqual(find('',6),pulls)
   const starter={level:0,goal:-1,q:'',rank:false,untested:false}
-  assert.deepEqual(results({},[],{...starter,kind:6}).map(r=>r.f.slug),['shore'])
+  assert.deepEqual(results({},[],{...starter,kind:6}).map(r=>r.f.slug),['shore','dabyrie'])
   assert(results({},[],{...starter,kind:0}).some(r=>r.f.slug==='armory'))
   assert.deepEqual(find('мурлок-волнобег',6),['shore'])
   assert.deepEqual(find('Лесоречье',6),['shore','kroldok','sunny'])
@@ -92,7 +101,25 @@ async function test(){
   assert.equal(find('мозгоед',4)[0],'ravenhill')
   assert.equal(find('Ларвальная кислота',5)[0],'grubs')
   assert.deepEqual(find('рыбалка',5),[])
-  assert.equal(videoOrder.length,36)
+  assert.equal(videoOrder.length,45)
+  assert.equal(clipTime(clips.northridge[0]),'27:35')
+  assert.equal(clipTime(clips.dabyrie[0]),'19:30')
+  assert.equal(clipTime(clips.zul.at(-1)),'12:29')
+  for(const id of data.latestFarms){
+    const [way,circuit]=itineraries[id]
+    assert.equal(way.stops.at(-1).at.join(),circuit.stops[0].at.join(),id)
+    assert.deepEqual(Object.keys(circuit.spawns),farmMobs(id).map(m=>m.name))
+    for(const points of Object.values(circuit.spawns)){
+      assert(points.length>0&&points.every(p=>p.length===2&&p.every(n=>n>0&&n<100)),id)
+    }
+    for (const [w,h] of [[288,205],[600,302]]){
+      const {pins}=data.project(circuit,w,h,null)
+      for (const [i,p] of pins.entries()){
+        assert(p.x>16&&p.y>16&&p.x<w-16&&p.y<h-16,id)
+        for(const q of pins.slice(0,i))assert(Math.hypot(p.x-q.x,p.y-q.y)>=28,id)
+      }
+    }
+  }
   assert.equal(clipTime(clips.deserters[0]),'6:34')
   assert.equal(clipTime(clips.yeti[0]),'1:04:37')
   for(const [w,h] of [[288,205],[338,216],[600,302]]){
@@ -132,7 +159,8 @@ async function test(){
     if(camps[farm.slug]){
       assert(camps[farm.slug].ah.every(id=>farm.loot.includes(id)))
       assert(itineraries[farm.slug].length>=2)
-      if(farm.id>=23&&farm.slug!=='darkmist')assert(clips[farm.slug]?.length)
+      if(farm.id>=23&&!['darkmist','gahrron','woodpaw','gordunni','tyr','keltheril'].includes(farm.slug))assert(clips[farm.slug]?.length)
+      if(farm.id>=49)assert(data.latestFarms.includes(farm.slug)&&farm.links.length>=2)
       if(farm.id>=37){
         assert(data.newFarms.includes(farm.slug))
         assert(farm.links.length&&farm.links.every(([,url])=>new URL(url).protocol==='https:'))
