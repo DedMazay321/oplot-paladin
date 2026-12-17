@@ -1,5 +1,7 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {Menu,X,Layers,Star} from 'lucide-react'
+import {packFarms} from './farm-data'
 import {Backpack,Gem,Flame,BookOpen,Map,Compass,Network,Play,FlaskConical} from 'lucide-react'
 import {Alchemy} from './alchemy'
 import {Backup} from './backup'
@@ -19,6 +21,48 @@ import {guide,video} from './game'
 const pages=['Экипировка','Бис-лист','АоЕ-бис','Таланты','Соло-фарм','Алхимия и еда','Маршрут','Журнал фарма']
 const ids=['gear','bis','aoe','talents','farm','alchemy','route','journal']
 const icons=[Backpack,Gem,Flame,Network,Compass,FlaskConical,Map,BookOpen]
+const shortLabels=['Вещи','Бис','АоЕ-бис','Таланты','Фарм','Еда и зелья','Заход','Журнал']
+const pageHelp=['Покупки и примерка','Цели по слотам','Сборка для паков','Билды и ротации APL','Места, мобы и карты','Наборы и рецепты','Этапы и таймер','Доход и расходы']
+function Sections({tab}:{tab:number}){
+ const ref=useRef<HTMLDialogElement>(null)
+ const close=()=>ref.current?.close()
+ useEffect(()=>{
+  window.addEventListener('hashchange',close)
+  return ()=>window.removeEventListener('hashchange',close)
+ },[])
+ function visit(href:string){
+  close()
+  if(window.location.hash===href)window.scrollTo(0,0)
+ }
+ return <>
+  <nav className="main-links" aria-label="Разделы">
+   {pages.map((t,j)=>{
+    const Icon=icons[j],href='#'+ids[j]
+    return <a key={t} title={t} href={href} aria-label={t} onClick={()=>visit(href)} aria-current={tab===j?'page':undefined}><Icon size={18}/><span>{t}</span><span className="shortnav" aria-hidden>{shortLabels[j]}</span></a>
+   })}
+   <button className="site-index" type="button" aria-label="Все разделы" aria-haspopup="dialog" title="Все разделы" onClick={()=>ref.current?.showModal()}><Menu size={19}/><span>Ещё</span></button>
+  </nav>
+  <dialog ref={ref} className="section-menu" aria-label="Все разделы" onClick={e=>{if(e.target===e.currentTarget)close()}}>
+   <section>
+    <div><h2>Все разделы</h2><button aria-label="Закрыть меню" type="button" onClick={close}><X size={20}/></button></div>
+    <div className="section-grid">
+     {pages.map((t,j)=>{
+      const Icon=icons[j],href='#'+ids[j]
+      return <a key={t} href={href} aria-current={tab===j?'page':undefined} onClick={()=>visit(href)}>
+       <Icon size={20}/><span>{t}<small>{pageHelp[j]}</small></span>
+      </a>
+     })}
+    </div>
+    <h3>Сразу к подборке</h3>
+    <div className="section-jumps">
+     <a href="#farm/fresh" onClick={()=>visit('#farm/fresh')}><Compass size={17}/>{packFarms.length} новых мест</a>
+     <a href="#farm/packs" onClick={()=>visit('#farm/packs')}><Layers size={17}/>Большие паки</a>
+     <a href="#farm/favorites" onClick={()=>visit('#farm/favorites')}><Star size={17}/>Избранное</a>
+    </div>
+   </section>
+  </dialog>
+ </>
+}
 export default function Tracker(){
  const {d,update,saved,restore,retry}=useProgress()
  const props={d,update}
@@ -28,7 +72,7 @@ export default function Tracker(){
   if((name!=='gear'||!key||key==='arms')&&name!=='farm')window.scrollTo(0,0)};f();window.addEventListener('hashchange',f);return ()=>window.removeEventListener('hashchange',f)},[])
  return <Dressing {...props} deepLink={section==='arms'}>
  <header><div className="wrap top"><a href="#gear" className="brand"><img src="./favicon.svg" width="38" height="42" alt=""/>Оплот</a>
- <nav aria-label="Разделы">{pages.map((t,j)=>{const Icon=icons[j];return <a key={t} title={t} href={'#'+ids[j]} aria-label={t} onClick={()=>{if(window.location.hash==='#'+ids[j])window.scrollTo(0,0)}} aria-current={tab===j?'page':undefined}><Icon size={18}/><span>{t}</span><span className="shortnav" aria-hidden>{['Вещи','Бис','АоЕ-бис','Таланты','Фарм','Зелья','Заход','Журнал'][j]}</span></a>})}</nav>
+ <Sections tab={tab}/>
  <div className="tools"><QuickSearch d={d}/><Backup d={d} saved={saved} restore={restore}/>
  <a href={video} target="_blank" rel="noopener" className="videobtn"><Play size={14} fill="currentColor"/>Видео</a></div>
  </div></header>

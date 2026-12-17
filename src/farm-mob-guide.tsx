@@ -52,7 +52,7 @@ export function MobGuide({f,q}:{f:Place,q:string}){
    <div className="farm-mob-name">
     <div><a target="_blank" rel="noopener" href={m.url} title="Открыть в базе">{m.name} <ExternalLink size={13}/></a><CopyMob name={m.name}/></div>
     <div><b className={m.role==='Босс'?'hunt-boss':m.role==='Основная цель'?'hunt-main':m.role==='По пути'?'':'hunt-danger'}>{m.role}</b>
-     <span>{m.level==='Элита'?m.level:'Ур. '+m.level}</span></div>
+     <span>{/^\d/.test(m.level)?'Ур. '+m.level:m.level}</span></div>
    </div>
    <p>{m.tip}</p>
   </li>)}</ul>

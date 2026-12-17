@@ -143,16 +143,21 @@ function Canvas({t,title,point,pick,hidden,service,spawns}:{t:Trail,title:string
 }
 function kind(t:Trail,i:number){return i===0?'start':i===t.stops.length-1?'end':'turn'}
 
-export function FarmMap({f,d,update,openRepair}:{f:Place,openRepair?:Ref<()=>void>}&Partial<Props>){
+export function FarmMap({f,d,update,openMap}:{f:Place,openMap?:Ref<(repair:boolean)=>void>}&Partial<Props>){
  // Opening the shop never advances or resets the saved route.
  const [shop,selectShop]=useState<number|null>(null)
  const service=shop===null?undefined:repairFor(f.slug)
  const repairTab=useRef<HTMLButtonElement>(null)
  function showRepair(){selectShop(0);hide(false)}
  function back(){selectShop(null);hide(false)}
- useImperativeHandle(openRepair,()=>()=>{
-  showRepair()
-  repairTab.current?.focus({preventScroll:true})
+ useImperativeHandle(openMap,()=>(repair:boolean)=>{
+  if(repair){
+   showRepair()
+   repairTab.current?.focus({preventScroll:true})
+  }else{
+   back()
+   document.querySelector<HTMLButtonElement>('#farm-guide-map .trail-tabs button:not(.trail-repair-tab)[aria-pressed=true]')?.focus({preventScroll:true})
+  }
   document.getElementById('farm-guide-map')?.scrollIntoView({block:'start'})
  })
  const maps=itineraries[f.slug]
@@ -214,7 +219,7 @@ export function FarmMap({f,d,update,openRepair}:{f:Place,openRepair?:Ref<()=>voi
     </button>
    </div>
    <p>{s.tip}</p>
-   {t.world&&<div className="trail-pin"><span>{f.zone} · {coord(s)}</span><CopyPoint key={t.tab+point} stop={s}/></div>}
+   {t.world&&<div className="trail-pin"><span>{f.zone} · {coord(s)}</span><CopyPoint key={t.tab+point} stop={s} map={Number.parseInt(t.image,10)||undefined}/></div>}
   </div>}
   {t.note&&<p className="trail-aside">{t.note}</p>}
   <div className="trail-credit">

@@ -3,7 +3,9 @@ import {BookOpen,Compass,MapPin,Network,Search,SlidersHorizontal,Swords,X,FlaskC
 import {catalog} from './consumables'
 import {names,recipes} from './recipes'
 import {type Data,totals,drops,later} from './game'
-import {farms,material,purposes,timerLocation,favKey} from './farm-data'
+import {farms,packFarms,material,purposes,timerLocation,favKey} from './farm-data'
+import {repairFor} from './farm-repair'
+import {farmMobs,mobTerms} from './farm-mobs'
 import {branches,nodes} from './talent-data'
 import {targets} from './bis-data'
 import {options} from './alternatives'
@@ -24,6 +26,9 @@ function shortcuts(d:Data):Destination[]{
  return [
   {name:place,hint:d.timer?'Текущий заход':d.timed?'Записать доход':'Маршрут и этапы',href:d.timed?'#journal':routePath(place),icon:Compass,keywords:'таймер карта'},
   aplLinks.find(link=>link.href===rotationLink)!,
+  {name:packFarms.length+' новых мест',hint:'Соло-фарм · карты и маршруты',href:'#farm/fresh',icon:MapPin,keywords:'новинки новые данжи'},
+  {name:'Большие паки',hint:'Соло-фарм · сбор групп',href:'#farm/packs',icon:Compass,keywords:'массовый аое'},
+  {name:'Избранное',hint:'Сохранённые места фарма',href:'#farm/favorites',icon:MapPin},
   {name:'Универсал · 13/31/7',hint:'Таланты для соло и группы',href:'#talents/universal',icon:Network,keywords:'билд'},
   {name:'Урон со щитом · 12/31/8',hint:'Соло · боссы и большие паки',href:'#talents/damage',icon:Swords,keywords:'билд аое дпс урон'},
   {name:'Примерка оружия',hint:'Одноручка и щит',href:'#gear/arms',icon:Swords,keywords:'персонаж модель'},
@@ -44,7 +49,7 @@ export function destinations(d:Data,q:string){
   {name:'Список покупок',hint:'Аукцион · цены и бюджет',href:'#gear',icon:BookOpen},
   {name:'Мои замены',hint:'Сохранённые вещи',href:'#bis/saved',icon:Swords},
   {name:'Оружейная и Собор',hint:'Полный маршрут из видео',href:'#route/monastery',icon:Compass,keywords:'Монастырь Алого ордена МАО'},
-  ...farms.map(f=>({name:f.name,hint:'Карта · '+f.zone,href:'#farm/'+f.slug,icon:MapPin,keywords:[f.targets,f.subtitle,f.access,...f.goals.map(j=>purposes[j]),...f.loot.map(id=>material[id]),d[favKey(f)]?'избранное':''].join(' ')})),
+  ...farms.map(f=>({name:f.name,hint:'Карта · '+f.zone,href:'#farm/'+f.slug,icon:MapPin,keywords:[f.targets,f.subtitle,f.access,...farmMobs(f.slug).map(mobTerms),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),...f.goals.map(j=>purposes[j]),...f.loot.map(id=>material[id]),d[favKey(f)]?'избранное':''].join(' ')})),
   ...nodes.map(t=>({name:t.name,hint:'Таланты · '+branches[t.tree],href:'#talents/t'+t.spell,image:'./talents/'+t.spell+'.jpg',keywords:String(t.spell)}))]
  for(const [j,list] of [totals(d).shop,drops,later].entries()){
   for(const i of list)entries.push({name:i.name,hint:['Аукцион','Добыча','На будущее'][j]+' · '+i.slot,href:'#gear/'+['shop','loot','later'][j]+'/'+i.key,image:icon(i.icon),keywords:String(i.icon)})
@@ -93,7 +98,7 @@ function Finder({d,close}:{d:Data,close:()=>void}){
  return <dialog className="finder" ref={ref} aria-label="Поиск по Оплоту" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
   <section>
    <div className="finder-field"><Search size={20}/>
-    <input role="combobox" aria-label="Искать по сайту" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" aria-activedescendant={current>=0?'found-'+current:undefined} autoComplete="off" placeholder="Предмет, талант, босс или место" value={q}
+    <input role="combobox" aria-label="Искать по сайту" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" aria-activedescendant={current>=0?'found-'+current:undefined} autoComplete="off" placeholder="Предмет, талант, моб, торговец или место" value={q}
      onKeyDown={select} onChange={e=>{set(e.target.value);mark(0);ref.current?.querySelector('ul')?.scrollTo(0,0)}}/>
     <button aria-label="Закрыть поиск" onClick={close}><X size={20}/></button>
    </div>

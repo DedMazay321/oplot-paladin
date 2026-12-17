@@ -1,6 +1,17 @@
 // In-game captures. The source points to the original file page or recording.
 // Focus is the vertical percentage shown on narrow banners. The viewer shows the whole frame.
 export const screenshots:Record<string,{caption:string,focus:number,source:string,credit:string}>={
+ bfd:{"source":"https://warcraft.wiki.gg/wiki/File:Moonshrine_Sanctum_2.jpg","focus":53,"caption":"Зал Повелителя сумрака Келриса у статуи Азшары","credit":"Warcraft Wiki · Curse1"},
+ uldaman:{"source":"https://conquestcapped.com/guides/wow-forever/hunter-aoe-farm/","focus":41,"caption":"Крылан-охотник и пещерные скорпиды в проходе Ульдамана","credit":"WoW Forever · ConquestCapped"},
+ mastiffs:{"source":"https://conquestcapped.com/guides/wow-forever/mage-aoe-farming/","focus":62,"caption":"Мастиффы клана Гордок в северном дворе Забытого Города","credit":"WoW Forever · ConquestCapped"},
+ kraul:{"source":"https://warcraft.wiki.gg/wiki/File:Razorfen_Kraul.jpg","focus":62,"caption":"Свинобразы на подходе к Лабиринтам Иглошкурых","credit":"Warcraft Wiki · Curse1"},
+ angerclaw:{"source":"https://warcraft.wiki.gg/wiki/File:Angerclaw_Bear.jpg","focus":46,"caption":"Медведь злобных когтей в Оскверненном лесу","credit":"Warcraft Wiki · Curse1"},
+ hyenas:{"source":"https://warcraft.wiki.gg/wiki/File:Abyssal_Sands.jpg","focus":35,"caption":"Гиена и скорпид среди дюн к юго-западу от Прибамбасска","credit":"Warcraft Wiki · Curse1"},
+ azuremine:{"source":"https://warcraft.wiki.gg/wiki/File:Azurelode_Mine.jpg","focus":50,"caption":"Постройки у входа в Лазуритовый рудник","credit":"Warcraft Wiki · Curse1"},
+ zulmamwe:{"source":"https://warcraft.wiki.gg/wiki/File:Ruins_of_Zul%27Mamwe.jpg","focus":46,"caption":"Руины Зул’Мамве в джунглях Тернистой долины","credit":"Warcraft Wiki · Curse1"},
+ terrace:{"source":"https://warcraft.wiki.gg/wiki/File:Dungeon_ShaperTerrace_068.jpg","focus":61,"caption":"Древние сооружения Террасы Создателя среди джунглей","credit":"Warcraft Wiki · Surafbrov"},
+ farholde:{"source":"https://warcraft.wiki.gg/wiki/File:Farholde_Keep.jpg","focus":55,"caption":"Дорога к крепости Фархолд и укрепления на юге Лесоречья","credit":"Warcraft Wiki · Slimey"},
+ stockade:{"source":"https://warcraft.wiki.gg/wiki/File:Stockades.jpg","focus":58,"caption":"Вход в Тюрьму Штормграда у Квартала магов","credit":"Warcraft Wiki · Curse1"},
  armory:{"caption":"Ирод в круглом зале Оружейной","focus":59,"source":"https://wow.zamimg.com/uploads/screenshots/normal/68356-in-the-name-of-the-light-herod-awaiting-battle-at-the-end-of-scarlet-monastery.jpg","credit":"Игровой скриншот · Wowhead Classic"},
  cathedral:{"caption":"Фонтан перед Собором Алого ордена","focus":63,"source":"https://www.wowhead.com/classic/news/classic-wow-goldmaking-guide-farming-scarlet-monastery-by-quissy-294424","credit":"Гайд по Алому монастырю · Wowhead"},
  shadowfang:{"caption":"Стены Крепости Темного Клыка","focus":44,"source":"https://warcraft.wiki.gg/wiki/File:Shadowfang_Keep2.jpg","credit":"Warcraft Wiki · Curse1"},

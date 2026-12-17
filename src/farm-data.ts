@@ -381,6 +381,83 @@ export const farms:Place[]=[
  steps:['Зачисти восточные руины и проверь, сколько призраков приходит вместе.','Иди вдоль северного края озера и убивай оба вида высокорожденных. Приоритет у тоскующей высокорожденной.','На западном берегу закончи круг у развалин и возвращайся к Круговзору.'],
  risk:'Оба вида призраков встречаются в одних точках. Если ищешь формулу, проверяй полное имя цели. На открытом льду трудно укрыться от игроков.',
  sell:'Обычная добыча — рунная ткань. Формулу «Леденящая стужа» записывай отдельно после продажи. Этот маршрут можно пройти без снятия шкур.',links:[['Круг вокруг озера','https://foreverstacks.com/farm/highborne-ghosts-at-lake-keltheril/'],['Добыча высокорожденной','https://everlookdb.com/npc/7524/anguished-highborne']]},
+ {id:61,slug:'bfd',name:'Непроглядная Пучина',type:0,level:0,zone:'Ясеневый лес',pin:'14.5 14.6',
+  targets:'Культисты Сумеречного Молота и четыре волны у статуи',subtitle:'Шерсть и шёлк по пути к жаровням',goals:[0,1],loot:[2592,4306],
+  access:'От заставы Зорам’гар езжай на север вдоль берега до затопленных руин. Спустись по лестнице в воду и проплыви через проход к порталу.',
+  steps:["Подведи культистов к углу, чтобы заклинатели подошли ближе.","После Келриса встань у статуи и активируй одну жаровню.","Собери добычу перед следующей волной. Для повтора нужен новый заход."],
+  risk:'Жаровни вызывают разные волны. 19 противников приходят за всё событие. Опаснее всего одновременно вызвать хрустогрызов и мелких крабов.',
+  sell:'Заход за шерстью и шёлком с культистов. Событие проходится раз за копию, отдельный доход с волн не подтверждён.',
+  links:[["Волны и мобы","https://www.wowhead.com/forever/ru/guide/blackfathom-deeps-dungeon-overview-location-rewards"],["План подземелья","https://forevercraft.ru/dungeons/blackfathom-deeps/"],["Путь к порталу","https://mmonster.co/wow-forever/guides/dungeons/blackfathom-deeps"],["Соло на 60-м","https://goldfarmvibes.com/guides/forever/blackfathom-deeps-farm/"]]},
+ {id:62,slug:'uldaman',name:'Ульдаман',type:0,level:1,zone:'Бесплодные земли',pin:'66 43',
+  targets:'Крыланы, скорпиды, василиски и трогги у лестницы',subtitle:'Кожа со зверей и магическая ткань с троггов',goals:[0,1,7],loot:[4304,4234,4338],
+  access:'Из Каргата двигайся к восточному ущелью. Метка у подхода к чёрному ходу. Иди в тоннель, который выводит в дальнюю часть подземелья.',
+  steps:["Через задний портал доберись до зала Обсидианового часового. Освободи обратный путь.","Отведи крыланов к лестнице. На втором заходе добавь скорпидов из ближней ниши.","После снятия шкур проверь зал троггов. Своди геомантов за угол."],
+  risk:'Василиски могут сорвать сбор. Не закладывай в выручку старую стоимость добычи Обсидианового часового.',
+  sell:'Монеты, серые вещи и кожа. Магическую ткань ищи на троггах. В старых расчётах дохода учитывали добычу Обсидианового часового до изменения.',
+  links:[["Сбор у лестницы","https://conquestcapped.com/guides/wow-forever/hunter-aoe-farm/"],["Задний вход","https://conquestcapped.com/guides/wow-forever/wow-forever-uldaman-guide/"],["База мобов","https://everlookdb.com/ru/zone/807/uldaman"],["Изменение добычи","https://www.reddit.com/r/wowforever/comments/1y15zkv/effective_uldaman_gold_farm_doable_by_most/"],["Паладин · боссы","https://www.youtube.com/watch?v=ZjUFAtZ5m9Y"]]},
+ {id:63,slug:'mastiffs',name:'Забытый Город · север',type:0,level:2,zone:'Фералас',pin:'58.8 44.2',
+  targets:'Мастиффы клана Гордок в первом дворе северного крыла',subtitle:'Челюсти и погрызушки торговцу, грубая кожа на аукцион',goals:[0,7],loot:[18237,18236,8170],
+  access:'От лагеря Мохаче езжай на запад, у 59, 53 поверни на север. Во дворе обойди арену слева к северной стене. Заранее возьми Серповидный ключ у Пузиллина в восточном крыле.',
+  steps:["Возьми Серповидный ключ в восточном крыле и открой северный вход.","Подожди, пока огр уйдёт, затем отведи ближайших собак к стене.","Следующую стаю забери по ходу патруля. После снятия шкур проверь дорогу к выходу."],
+  risk:'Если за собаками идёт стражник Мол’дар, пропусти патруль. Его появление меняет сложность боя.',
+  sell:'Челюсти мастифов и погрызушки клана Гордок продай торговцу. Со снятием шкур добавляется грубая кожа.',
+  links:[["Фарм мастиффов","https://www.foreverwiki.net/gold/dire-maul-north-mastiffs/"],["Карта мобов","https://everlookdb.com/ru/npc/13036/gordok-mastiff"],["Путь в северное крыло","https://wow.gg/ru/guides/dire-maul-north"],["Сбор магом","https://conquestcapped.com/guides/wow-forever/mage-aoe-farming/"],["Ключ","https://www.wowhead.com/forever/ru/item=18249/%D1%81%D0%B5%D1%80%D0%BF%D0%BE%D0%B2%D0%B8%D0%B4%D0%BD%D1%8B%D0%B9-%D0%BA%D0%BB%D1%8E%D1%87"]]},
+ {id:64,slug:'kraul',name:'Лабиринты Иглошкурых',type:0,level:0,zone:'Степи',pin:'42.3 89.9',
+  targets:'Воины и свиностражи племени Иглошкурых у спуска',subtitle:'Шерсть, шёлк и зелёные вещи без профессий',goals:[0,1],loot:[2592,4306],
+  access:'От лагеря Таурахо езжай по дороге на юг. Перед Великим подъемником поверни на запад к зарослям. Лабиринты находятся западнее дороги.',
+  steps:["От входа иди налево по тропе, цепляя свиностражей на спуске.","Спрячься за изгибом и развернись к подошедшим заклинателям.","Забери северную группу перед переходом. Вернись к развилке по чистой тропе."],
+  risk:'Заросли и перепады высоты мешают обзору. Не веди группу к Ругугу.',
+  sell:'Шерсть, шёлк и зелёные вещи. Хороший вариант без снятия шкур. Схема расстановки частично опирается на данные классической версии.',
+  links:[["Соло-маршрут","https://goldfarmvibes.com/guides/forever/razorfen-kraul-farm/"],["Карта и свинобразы","https://forevercraft.ru/dungeons/razorfen-kraul/"],["Вход в Степях","https://mmonster.co/wow-forever/guides/dungeons/razorfen-kraul"]]},
+ {id:65,slug:'angerclaw',name:'Медведи и волки',type:1,level:1,zone:'Оскверненный лес',pin:'46 74',
+  targets:'Медведи злобных когтей и волки-сквернолапы на юге леса',subtitle:'Грубая и плотная кожа с двух полян',goals:[7],loot:[8170,4304,12208],
+  access:'В южной части леса ищи медведей около 46, 74. Если поляну уже зачистили, сместись на юг к 45, 84. Это два самостоятельных круга.',
+  steps:["Начни у северной кромки поляны. Медведей собери вдоль одной стороны.","Развернись к волкам и поставь «Освящение», когда стая подошла. Сними шкуры.","Если зверей разобрали, переезжай на южную поляну и начинай новый бой."],
+  risk:'Не тащи стаю через обе поляны. Звери успеют вернуться на свои места. Без снятия шкур ценность маршрута ниже.',
+  sell:'Особенно полезно со снятием шкур. Основная цель — грубая и плотная кожа. Число точек на карте не равно размеру одного пака.',
+  links:[["Карта со зверями","https://www.wow-professions.com/forever/rugged-leather-farming"],["Ориентиры","https://forevergoblin.trade/farming/felwood/angerclaw-bear-46-74"],["Сбор зверей","https://n3tw.com/en/skinning-guide-en/"],["Медведь","https://everlookdb.com/ru/npc/8956/angerclaw-bear"],["Волк","https://everlookdb.com/ru/npc/8959/felpaw-wolf"]]},
+ {id:66,slug:'hyenas',name:'Гиены и скорпиды',type:1,level:0,zone:'Танарис',pin:'45 39',
+  targets:'Хромоногие гиены и плетохвостые скорпиды в песках',subtitle:'Плотная и толстая кожа, таинственное мясо',goals:[7],loot:[4304,4234,12037],
+  access:'От Прибамбасска езжай на юго-запад к равнине в районе метки. Держись открытого песка с хорошим обзором.',
+  steps:["На равнине выбери гиен, которые стоят близко друг к другу.","На обратном пути зацепи скорпида, если он рядом. Бей на открытом песке.","Сними шкуры и сместись на соседнюю полосу песка. Если звери разбежались, сократи дугу."],
+  risk:'Яд скорпидов расходует запас здоровья. Не заезжай за одиночной целью к василискам.',
+  sell:'Плотная и толстая кожа со снятием шкур, мясо для кулинарии. Координаты служат ориентиром, расстановка частично взята из классической версии.',
+  links:[["Район сбора","https://forevergoblin.trade/farming/tanaris/blisterpaw-hyena-45-39"],["Гиены","https://everlookdb.com/ru/npc/5426/blisterpaw-hyena"],["Массовый сбор","https://n3tw.com/en/skinning-guide-en/"]]},
+ {id:67,slug:'azuremine',name:'Лазуритовый рудник',type:1,level:0,zone:'Предгорья Хилсбрада',pin:'27.2 58.5',
+  targets:'Хилсбрадские шахтёры в проходах и у входа в шахту',subtitle:'Шёлк из шахты и запасной путь к фермерам за шерстью',goals:[0,1],loot:[4306,2592],
+  access:'От Мельницы Таррен двигайся на юго-запад в обход Южнобережья. Внизу у берега ищи вход в рудник. Если шахту заняли, езжай на поля к 31.7, 41.4.',
+  steps:["Собери рабочих снаружи у входа и проверь первый тоннель.","Остановись за поворотом, развернись щитом и добей убегающих. Иди глубже без хвоста.","Если шахта занята, езжай на север к полям и двигайся вдоль изгородей."],
+  risk:'Проверь, что следом не идёт ещё одна группа. Дорога на восток ведёт к охране Южнобережья.',
+  sell:'Шёлк в руднике, шерсть с фермеров. Здесь важнее спрос на ткань, чем стоимость серых вещей у торговца.',
+  links:[["Фарм шёлка","https://www.wow-professions.com/forever/silk-cloth-farming"],["Маршрут Орды","https://sheephappens.app/en/aoe-farming/"],["Поля и шерсть","https://www.wow-professions.com/forever/wool-cloth-farming"],["Плотность мобов","https://mobalytics.gg/wow-forever/profile/kargoz/classes/1-60-frost-mage-aoe-leveling-guide-talents-strategy-best-grinding-spots"]]},
+ {id:68,slug:'zulmamwe',name:'Руины Зул’Мамве',type:1,level:1,zone:'Тернистая долина',pin:'47 39',
+  targets:'Тролли из племени Дробителей Черепов у северного входа',subtitle:'Шёлк, магическая ткань и монеты в руинах',goals:[0,1],loot:[4306,4338],
+  access:'От Гром’гола доберись до дороги и двигайся на восток к руинам. Метка у северного входа в лагерь троллей.',
+  steps:["На северном подходе проверь состав группы у стены.","Собери бойцов и зайди за угол к ближайшему знахарю. Прерви лечение.","Забери оставшуюся часть внешнего двора. Вглубь руин иди после сбора добычи."],
+  risk:'Маршрут проходили группой. Если за стеной два заклинателя, разбей сбор на части.',
+  sell:'Монеты, ткань и вещи на продажу. Если отряды в руинах разбили другие игроки, смени место.',
+  links:[["Групповой маршрут","https://sheephappens.app/en/aoe-farming/"],["Северный вход","https://www.wowhead.com/forever/quest=585/speaking-with-nezzliok"],["Тролли","https://metabot.gg/ru_RU/wow-forever/npcs/skullsplitter-beastmaster-784"],["Одиночные цели","https://wowforeverguides.com/leveling/mage/aoe"]]},
+ {id:69,slug:'terrace',name:'Терраса Создателя',type:0,level:2,zone:'Кратер Ун’Горо',pin:'53 7',
+  targets:'Ящеры у пруда, титанозавры и каменные стражи',subtitle:'Кожа с ящеров, охранный камень со стражей',goals:[7,6],loot:[8170,12809],
+  access:'От Укрытия Маршалла пройди на восток к Северному хрустальному пилону. Поднимись по тропе к порталу.',
+  steps:["От портала спустись в пруд и выйди на западный берег.","У подножия склона найди маленькую стаю и отведи её от дороги.","Проверь кровотечение, сними шкуры и дождись восстановления. Стража оставь на отдельный бой."],
+  risk:'Кровотечения складываются, а титанозавр вызывает страх. Большой сбор на паладине здесь не подтверждён.',
+  sell:'После снятия шкур с ящеров проверь цену грубой кожи. Охранный камень добывают отдельно со стражей. Соло на паладине с большим паком здесь не подтверждено.',
+  links:[["Видео · 50 мобов","https://www.youtube.com/watch?v=259PI9Fu4Y8"],["Ящеры · 0:16","https://www.youtube.com/watch?v=eVBKEs2grho&t=16s"],["Опасные умения","https://www.method.gg/wow-forever/dungeons/shapers-terrace"],["Путь ко входу","https://wow.gg/ru/guides/the-shapers-terrace"]]},
+ {id:70,slug:'farholde',name:'Лагерь Фархолда',type:1,level:2,zone:'Лесоречье',pin:'51.3 69.6',
+  targets:'Фархолдские разведчики и жрецы у южного берега',subtitle:'Пробный маршрут за Орду с риском оглушений',goals:[0,1],loot:[4306,4338],
+  access:'Из Рог’мара езжай на юго-запад и перейди реку. На южном берегу лагерь около 51.3, 69.6. Если он занят, посмотри соседнюю группу около 48.2, 67.2.',
+  steps:["Перейди реку и посмотри, кто стоит у ближайшей группы.","Отведи двух разведчиков на чистое место. Жреца в следующей группе прерывай первым.","Если лагерь занят, проверь западную группу. Заверши бой до перехода к ней."],
+  risk:'Несколько разведчиков могут оглушать по очереди. Не наращивай группу, если теряешь контроль над персонажем.',
+  sell:'С разведчиков и жрецов забирай шёлк и магическую ткань. Сравни выручку с рудником с учётом времени на восстановление.',
+  links:[["Сбор за Орду","https://sheephappens.app/en/aoe-farming/"],["Карта целей","https://azeroth.wiki/ru/forever/%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D1%8F/show-them-how-it-s-done"],["Об оглушениях","https://www.wowhead.com/forever/npc=257926/farholde-scout"],["Добыча жрецов","https://www.wowhead.com/forever/ru/npc=270667"]]},
+ {id:71,slug:'stockade',name:'Тюрьма Штормграда',type:0,level:2,zone:'Штормград',pin:'50.4 66.2',
+  targets:'Узники Братства Справедливости в коридоре и камерах',subtitle:'Шерсть и монеты за вражескими воротами',goals:[0,1],loot:[2592,4306],
+  access:'Вход у канала рядом с Кварталом магов, внутри Штормграда. На новой карте с гаванью ориентир 50.4, 66.2. Если играешь за Орду, у портала придётся пройти вражескую охрану и игроков.',
+  steps:["Перед входом починись и освободи сумки. Добравшись до портала, спустись к первым камерам.","Собери заключённых из боковых комнат к дверям и добей перед развилкой.","Зачисти восточное крыло. Вернись к развилке и пройди западное отдельным боем."],
+  risk:'Город враждебен Орде. Не планируй частые рейсы к торговцу. Заранее оставь камень возвращения на выход.',
+  sell:'Шерсть, монеты и предметы на продажу. Автор ролика не включал простой между заходами в расчёт золота за час. Для Орды дорога и ремонт снижают выгоду.',
+  links:[["Видео · 3:38","https://www.youtube.com/watch?v=5iZUquDZoeg&t=218s"],["Паладин","https://foreverstacks.com/classes/paladin/"],["Портал в Forever","https://mmonster.co/wow-forever/guides/dungeons/the-stockade"],["Риск для Орды","https://www.icy-veins.com/wow-forever/the-stockade-guide"]]},
 ]
 
 // Keep old values in storage, including combined runs, without double counting them.
@@ -398,6 +475,12 @@ export const timerLocation=(d:Data)=>{
  return f?logName(f):extra[Number(d.timerFarm)]
 }
 export const material:Record<number,string>={
+  4234:'Толстая кожа',
+  12037:'Таинственное мясо',
+  12208:'Нежная волчатина',
+  12809:'Охранный камень',
+  18236:'Погрызушка клана Гордок',
+  18237:'Челюсть мастифа',
   15422:'Кожа ледопарда',
   16223:'Формула чар для оружия «Леденящая стужа»',
   16252:'Формула чар для оружия «Рыцарь»',
@@ -475,8 +558,9 @@ export const allRuns=(runs:Run[],where:string)=>{
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я0-9a-z]/g,'')
 export const latestFarms=['northridge','dabyrie','felpaw','felstone','woodpaw','gordunni','northfold','gahrron','frostsaber','tyr','keltheril','spellbinders']
-export const newFarms=[...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
-const aliases:Record<string,string>={felstone:'ЗЧЗ',northridge:'ЗЧЗ дрова',spellbinders:'ЗЧЗ крусейдер',gahrron:'ЗЧЗ',tyr:'ВЧЗ',northfold:'Нортфолд',keltheril:'Келтерил',armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ',webwood:'ЗЧЗ',darkmist:'классика форум',deserters:'Орда'}
+export const packFarms=farms.filter(f=>f.id>=61&&f.id<=71).map(f=>f.slug)
+export const newFarms=[...packFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
+const aliases:Record<string,string>={bfd:'НП пучина',uldaman:'ульда черный ход',mastiffs:'ЗГ север ДМ собаки',kraul:'ЛИ РФК РФКраул',azuremine:'шахта',terrace:'Унгоро ящеры',stockade:'тюрьма шторм',felstone:'ЗЧЗ',northridge:'ЗЧЗ дрова',spellbinders:'ЗЧЗ крусейдер',gahrron:'ЗЧЗ',tyr:'ВЧЗ',northfold:'Нортфолд',keltheril:'Келтерил',armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ',webwood:'ЗЧЗ',darkmist:'классика форум',deserters:'Орда'}
 const index=farms.map(f=>normalize([f.name,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
 export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
@@ -487,6 +571,7 @@ function matchesKind(kind:number,f:Place,fav:boolean){
   case 5:return !!clips[f.slug]?.length
   case 6:return !!largePulls[f.slug]
   case 7:return newFarms.includes(f.slug)
+  case 8:return packFarms.includes(f.slug)
   default:return f.type===kind
  }
 }
