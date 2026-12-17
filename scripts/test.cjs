@@ -10,7 +10,7 @@ const check=f=>{
 }
 async function test(){
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-repair','farm-mobs','farm-videos','talent-data','trails','map-projection','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','talent-data','trails','map-projection','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -27,12 +27,29 @@ async function test(){
   }
   const {camps,farmMobs,results,goldPerHundred,timerId,timerLocation,logName}=data
   const find=(q,kind=-1)=>results({},[],{q,kind,goal:-1,level:-1}).map(row=>row.f.slug)
-  check('farm-camps.png')
-  check('farm-videos.png')
-  check('farm-pulls.png')
-  check('farm-discovery.png')
-  check('farm-routes.png')
-  check('farm-expeditions.png')
+  const shots=data.screenshots
+  const hash=require('node:crypto')
+  const seen=new Set()
+  assert.deepEqual(Object.keys(shots).sort(),farms.map(f=>f.slug).sort())
+  for(const f of farms){
+    const shot=shots[f.slug]
+    assert(shot.caption&&shot.credit&&new URL(shot.source).protocol==='https:',f.slug)
+    assert(shot.focus>=0&&shot.focus<=100)
+    const file='locations/'+f.slug+'.jpg'
+    assert.equal(data.shotPath(f.slug),'./'+file)
+    check(file)
+    const bytes=fs.readFileSync(path.join(folder,file))
+    assert.equal(bytes.readUInt16BE(0),0xffd8)
+    assert.equal(bytes.readUInt16BE(bytes.length-2),0xffd9)
+    const digest=hash.createHash('sha256').update(bytes).digest('hex')
+    assert(!seen.has(digest),'Повтор скриншота '+f.slug)
+    seen.add(digest)
+  }
+  for(const bundle of ['oplot.js','oplot.css']){
+    const text=fs.readFileSync(path.join(folder,bundle),'utf8')
+    assert(!/(?:solo-atlas|farm-(?:camps|discovery|expeditions|pulls|routes|videos))\.png/.test(text))
+  }
+  console.log('OK • проверены отдельные скриншоты и источники для '+seen.size+' мест')
   assert.equal(farms.length,60)
   assert.deepEqual(find('',7).slice(0,12),data.latestFarms)
   assert.deepEqual(find('чароплет',7),['spellbinders'])

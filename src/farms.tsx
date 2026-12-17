@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState,type CSSProperties} from 'react'
+import {useEffect,useRef,useState} from 'react'
+import {Camera} from 'lucide-react'
+import {screenshots,shotPath} from './farm-screenshots'
 import {Star,Compass,Map,BookOpen,MapPin,Copy,Check,Info,ChevronDown,Shield,Timer,Search,X,TrendingUp,AlertTriangle,PackageOpen,Footprints,Coins} from 'lucide-react'
 import {type Props,totals,gold,covered,item} from './game'
 import {known,detailUrl} from './aoe-data'
@@ -13,8 +15,8 @@ import {Play,ExternalLink,Layers} from 'lucide-react'
 import {farms,newFarms,latestFarms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
- const [atlas,tile,cols]=f.id>=49?[' farm-expeditions',f.id-49,3] as const:f.id>=45?[' farm-routes',f.id-45,2] as const:f.id>=37?[' farm-discovery',f.id-37,2] as const:f.id>=35?[' farm-pulls',f.id-35,1] as const:f.id>=23?[' farm-scenes',f.id-23,3] as const:f.id>=17?[' farm-camp',f.id-17,2] as const:['',f.id-1,4] as const
- return <div className={'farm-land'+atlas} aria-hidden><i style={{'--col':tile%cols,'--row':Math.floor(tile/cols)} as CSSProperties}/></div>
+ const shot=screenshots[f.slug]
+ return <div className="farm-land" aria-hidden><img src={shotPath(f.slug)} alt="" loading="lazy" decoding="async" style={{objectPosition:'50% '+shot.focus+'%'}}/></div>
 }
 function PullGuide({f,preview=false,showRoute=false}:{f:Place,preview?:boolean,showRoute?:boolean}){
  const pull=largePulls[f.slug]
@@ -72,6 +74,8 @@ function Grade({f,kind}:{f:Place,kind:number}){
  return <span className={'farm-grade gr'+level}>{stages[level]}</span>
 }
 function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind:number}&Props){
+ const photo=useRef<HTMLDialogElement>(null)
+ const shot=screenshots[f.slug]
  const dialog=useRef<HTMLDialogElement>(null)
  const openRepair=useRef<()=>void>(null)
  const {region,shops:[vendor]}=repairFor(f.slug)
@@ -87,8 +91,20 @@ function Details({f,d,update,close,q,kind}:{f:Place,close:()=>void,q:string,kind
   <article>
    <div className="farm-dtop">
     <span><Compass size={17}/>{types[f.type]}</span>
+    <button className="farm-photo" aria-haspopup="dialog" type="button" onClick={()=>photo.current?.showModal()}><Camera size={16}/>Скриншот</button>
     <button onClick={close} aria-label="Закрыть маршрут"><X size={21}/></button>
    </div>
+   <dialog className="farm-photo-view" ref={photo} aria-label={'Скриншот · '+f.name}
+    onCancel={e=>e.stopPropagation()}
+    onClick={e=>{if(e.target===e.currentTarget)photo.current?.close()}}>
+    <img src={shotPath(f.slug)} alt={shot.caption}/>
+    <div className="farm-photo-caption">
+     <div><strong>{shot.caption}</strong>
+      <a href={shot.source} className="link" target="_blank" rel="noopener noreferrer">{shot.credit}<ExternalLink size={14}/></a>
+     </div>
+     <button type="button" aria-label="Закрыть скриншот" onClick={()=>photo.current?.close()}><X size={20}/></button>
+    </div>
+   </dialog>
    <div className="farm-banner"><View f={f}/><div>
     <Grade f={f} kind={kind}/>
     <h2>{f.name}</h2><p>{f.targets}</p>

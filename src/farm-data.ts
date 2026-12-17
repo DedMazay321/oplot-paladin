@@ -8,7 +8,7 @@ export const stages=['Для старта','Средняя','Высокая'] as
 export const purposes=['Золото у торговца','Ткань','Экипировка','Стихии','Руда','Рыба','Редкости','Снятие шкур'] as const
 type Link=[string,string]
 export type Place={
- // Stable numeric IDs are shared with the run timer and atlas tiles.
+ // Keep the numeric IDs stable for previously saved runs.
  id:number,slug:string,name:string,log?:string,type:0|1|2,level:0|1|2,
  zone:string,pin:string,targets:string,subtitle:string,goals:number[],loot:number[],
  access:string,steps:string[],risk:string,sell:string,links:Link[],video?:number
