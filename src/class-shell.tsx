@@ -1,9 +1,7 @@
 import {useState,type CSSProperties} from 'react'
-import {BookOpen,Backpack,Network,Compass,LayoutGrid,ShieldCheck,Check,Pin,Star,Shield,Swords,HeartPulse,WandSparkles,BowArrow,ChevronDown,Timer} from 'lucide-react'
+import {BookOpen,Backpack,Network,Compass,LayoutGrid,FlaskConical,Check,Pin,Star,Shield,Swords,HeartPulse,WandSparkles,BowArrow,ChevronDown,Timer} from 'lucide-react'
 import {type Props,type Data} from './game'
 import {classBuilds} from './class-builds'
-import {Character} from './character'
-import {readHands} from './hands'
 import {farms} from './farm-data'
 import {classItems} from './class-items'
 import {classTrees} from './class-trees'
@@ -22,24 +20,23 @@ const count=classList.reduce((sum,h)=>sum+classBuilds[h].length,0)
 const hue=(hero:Hero)=>({'--hue':bios[hero].color}) as CSSProperties
 const short=['Вещи','Билды','Фарм','Журнал']
 const roles=Object.keys(roleIcon) as Role[]
-function Artwork({hero,d}:{hero:Hero,d:Data}){
+function Artwork({hero}:{hero:Hero}){
  return <div className={'class-art art-'+hero} aria-hidden="true">
   <img alt="" className="class-scene" src={classImage(hero,'scene')}/>
-  {hero==='paladin'?<Character hands={readHands(d)}/>:<img alt="" className="class-figure" src={classImage(hero,'full')}/>}
+  <img alt="" className="class-figure" src={classImage(hero,'full')}/>
  </div>
 }
-export function ClassNav({d,route}:{d:Data,route?:ClassLocation}){
- const main=mainClass(d),hero=route?.hero||main
- const spec=route?.spec||preferredBuild(main,readClass(d,main)).id
- const personal=main==='paladin'&&!d['main-build']
+export function ClassNav({d,route,alchemy}:{d:Data,route?:ClassLocation,alchemy:boolean}){
+ const main=mainClass(d)
+ const spec=main?preferredBuild(main,readClass(d,main)).id:''
  return <div className={'class-nav'+(route?' in-class':'')} role="navigation" aria-label="Разделы классов">
-  <a href="#classes" aria-current={!route?'page':undefined}><LayoutGrid size={18}/><span>Классы</span></a>
+  <a href="#classes" aria-current={!route&&!alchemy?'page':undefined}><LayoutGrid size={18}/><span>Классы</span></a>
   {route?classSections.map((s,i)=>{
    const Icon=icons[i]
-   return <a key={s} href={classLink(hero,spec,s)} aria-label={sectionTitles[i]} aria-current={s===route.section?'page':undefined}><Icon size={18}/><span>{sectionTitles[i]}</span><span className="cs-short" aria-hidden>{short[i]}</span></a>
+   return <a key={s} href={classLink(route.hero,route.spec,s)} aria-label={sectionTitles[i]} aria-current={s===route.section?'page':undefined}><Icon size={18}/><span>{sectionTitles[i]}</span><span className="cs-short" aria-hidden>{short[i]}</span></a>
   }):<>
-   <a href={personal?'#gear':classLink(main,spec)}><img alt="" src={classIcon(main)} width={21} height={21}/><span>{personal?'Мой паладин':bios[main].name}</span></a>
-   <a href={classLink(main,spec,'journal')} title={'Журнал · '+bios[main].name}><BookOpen size={18}/><span>Журнал</span></a>
+   {main&&<a href={classLink(main,spec)} title={'Основной класс · '+bios[main].name}><img alt="" src={classIcon(main)} width={21} height={21}/><span>{bios[main].name}</span></a>}
+   <a href="#alchemy" aria-label="Алхимия и еда" aria-current={alchemy?'page':undefined}><FlaskConical size={18}/><span className="cs-alchemy">Алхимия и еда</span><span className="cs-alchemy-short" aria-hidden>Алхимия</span></a>
   </>}
  </div>
 }
@@ -73,7 +70,7 @@ function Directory({d,update}:Props){
     const active=pinned===hero
     return <article className={'cs-card card-'+hero} key={hero} style={hue(hero)}>
      <a className="cs-portrait" href={classLink(hero,build.id)} aria-label={b.name+' · '+build.name+' · экипировка'}>
-      <Artwork hero={hero} d={data}/>
+      <Artwork hero={hero}/>
       <div className="cs-cardtitle">
        <div className="cs-armor">{b.gear}<i/>{list.length} билда</div>
        <h2>{b.name}</h2>
@@ -81,7 +78,7 @@ function Directory({d,update}:Props){
        {(have>0||data.timer||data.timed)&&<small>{data.timer||data.timed?<><Timer size={14}/> {data.timer?'Идёт заход':'Есть замер'}</>:<><Check size={14}/>Вещей собрано · {have}</>}</small>}
       </div>
      </a>
-     <button className="cs-pin" title={active?'Основной класс':'Сделать основным'} aria-label={'Основной класс · '+b.name} aria-pressed={active} onClick={()=>update({'main-class':classList.indexOf(hero)+1})}><Star size={16} fill={active?'currentColor':'none'}/></button>
+     <button className="cs-pin" title={active?'Открепить класс':'Сделать основным'} aria-label={'Основной класс · '+b.name} aria-pressed={active} onClick={()=>update({'main-class':active?null:classList.indexOf(hero)+1})}><Star size={16} fill={active?'currentColor':'none'}/></button>
      <div className="cs-actions">
       {classSections.slice(0,3).map((s,i)=>{const Icon=icons[i];return <a key={s} href={classLink(hero,build.id,s)} aria-label={b.name+' · '+sectionTitles[i]}><Icon size={16}/>{i?sectionTitles[i]:'Броня'}</a>})}
      </div>
@@ -90,15 +87,6 @@ function Directory({d,update}:Props){
   </div>
   {!shown.length&&<div className="cs-empty"><p>У выбранной роли нет такого типа брони.</p><button className="link" onClick={()=>{pick('');select('')}}>Сбросить фильтры</button></div>}
   <div className="cs-legend"><Star size={17} fill="currentColor"/><span>Звезда выбирает основной класс для быстрого доступа. У каждого класса свои вещи, таланты и журнал.</span></div>
- </div>
-}
-function PaladinTools(){
- return <div className="cs-personal">
-  <a href="#gear"><ShieldCheck size={18}/>Мой паладин</a>
-  <a href="#aoe">АоЕ-бис</a>
-  <a href="#talents/damage">Ротации 12/31/8</a>
-  <a href="#alchemy">Алхимия и еда</a>
-  <a href="#farm/packs">Большие паки</a>
  </div>
 }
 function ClassProfile({d:all,update:save,route}:{route:ClassLocation}&Props){
@@ -115,7 +103,7 @@ function ClassProfile({d:all,update:save,route}:{route:ClassLocation}&Props){
  const card=sectionTitles[classSections.indexOf(section)]
  return <div className={'cs-profile profile-'+hero} style={hue(hero)}>
   <div className="cs-hero">
-   <Artwork hero={hero} d={d}/>
+   <Artwork hero={hero}/>
    <div className="cs-hero-inner">
     <div className="cs-crumb"><a href="#classes">Все классы</a><i/>{b.gear}<i/>{b.resource}</div>
     <div className="cs-hrow"><h1>{b.name}</h1>
@@ -139,7 +127,6 @@ function ClassProfile({d:all,update:save,route}:{route:ClassLocation}&Props){
     </a>
    })}
   </div>
-  {hero==='paladin'&&<PaladinTools/>}
   {section!=='journal'&&<RunStatus {...props} scope={scope}/>}
   {section==='gear'&&<ClassGear {...props} hero={hero} build={build} focus={focus} key={spec}/>}
   {section==='build'&&<ClassTalents {...props} hero={hero} build={build} focus={focus} key={spec+'/'+focus}/>}

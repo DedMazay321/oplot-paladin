@@ -1,58 +1,33 @@
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent as KeyEvent} from 'react'
-import {BookOpen,Compass,MapPin,Network,Search,SlidersHorizontal,Swords,X,FlaskConical,type LucideIcon} from 'lucide-react'
+import {MapPin,Network,Search,X,FlaskConical,type LucideIcon} from 'lucide-react'
 import {catalog} from './consumables'
 import {names,recipes} from './recipes'
-import {type Data,totals,drops,later} from './game'
-import {farms,packFarms,material,purposes,timerLocation,favKey} from './farm-data'
+import type {Data} from './game'
+import {farms,material,purposes,favKey} from './farm-data'
 import {repairFor} from './farm-repair'
 import {farmMobs,mobTerms} from './farm-mobs'
-import {branches,nodes} from './talent-data'
-import {targets} from './bis-data'
-import {options} from './alternatives'
-import {choices,loadout,slotNames} from './aoe-data'
-import {routeLocation,routePath,settings} from './run-data'
-import {rotationLinks} from './universal-apl'
 import {classBuilds} from './class-builds'
 import {classTrees} from './class-trees'
 import {classFarms} from './class-places'
 import {classItems} from './class-items'
-import {classList,bios,buildTags,classLink,classIcon,treeIcon,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
-import {buildFor,kitFor,sectionTitles} from './class-guide'
+import {classList,bios,buildTags,classLink,classIcon,treeIcon,readClass,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
+import {buildFor,kitFor,sectionTitles,mainClass,preferredBuild} from './class-guide'
 
 type Destination={name:string,hint:string,href:string,image?:string,icon?:LucideIcon,keywords?:string}
 const icon=(id:number)=>'./gear/'+id+'.png'
-const aplLinks:Destination[]=[['Из видео','13/33/5'],['Универсал','13/31/7'],['Моя сборка','По выбранным талантам'],['Урон со щитом','12/31/8 · Паки со Светом'],['Боссы · урон со щитом','12/31/8 · Освящение по готовности']].map(([label,hint],i)=>({
- name:'Ротация APL · '+label,hint,
- href:rotationLinks[i+1],icon:SlidersHorizontal,keywords:'апл апи api порог экономия маны ротации'+(i===4?' зулфаррак дпс dps босс':'')
-}))
 const clean=(s:string)=>s.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9a-z]/g,'')
-function shortcuts(d:Data):Destination[]{
- const place=timerLocation(d)||routeLocation(d,'')
- const {rotationLink}=settings(d)
- return [
-  {name:place,hint:d.timer?'Текущий заход':d.timed?'Записать доход':'Маршрут и этапы',href:d.timed?'#journal':routePath(place),icon:Compass,keywords:'таймер карта'},
-  aplLinks.find(link=>link.href===rotationLink)!,
-  {name:packFarms.length+' новых мест',hint:'Соло-фарм · карты и маршруты',href:'#farm/fresh',icon:MapPin,keywords:'новинки новые данжи'},
-  {name:'Большие паки',hint:'Соло-фарм · сбор групп',href:'#farm/packs',icon:Compass,keywords:'массовый аое'},
-  {name:'Избранное',hint:'Сохранённые места фарма',href:'#farm/favorites',icon:MapPin},
-  {name:'Универсал · 13/31/7',hint:'Таланты для соло и группы',href:'#talents/universal',icon:Network,keywords:'билд'},
-  {name:'Урон со щитом · 12/31/8',hint:'Соло · боссы и большие паки',href:'#talents/damage',icon:Swords,keywords:'билд аое дпс урон'},
-  {name:'Примерка оружия',hint:'Одноручка и щит',href:'#gear/arms',icon:Swords,keywords:'персонаж модель'},
-  {name:'Алхимия и еда',hint:'Наборы на час и рецепты',href:'#alchemy',icon:FlaskConical,keywords:'зелья расходники эликсиры реагенты кулинария настои вода бафы'},
-  {name:'Журнал фарма',hint:'Доход и сравнение сборок',href:'#journal',icon:BookOpen,keywords:'золото мана расходы окупаемость'},
- ]
-}
-
-function classEntries(route?:ClassLocation,quick=false):Destination[]{
+function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
  const links:Destination[]=[{name:'Все классы',hint:'Броня, билды и места фарма',href:'#classes',icon:Network}]
- const roster=classList.slice().sort((a,b)=>Number(b===route?.hero)-Number(a===route?.hero))
+ const pinned=route?.hero||mainClass(d)
+ const roster=classList.slice().sort((a,b)=>Number(b===pinned)-Number(a===pinned))
  for(const h of roster){
   const bio=bios[h],t=classTrees[h],info=bio.gear+' '+bio.tag
   const specs=classBuilds[h].slice().sort((a,b)=>Number(b.id===route?.spec)-Number(a.id===route?.spec))
-  const def=specs.find(b=>b.id===(h===route?.hero?route.spec:bio.start))||specs[0]
+  const progress=readClass(d,h)
+  const def=(h===route?.hero?buildFor(h,route.spec):undefined)||preferredBuild(h,progress)
   links.push({name:bio.name,hint:bio.gear+' · '+bio.label,image:classIcon(h),href:'#classes/'+h,keywords:info+' броня'})
   if(quick){
-   if(route?.hero===h)for(const [i,s] of (['gear','build','farm','journal'] as const).entries()){
+   if(pinned===h)for(const [i,s] of (['gear','build','farm','journal'] as const).entries()){
     links.push({name:sectionTitles[i],hint:bio.name+' · '+def.name,image:classIcon(h),href:classLink(h,def.id,s)})
    }
    continue
@@ -76,47 +51,32 @@ function classEntries(route?:ClassLocation,quick=false):Destination[]{
   for(const p of classFarms[h]){
    const f=farms.find(x=>x.slug===p.slug)!
    const b=buildFor(h,p.build)!
-   links.push({name:f.name,hint:bio.name+' · '+b.name+' · '+p.title,image:classIcon(h),href:classLink(h,b.id,'farm',p.slug),keywords:['фарм',bio.tag,buildTags[p.build],f.zone,f.targets,...f.loot.map(k=>material[k]),...farmMobs(f.slug).map(mobTerms)].join(' ')})
+   links.push({name:f.name,hint:bio.name+' · '+b.name+' · '+p.title,image:classIcon(h),href:classLink(h,b.id,'farm',p.slug),keywords:['фарм',bio.tag,buildTags[p.build],f.zone,f.targets,...f.loot.map(k=>material[k]),...farmMobs(f.slug).map(mobTerms),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),...f.goals.map(j=>purposes[j]),progress[favKey(f)]?'избранное':''].join(' ')})
   }
  }
+ links.push({name:'Алхимия и еда',hint:'Зелья, еда и рецепты',href:'#alchemy',icon:FlaskConical,keywords:'расходники эликсиры реагенты кулинария настои вода бафы'})
  return links
 }
 
-type SearchContext={classes?:boolean,route?:ClassLocation}
+type SearchContext={route?:ClassLocation}
 export function destinations(d:Data,q:string,context:SearchContext={}){
- const first=shortcuts(d),query=clean(q)
- if(!query)return context.classes?classEntries(context.route,true):first
- if(['апл','апи','apl','api'].includes(query))return aplLinks
- const solo=!!d['aoe-no-raids']
- const entries:Destination[]=[...first,...aplLinks,
-  ...catalog.map(i=>({name:i.name,hint:i.kind+' · '+i.effect,href:'#alchemy/'+i.id,image:icon(i.id),keywords:[i.id,'расходники',recipes[i.id]?.craft,...(recipes[i.id]?.parts.map(p=>names[p[0]])||[])].join(' ')})),
-  {name:'Сборка из видео · 13/33/5',hint:'Таланты',href:'#talents/video',icon:Network,keywords:'билд'},
-  {name:'Моя сборка',hint:'Редактор талантов',href:'#talents/mine',icon:Network},
-  {name:'Список покупок',hint:'Аукцион · цены и бюджет',href:'#gear',icon:BookOpen},
-  {name:'Мои замены',hint:'Сохранённые вещи',href:'#bis/saved',icon:Swords},
-  {name:'Оружейная и Собор',hint:'Полный маршрут из видео',href:'#route/monastery',icon:Compass,keywords:'Монастырь Алого ордена МАО'},
-  ...farms.map(f=>({name:f.name,hint:'Карта · '+f.zone,href:'#farm/'+f.slug,icon:MapPin,keywords:[f.targets,f.subtitle,f.access,...farmMobs(f.slug).map(mobTerms),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),...f.goals.map(j=>purposes[j]),...f.loot.map(id=>material[id]),d[favKey(f)]?'избранное':''].join(' ')})),
-  ...nodes.map(t=>({name:t.name,hint:'Таланты · '+branches[t.tree],href:'#talents/t'+t.spell,image:'./talents/'+t.spell+'.jpg',keywords:String(t.spell)}))]
- for(const [j,list] of [totals(d).shop,drops,later].entries()){
-  for(const i of list)entries.push({name:i.name,hint:['Аукцион','Добыча','На будущее'][j]+' · '+i.slot,href:'#gear/'+['shop','loot','later'][j]+'/'+i.key,image:icon(i.icon),keywords:String(i.icon)})
+ const query=clean(q)
+ const entries=classEntries(d,context.route,!query)
+ if(!query)return entries
+ for(const i of catalog){
+  entries.push({name:i.name,hint:i.kind+' · '+i.effect,href:'#alchemy/'+i.id,image:icon(i.id),keywords:[i.id,'расходники',recipes[i.id]?.craft,...(recipes[i.id]?.parts.map(p=>names[p[0]])||[])].join(' ')})
  }
- for(const t of targets){
-  const href='#bis/'+t.gear.key
-  entries.push({name:t.gear.name,hint:'Бис-лист · '+t.slot,href,image:icon(t.gear.icon),keywords:[t.gear.icon,t.place,t.source,t.current,t.enchant].join(' ')})
-  for(const o of options(t.gear.key))entries.push({name:o.name,hint:'Замена · '+t.slot,href,image:icon(o.id),keywords:o.id+' '+o.source})
- }
- for(const item of loadout(solo)){
-  const href='#aoe/'+item.slot
-  entries.push({name:item.name,hint:'АоЕ-бис · '+slotNames[item.slot],href,image:icon(item.id),keywords:[item.id,item.who,item.where].join(' ')})
-  for(const o of choices(item,solo))entries.push({name:o.name,hint:'АоЕ-замена · '+slotNames[item.slot],href,image:icon(o.id),keywords:o.id+' '+o.source})
- }
- const heroes=classEntries(context.route)
- if(context.classes)entries.unshift(...heroes)
- else entries.push(...heroes)
  const words=q.split(/\s+/).map(clean).filter(Boolean)
  const found=entries.flatMap(item=>{
-  const label=clean(item.name),text=label+clean(item.hint)+clean(item.keywords||'')
-  if(!words.every(w=>text.includes(w)))return []
+  const label=clean(item.name)
+  const text=[item.name,item.hint,item.keywords].join(' ').toLowerCase().replaceAll('ё','е')
+  const compact=clean(text)
+  // For short terms match words, allowing a prefix on the word being typed.
+  if(!words.every((w,i)=>{
+   if(!compact.includes(w))return false
+   if(w.length>3||/\d/.test(w))return true
+   return text.split(/[^а-яa-z0-9]+/).some(t=>i===words.length-1?t.startsWith(w):t===w)
+  }))return []
   const score=label===query?0:label.startsWith(query)?1:label.includes(query)?2:words.every(w=>label.includes(w))?3:4
   return [{item,score}]
  }).sort((a,b)=>a.score-b.score)

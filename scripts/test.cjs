@@ -11,21 +11,13 @@ const check=f=>{
 async function test(){
   await require('./class-test.cjs')()
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','talent-data','trails','map-projection','store','universal-apl','run-data','consumables','recipes']
+    stdin:{contents:['game','farm-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
   const data=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
-  const {all,targets,options,book,choices,known,farms,itineraries,weapons,nodes,copyOf,merge,backup,totals}=data
-  assert.equal(targets.length,17)
+  const {farms,itineraries,copyOf,merge,backup,totals}=data
   const gear=id=>check('gear/'+id+'.png')
-  all.forEach(i=>gear(i.icon))
-  targets.forEach(t=>options(t.gear.key).forEach(i=>gear(i.id)))
-  for(const entry of book){
-    gear(entry.id)
-    assert(!known({},entry.id))
-    for(const a of choices(entry,false)){gear(a.id);assert(!known({},a.id))}
-  }
   const {camps,farmMobs,results,goldPerHundred,timerId,timerLocation,logName}=data
   const find=(q,kind=-1)=>results({},[],{q,kind,goal:-1,level:-1}).map(row=>row.f.slug)
   const shots=data.screenshots
@@ -218,101 +210,6 @@ async function test(){
     assert(itineraries[farm.slug]?.length,farm.slug)
     for(const map of itineraries[farm.slug])check('maps/'+map.image)
   }
-  for(const t of nodes)check('talents/'+t.spell+'.jpg')
-  for(const id of [10333,20349,20357,20423,20271,20924,10314,24239]){
-    const name='spells/'+id+'.jpg'
-    check(name)
-    assert.equal(fs.readFileSync(path.join(folder,name)).readUInt16BE(),0xffd8)
-  }
-  const {target,universal,ready,profileFor,rotation,fileName,settings,saveRotation,changeBuild,thresholds,roles}=data
-  const custom=target.slice()
-  for(const id of [20216,1311015,20925,1328544])custom[nodes.find(n=>n.spell===id).index]=0
-  custom[1]=1
-  custom[17]=3
-  const saves={...saveRotation(1,1,55),...saveRotation(2,0,45),...saveRotation(3,2,35)}
-  const empty=target.map(()=>0)
-  const sets=[target,universal,custom]
-  for(const [index,set] of sets.entries()){
-    assert(ready(set))
-    const p=profileFor(set)
-    assert.equal(p.id,index+1)
-    const state=backup.parse(JSON.parse(copyOf({...saves,...changeBuild(empty,set)}))).data
-    assert.equal(settings(state).apl,[155,45,235][index])
-    assert.equal(settings(state).build,index+1)
-    for(const role of roles.keys())for(const mana of thresholds){
-      const code=rotation(role,mana,p)
-      assert(!/undefined|NaN/.test(code))
-      assert(code.startsWith('# WoW Forever | Паладин 60 | '+p.name+' '+p.ranks+' | '+roles[role]))
-      assert(fileName(role,mana,p).includes(p.ranks.replaceAll('/','-')))
-      assert(code.includes('consecration,if=variable.pack&!player.moving&mana.pct>='+(mana+10)+'&'))
-      assert.equal(code.includes('swift_judgement'),index===1&&role!==1)
-      for(const token of ['holy_shield','templars_bulwark','divine_favor'])assert.equal(code.includes(token),index!==2)
-      assert.equal(code.includes('actions.fight+=seal_of_fury'),role===1)
-      assert.equal(code.includes('actions.seals+=judgement'),role!==1)
-      assert.equal(code.includes('actions.main+=righteous_fury'),role!==2)
-      assert.equal(code.includes('action.seal_of_wisdom.enabled&active_enemies.player.8=1'),index===0&&role!==1)
-      for(const line of code.split('\n').filter(line=>line.startsWith('actions'))){
-        assert.equal(line.split('(').length,line.split(')').length)
-      }
-    }
-  }
-  assert.equal(settings({'apl-role':2,'apl-reserve':60}).apl,260)
-  const {damageBuild,damageLimits,readBuild,rotationLinks}=data
-  const damage=profileFor(damageBuild)
-  assert(ready(damageBuild))
-  assert.equal(damage.id,4)
-  assert.equal(damage.ranks,'12/31/8')
-  assert.equal(damage.reserve,45)
-  assert.deepEqual(damageLimits(damage.reserve),{ground:55,three:75,shield:30,extra:85})
-  for(const [id,rank] of [[20262,5],[1237268,2],[20150,2],[20177,5],[20060,5],[20117,3],[1328544,1],[20216,0]]){
-    assert.equal(damageBuild[nodes.find(n=>n.spell===id).index],rank)
-  }
-  for(const mana of thresholds){
-    const state={...saves,...changeBuild(empty,damageBuild),...saveRotation(4,0,mana)}
-    assert.deepEqual(readBuild(state),damageBuild)
-    assert.deepEqual(settings(state),{build:4,apl:mana,rotationLink:rotationLinks[4]})
-    assert.equal(settings({...state,...changeBuild(damageBuild,universal)}).apl,45)
-    const code=rotation(0,mana,damage)
-    assert.equal(fileName(0,mana,damage),'WoW-Forever-12-31-8-solo-'+mana+'.txt')
-    assert(!/undefined|NaN|holy_light|flash_of_light|divine_favor|swift_judgement|seal_of_(wisdom|command|fury|righteousness)|potion/.test(code))
-    assert(code.includes('seal_of_light,if=player.in_combat&!buff.seal_of_light.up'))
-    const casts=code.split('\n').filter(l=>l.startsWith('actions.fight'))
-    const rules=name=>casts.filter(l=>l.includes('='+name+',')).map(l=>l.split(',if=')[1])
-    assert.equal(casts[0],'actions.fight=holy_strike,if=target.distance<=5')
-    assert.deepEqual(rules('consecration'),[
-      '!player.moving&active_enemies.player.8>=4&mana.pct>='+(mana+10),
-      '!player.moving&active_enemies.player.8=3&mana.pct>='+(mana+30)+'&(target.boss|target.time_to_die>6)'
-    ])
-    assert.deepEqual(rules('holy_shield'),['!buff.holy_shield.up&active_enemies.player.8>=1&player.health.pct<55&mana.pct>='+(mana-15)])
-    assert.equal(rules('judgement').length+rules('hammer_of_wrath').length,0)
-    assert(rules('exorcism')[0].includes('mana.pct>='+(mana+40)+'&target.time_to_die>10'))
-    assert(casts.at(-1).includes('attack,if=target.distance<=5'))
-    for(const line of code.split('\n').filter(l=>l.startsWith('actions'))){
-      assert.equal(line.split('(').length,line.split(')').length)
-    }
-  }
-  check('spells/20293.png')
-  assert.equal(damage.swift||damage.favor,false)
-  for(const mana of thresholds){
-    const code=rotation(data.bossRole,mana,damage)
-    const state={...saves,...changeBuild(empty,damageBuild),...saveRotation(4,data.bossRole,mana)}
-    const saved=backup.parse(JSON.parse(copyOf(state))).data
-    assert.deepEqual(settings(saved),{build:4,apl:300+mana,rotationLink:'#talents/rotation-boss'})
-    assert.equal(data.rotationName(300+mana),'Соло · боссы · '+mana+'%')
-    assert.equal(fileName(data.bossRole,mana,damage),'WoW-Forever-12-31-8-boss-'+mana+'.txt')
-    assert(!/undefined|NaN|divine_favor|swift_judgement|seal_of_command/.test(code))
-    assert(!code.includes('actions.fight+=seal_of_fury'))
-    const lines=code.split('\n').filter(l=>l.startsWith('actions'))
-    const ground=lines.filter(l=>l.includes('=consecration,'))
-    assert.deepEqual(ground,['actions.main+=consecration,if=player.in_combat&variable.free_target&variable.near'])
-    assert(lines.includes('actions.main+=variable,name=near,value=active_enemies.player.8>=1|target.distance<=8'))
-    assert(lines.indexOf(ground[0])<lines.findIndex(l=>l.includes('name=fight,')))
-    assert(lines.some(l=>l.includes('name=wisdom,')&&l.includes('mana.pct<='+(mana+15)+'|')&&l.includes('mana.pct<'+(mana+35)+')')))
-    for(const spell of ['seal_of_light','seal_of_wisdom','seal_of_righteousness']){
-      assert(lines.some(l=>l.includes('='+spell+',')&&l.includes('!buff.'+spell+'.up')))
-    }
-    for(const l of lines)assert.equal(l.split('(').length,l.split(')').length)
-  }
   const {catalog,names,recipes,inventory,kits,shoppingList,stock,setStock,goalKey,priceKey,supplies,videoIds}=data
   for(const [id,title] of Object.entries(names)){
     assert(title)
@@ -341,7 +238,6 @@ async function test(){
   const sample={...setStock(13444,1),[goalKey(0,13444)]:4,[priceKey(13444)]:1.25}
   const plan=inventory(sample)
   assert.equal(plan.sum,3.75)
-  assert.equal(totals(sample).spent,0)
   assert.equal(inventory({...sample,kit:1}).wanted.find(i=>i.id===13444).missing,4)
   const food=shoppingList([{id:16766,missing:3}],true)
   assert.equal(food.find(p=>p.id===7974).n,4)
@@ -349,31 +245,33 @@ async function test(){
   assert.equal(both.find(p=>p.id===13463).n,5)
   assert.equal(both.find(p=>p.id===8766).n,4)
   console.log('OK • расходники',catalog.length,'• рецепты',Object.keys(recipes).length,'• наборы',kits.length)
-  console.log('OK • вариантов APL проверено',(sets.length*roles.length+2)*thresholds.length)
-  for(const w of weapons)check('undead/'+w.art+'.webp')
-  const example={blade:true,'p-blade':5.4,'run-test':{date:'2026-01-01',location:'Оружейная',note:'',minutes:10,loot:10,cost:1,created:Date.now(),build:2,apl:45,mana:60}}
+  const example={blade:true,'p-blade':5.4,'run-test':{date:'2026-01-01',location:'Оружейная',note:'',minutes:10,loot:10,cost:1,created:Date.now(),build:2,mana:60}}
   for(const slug of fresh){
     const place=farms.find(f=>f.slug===slug)
     const progress={[data.favKey(place)]:true,[data.tryKey(place)]:true,[data.mapKey(slug)]:101,'run-trip':{...example['run-test'],location:logName(place)}}
     const saved=backup.parse(JSON.parse(copyOf(progress))).data
     assert.deepEqual(saved,progress)
     assert.deepEqual(results(saved,[],{...starter,kind:3,level:-1}).map(i=>i.f.slug),[slug])
-    assert.equal(data.routePath(logName(place)),'#route/'+slug)
   }
   const restored=backup.parse(JSON.parse(copyOf(example))).data
-  const damageRun={...example['run-test'],build:4,apl:35}
+  const damageRun={...example['run-test'],build:4}
   assert.deepEqual(backup.parse(JSON.parse(copyOf({'run-damage':damageRun}))).data['run-damage'],damageRun)
   assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:8}}))))
   assert.deepEqual(restored,example)
-  assert.equal(totals(restored).spent,5.4)
+  const legacy={...example['run-test'],apl:45}
+  const parsed=backup.parse(JSON.parse(copyOf({'run-old':legacy}))).data['run-old']
+  assert.deepEqual(parsed,example['run-test'])
+  assert(!data.exportRuns([parsed]).includes('Ротация'))
+  assert.equal(data.experiments([legacy,{...legacy,apl:35}],legacy.location).length,1)
   assert.equal(totals(restored).runs.length,1)
   assert.equal(totals(merge(restored,{'run-test':null})).runs.length,0)
   assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-test':false}))))
   assert.throws(()=>backup.parse(JSON.parse(copyOf({constructor:1}))))
   for(const file of ['index.html','oplot.css','oplot.js']){
     const text=fs.readFileSync(path.join(folder,file),'utf8')
+    assert(!/\bAPL\b|\bactions\.main|call_action_list|Ротация и порог|Мой паладин|Раздел паладина|#talents\/|#gear\b|#bis\b|#aoe\b|\.\/undead\//i.test(text),'Личный раздел в '+file)
     assert(!/\/api\/progress|chatgpt|\/signin-with-|["'\x60]\/(maps|talents|gear|undead)\//i.test(text))
   }
-  console.log('OK •',files.size,'изображений •',farms.length,'мест фарма •',nodes.length,'узел дерева талантов • журнал и восстановление')
+  console.log('OK •',files.size,'изображений •',farms.length,'мест фарма • журнал и восстановление • только общие разделы')
 }
 test().catch(e=>{console.error(e.message.slice(0,200));process.exitCode=1})

@@ -14,8 +14,22 @@ export const kitFor=(hero:Hero,spec:string)=>classKits[hero].find(k=>k.id===spec
 export function preferredBuild(hero:Hero,d:Data){
  return classBuilds[hero][Number(d['main-build']||0)-1]||buildFor(hero,bios[hero].start)!
 }
-export function mainClass(d:Data):Hero{
- return classList[Number(d['main-class']||0)-1]||'paladin'
+export function mainClass(d:Data):Hero|undefined{
+ return classList[Number(d['main-class']||0)-1]
+}
+
+// Keep bookmarks for shared maps and logged runs. Retired sections go to the directory.
+export function publicPath(hash:string){
+ const path=hash.replace(/^#/,'')
+ const [area,key]=path.split('/')
+ if(area==='classes')return !key||!isHero(key)?'classes':path
+ if(area==='alchemy')return key&&/^\d+$/.test(key)?'alchemy/'+key:'alchemy'
+ if(area==='farm'||area==='route'||area==='journal'){
+  const view=area==='journal'?'journal':'farm'
+  const focus=key&&farmBySlug(key)?key:''
+  return classLink('paladin',bios.paladin.start,view,focus).slice(1)
+ }
+ return 'classes'
 }
 export function parseClassRoute(path:string,d:Data):ClassLocation|undefined{
  const [hero,id,view,focus]=path.split('/')

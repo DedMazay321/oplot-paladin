@@ -3,11 +3,11 @@
 .cs-top .brand{flex-shrink:0}
 .cs-top.wrap .tools{display:flex;align-items:center;gap:14px;flex-shrink:0;margin-left:auto}
 .cs-top .tools .cloud span{display:inline}
-.class-nav,.class-nav a,.cs-heading,.cs-count,.cs-armor,.cs-actions,.cs-actions a,.cs-legend,.cs-filterbar,.cs-chips,.cs-chips button,.cs-btn,.cs-personal,.cs-personal a,.cs-crumb,.cs-hrow,.cs-meta,.cs-between,.cs-block-title,.cs-profile .link,.cs-pin-main,.cs-results,.cs-search,.cs-select,.cs-approach-head,.cs-tally,.cs-risk,.cs-pack,.cs-approach-spec,.cs-option-top,.cs-source,.cs-option-footer,.cs-modal-title,.cs-modal-end,.cs-kitname,.cs-kitmore,.cs-price,.ct-controls,.ct-counter,.ct-instructions,.ct-legend,.ct-tip,.ct-place,.ct-shared,.ct-adjust,.ct-talent-heading,.ct-branch-heading{display:flex;align-items:center}
+.class-nav,.class-nav a,.cs-heading,.cs-count,.cs-armor,.cs-actions,.cs-actions a,.cs-legend,.cs-filterbar,.cs-chips,.cs-chips button,.cs-btn,.cs-crumb,.cs-hrow,.cs-meta,.cs-between,.cs-block-title,.cs-profile .link,.cs-pin-main,.cs-results,.cs-search,.cs-select,.cs-approach-head,.cs-tally,.cs-risk,.cs-pack,.cs-approach-spec,.cs-option-top,.cs-source,.cs-option-footer,.cs-modal-title,.cs-modal-end,.cs-kitname,.cs-kitmore,.cs-price,.ct-controls,.ct-counter,.ct-instructions,.ct-legend,.ct-tip,.ct-place,.ct-shared,.ct-adjust,.ct-talent-heading,.ct-branch-heading{display:flex;align-items:center}
 .class-nav{gap:clamp(20px,2.1vw,38px);height:68px;flex:0 1 auto}
 .class-nav a{gap:8px;font-size:.94rem;font-weight:550;white-space:nowrap;height:100%;color:#b4c2d6}
 .class-nav a[aria-current]{box-shadow:inset 0 -2px var(--gold);color:var(--gold)}
-.class-nav a:hover,.cs-actions a:hover,.cs-personal a:hover,.ct-place:hover{color:var(--cream)}
+.class-nav a:hover,.cs-actions a:hover,.ct-place:hover{color:var(--cream)}
 .class-nav img{border-radius:5px}
 .cs-short{display:none}
 .cs-profile,.class-dir{--hue:var(--gold);--cs-edge:#334155;--cs-quiet:#afbed3;--cs-deep:#0c121c}
@@ -103,9 +103,7 @@
 .cs-specs small{display:block;color:var(--cs-quiet);font-size:.83rem;margin-top:4px}
 .cs-specs a[aria-current],.cs-specs a:hover{color:var(--hue);border-color:color-mix(in srgb,var(--hue) 60%,#1a2431);background:linear-gradient(110deg,color-mix(in srgb,var(--hue) 12%,#0d1622),#151c27)}
 .cs-specs a[aria-current] img{border-color:var(--hue)}
-.cs-personal{gap:10px 21px;flex-wrap:wrap;padding:10px 15px;background:#151c27;border:1px solid #293445;border-radius:10px;margin-bottom:16px}
-.cs-personal a,.cs-block-title>.link,.cs-profile .cs-panel .link,.cs-results .link,.cs-profile .cs-source .link{font-weight:550;gap:7px;color:var(--gold);font-size:.9rem}
-.cs-personal a:first-child{color:#f3d9b2}
+.cs-block-title>.link,.cs-profile .cs-panel .link,.cs-results .link,.cs-profile .cs-source .link{font-weight:550;gap:7px;color:var(--gold);font-size:.9rem}
 .cs-profile .cs-note,.cs-note{font-size:.94rem;line-height:1.57;color:#bccee3}
 .cs-block-title{margin:28px 0 15px;flex-wrap:wrap;gap:10px}
 .cs-block-title h2{color:var(--cream);font:600 clamp(1.65rem,2.4vw,2rem)/1.21 var(--serif);letter-spacing:-.015em}
@@ -403,7 +401,6 @@ footer{flex-wrap:wrap}
  .cs-rfilters .cs-select select{font-size:.86rem}
  .cs-rfilters .cs-filterbar>*{min-width:0}
  .cs-cardtitle{padding-left:14px}
- .top.wrap .tools .cs-jump{display:flex;font-size:.8rem;padding:7px 9px;gap:5px}
 }
 @media(max-width:650px){
  .cs-grid{grid-template-columns:minmax(0,1fr)}
@@ -437,8 +434,6 @@ footer{flex-wrap:wrap}
  .cs-specs b{font-size:.82rem;overflow-wrap:anywhere}
  .cs-specs small{font-size:.74rem}
  .cs-specs.n4 a{flex-direction:column;text-align:center}
- .cs-personal{gap:8px 13px;padding:10px 11px}
- .cs-personal a{font-size:.81rem}
  .cs-block-title{margin:18px 0 12px;align-items:baseline}
  .cs-block-title h2{font-size:1.56rem}
  .cs-block-title h2 span{font-size:1rem;margin-left:4px}
@@ -499,7 +494,6 @@ footer{flex-wrap:wrap}
 }
 @media(max-width:455px){
  .cs-top.wrap .tools .cloud span{display:none}
- .top.wrap .tools .cs-jump{font-size:0;gap:0}
  .class-nav{gap:8px}
  .class-nav a{font-size:.84rem}
  .class-nav.in-class a{font-size:.76rem}
@@ -536,9 +530,6 @@ footer{flex-wrap:wrap}
 /* Связь со старым профилем и план по подземельям */
 .cs-heading h1,.cs-hrow h1{max-width:none}
 .cs-heading>div:first-child{max-width:100%}
-.cs-card .undead-model,.cs-hero .undead-model{position:absolute;width:auto;height:202%;right:-6%;top:-3%;transform-origin:70% 30%;transition:transform .32s ease;filter:drop-shadow(0 3px 12px #08080ba3)}
-.cs-hero .undead-model{right:7.5%;height:228%;top:-5%}
-.cs-card:hover .undead-model{transform:scale(1.035)}
 .cs-credits{font-size:.84rem;margin-top:24px;color:var(--dim);line-height:1.55}
 .cs-credits a:hover{text-decoration:underline}
 .cs-kit-sort,.cs-region,.cs-drops a{display:flex;align-items:center;gap:12px}
@@ -571,13 +562,9 @@ footer{flex-wrap:wrap}
 }
 @media(max-width:1020px){
  .cs-kitrows+.cs-kitrows,.cs-kit-sort{margin:0}
- .cs-hero .undead-model{right:3%}
- .cs-card .undead-model{height:196%}
  .cs-specs small{font-size:.8rem}
 }
 @media(max-width:810px){
- .cs-hero .undead-model{right:0;height:195%}
- .cs-card .undead-model{height:179%;right:-4%}
  .cs-cardtitle>span{font-size:.92rem}
  .cs-kitmore small,.cs-kitmore img{display:none}
  .cs-narrow-count{display:block;color:#b9c9de;font-size:.84rem;white-space:nowrap}
@@ -585,8 +572,6 @@ footer{flex-wrap:wrap}
 }
 @media(max-width:650px){
  .cs-kitsource,.cs-kitname small,.cs-option-top small{font-size:.84rem}
- .cs-hero .undead-model{right:-9%;height:178%}
- .cs-card .undead-model{height:200%;right:0}
  .cs-cardtitle>span,.cs-specs b{font-size:.9rem}
  .cs-specs small{font-size:.78rem}
  .cs-kithead,.cs-kitrows{--extra:40px}
@@ -595,8 +580,6 @@ footer{flex-wrap:wrap}
  .cs-approach{padding:13px}
 }
 @media(max-width:455px){
- .cs-hero .undead-model{right:-14%;height:166%}
- .cs-card .undead-model{height:190%;right:-7%}
  .cs-specs b{font-size:.81rem}
  .cs-specs small{font-size:.76rem}
  .cs-kit-sort>span{font-size:.8rem}
@@ -606,6 +589,13 @@ footer{flex-wrap:wrap}
 }
 @media(max-width:355px){
  .cs-specs.n3 b{font-size:.75rem}
- .cs-card .undead-model{height:170%;right:-9%}
 }
-@media(prefers-reduced-motion:reduce){.cs-card:hover .undead-model{transform:none}}
+.class-nav .cs-alchemy-short{display:none}
+@media(max-width:540px){
+ .class-nav:not(.in-class){gap:6px;justify-content:space-evenly}
+ .class-nav .cs-alchemy{display:none}
+ .class-nav .cs-alchemy-short{display:inline}
+}
+@media(max-width:370px){
+ .class-nav:not(.in-class) a svg,.class-nav:not(.in-class) a img{display:none}
+}

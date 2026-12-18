@@ -133,7 +133,7 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
     </div>
    </article>
   })}</div>}
-  {chosen&&<Details key={chosen.slug} {...{d,update,close,q,kind,scope}} f={chosen} showMap={map.current}
+  {chosen&&<Details key={chosen.slug} {...{d,update,close,q,scope}} f={chosen} showMap={map.current}
    plan={plans.find(p=>p.slug===chosen.slug)} approach={<Approach {...{hero,build,d,update}} p={plans.find(p=>p.slug===chosen.slug)} f={chosen}/>}/>}
  </div>
 }

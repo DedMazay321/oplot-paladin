@@ -62,8 +62,7 @@ function Tactics({hero,build}:{hero:Hero,build:ClassBuild}){
    <h3><Swords size={19}/>Как играть за «{build.name}»</h3>
    <ol>{build.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
    <div className="ct-tip"><Lightbulb size={18}/>{build.tip}</div>
-   {hero==='paladin'&&build.id==='solo'?<a className="link" href="#talents/damage">Ротация и настройка маны</a>:
-    <a className="link" href={build.source} target="_blank" rel="noopener noreferrer">{build.adapted?'Основа адаптации · ':''}{build.sourceTitle} <ExternalLink size={14}/></a>}
+   <a className="link" href={build.source} target="_blank" rel="noopener noreferrer">{build.adapted&&build.source!==build.calc?'Основа адаптации · ':''}{build.sourceTitle} <ExternalLink size={14}/></a>
   </section>
   <section className="panel cs-panel">
    <h3><Compass size={19}/>Где попробовать</h3>

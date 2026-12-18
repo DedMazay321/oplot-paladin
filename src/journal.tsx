@@ -1,31 +1,28 @@
 import {useState} from 'react'
 import {allRuns,farmByLog,farmBySlug,timerLocation,locations,logName} from './farm-data'
-import {builds,combined,runSettings,shortStats,clearTimer,rotations,routePath,settings,farmLink,type LogProfile} from './run-data'
+import {combined,runSettings,shortStats,clearTimer,farmLink,type LogProfile} from './run-data'
 import {DownloadRuns,Profiles} from './run-stats'
 import {RunClock} from './run-clock'
 import {Clock,BookOpen,Pencil,Plus,Trash2,Coins,ChevronDown,TrendingUp,ReceiptText} from 'lucide-react'
 import {Props,Run,totals,gold} from './game'
 import {Coin,Bar} from './ui'
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
-const create=()=>({date:today(),location:'',minutes:'',loot:'',cost:'',note:'',build:'',apl:'',mana:''})
+const create=()=>({date:today(),location:'',minutes:'',loot:'',cost:'',note:'',build:'',mana:''})
 const num=(s:string)=>Number(s.replace(',','.'))
-export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}&Props){
- const {net,minutes,spent:starter,runs}=totals(d)
- const spent=starter+(scope?.spent||0)
- const labels=scope?.labels||builds
- const places=scope?Array.from(new Set([...scope.preferred,...locations])):locations
- const hasMana=scope?.mana!==false
+export function Journal({d,update,focus,scope}:{focus?:string,scope:LogProfile}&Props){
+ const {net,minutes,runs}=totals(d)
+ const {spent,labels}=scope
+ const places=Array.from(new Set([...scope.preferred,...locations]))
+ const hasMana=scope.mana
  const [form,set]=useState(create),[edit,editing]=useState(''),[deleting,ask]=useState(''),[error,warn]=useState('')
  const start=Number(d.timer||0)
  const wanted=farmBySlug(focus)
  const defaults=runSettings(d,scope)
  const build=form.build===''?defaults.build:Number(form.build)
- const useApl=(!scope||scope.hero==='paladin')&&build<5
- const apl=useApl?(form.apl===''?defaults.apl:Number(form.apl)):0
  const [only,limit]=useState(false),[message,notify]=useState(''),[manualTime,override]=useState(false)
  const [discard,allowDiscard]=useState(false)
  const selected=wanted?logName(wanted):focus==='monastery'?combined:''
- const where=(start&&!edit&&timerLocation(d))||form.location||timerLocation(d)||selected||runs[0]?.location||scope?.preferred[0]||'Оружейная'
+ const where=(start&&!edit&&timerLocation(d))||form.location||timerLocation(d)||selected||runs[0]?.location||scope.preferred[0]||'Оружейная'
  const rows=only?runs.filter(r=>r.location===where):runs
  const spot=farmByLog(where)
  const comparison=locations.map(name=>({name,...allRuns(runs,name)})).filter(s=>s.count).sort((a,b)=>b.rate!-a.rate!)
@@ -38,7 +35,7 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}
   if(form.mana!==''&&(!/^\d{1,3}$/.test(form.mana)||Number(form.mana)>100)){warn('Остаток маны должен быть от 0 до 100%.');return}
   if(edit&&!d[edit]){warn('Эта запись больше не существует. Закрой редактирование.');return}
   const run:Run={location:where,date:form.date,note:form.note,minutes:num(duration),loot:num(form.loot),cost:num(form.cost),
-   created:edit?(d[edit] as Run).created:Date.now(),...(build?{build}:{}),...(apl?{apl}:{}),...(form.mana!==''?{mana:Number(form.mana)}:{})}
+   created:edit?(d[edit] as Run).created:Date.now(),...(build?{build}:{}),...(form.mana!==''?{mana:Number(form.mana)}:{})}
   update({...(edit?{}:clearTimer),[edit||'run-'+crypto.randomUUID()]:run})
   notify((edit?'Изменено':'Добавлено')+' · '+where+' · '+gold(run.loot-run.cost)+' з. чистыми')
   reset()
@@ -46,7 +43,7 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}
  }
  const income=minutes?Math.round(net*6000/minutes)/100:0
  return <>
- <div className="pageheading trip-loghead"><h2>Итоги всех заходов</h2>{!!runs.length&&<DownloadRuns runs={runs} scope={scope}/>}<a className="link" href={scope?.farm||"#farm"}>Все места</a></div>
+ <div className="pageheading trip-loghead"><h2>Итоги всех заходов</h2>{!!runs.length&&<DownloadRuns runs={runs} scope={scope}/>}<a className="link" href={scope.farm}>Все места</a></div>
  <div className="metrics">
  <div className="panel"><span><Coins size={18}/>Чистый доход</span><strong><Coin n={net}/></strong></div>
  <div className="panel"><span><TrendingUp size={18}/>Золото в час</span><strong><Coin n={income}/></strong></div>
@@ -55,7 +52,7 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}
  <div className="columns journal"><div className="flow"><section className="panel sidecard formcard" id="entry">
  <div className="heading"><BookOpen size={20}/><h2>{edit?'Изменить заход':'Новый заход'}</h2></div>
  <div className="trip-form-nav">{spot&&<a className="link" href={farmLink(scope,spot.slug)}>Карта · {spot.name}</a>}
- {!scope&&where!=='Другое'&&<a className="link" href={routePath(where)}>Этапы захода</a>}</div>
+ </div>
  {!edit&&<RunClock scope={scope} location={where} d={d} update={update} finished={minutes=>{override(false);set(f=>({...f,minutes:String(minutes)}));warn('')}}/>}
  {!edit&&!!d.timed&&<div className="restart-note trip-discard">
   {discard?<><span>Убрать замер на {Number(d.timed)} мин? История сохранится.</span>
@@ -71,11 +68,8 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}
  </div>
  <div className="trip-logfields">
  <label>Сборка<span className="select"><select value={build} onChange={e=>set({...form,build:e.target.value})}>
-  {labels.map((b,i)=><option key={i} value={i}>{b}</option>)}
+  {labels.map((b,i)=>scope.hero==='paladin'&&i>0&&i<4&&i!==build?null:<option key={i} value={i}>{b}</option>)}
  </select><ChevronDown size={16}/></span></label>
- {useApl&&<label>Ротация и порог<span className="select"><select value={apl} onChange={e=>set({...form,apl:e.target.value})}>
-  <option value={0}>Не отмечены</option>{rotations.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
- </select><ChevronDown size={16}/></span></label>}
  {hasMana&&<label>Мана в конце, %<input type="text" inputMode="numeric" maxLength={3} placeholder="0–100" value={form.mana} onChange={e=>set({...form,mana:e.target.value})}/></label>}
  </div>
  <label>Заметка<input maxLength={200} placeholder="Например, сколько групп собрал" value={form.note} onChange={e=>set({...form,note:e.target.value})}/></label>
@@ -92,11 +86,11 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope?:LogProfile}
  <div className="fine">{r.date.split('-').reverse().join('.')} · {r.minutes} мин · Добыча {gold(r.loot)} з. · Расходы {gold(r.cost)} з.</div>
  <div className="trip-labels">{shortStats(r,labels)&&<span>{shortStats(r,labels)}</span>}{r.mana!=null&&<b>Мана {r.mana}%</b>}</div>
  {r.note&&<p>{r.note}</p>}<div className="actions">{deleting===r.id?<><span>Удалить заход?</span><button className="negative" onClick={()=>{update({[r.id]:null});ask('');if(edit===r.id)reset()}}>Удалить</button><button onClick={()=>ask('')}>Отмена</button></>:<>
- <button onClick={()=>{editing(r.id);warn('');notify('');set({...r,minutes:String(r.minutes),loot:String(r.loot),cost:String(r.cost),build:String(r.build||0),apl:String(r.apl||0),mana:String(r.mana??'')});document.getElementById('entry')?.scrollIntoView()}}><Pencil size={14}/> Изменить</button>
+ <button onClick={()=>{editing(r.id);warn('');notify('');set({...r,minutes:String(r.minutes),loot:String(r.loot),cost:String(r.cost),build:String(r.build||0),mana:String(r.mana??'')});document.getElementById('entry')?.scrollIntoView()}}><Pencil size={14}/> Изменить</button>
  <button onClick={()=>ask(r.id)}><Trash2 size={14}/> Удалить</button></>}</div></div>)}
  </div></div>
  <aside>
- <Profiles scope={scope} runs={runs} location={where} rotationLink={settings(d).rotationLink}/>
+ <Profiles scope={scope} runs={runs} location={where}/>
  {comparison.length>0&&<section className="panel sidecard spot-ranking">
   <div className="heading"><TrendingUp size={19}/><h2>Доход по местам</h2></div>
   {comparison.map(s=>{const dest=farmByLog(s.name);return <div className="pair" key={s.name}>

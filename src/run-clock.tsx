@@ -1,10 +1,10 @@
 import {useEffect,useState} from 'react'
 import {Timer,Square,Play,BookOpen} from 'lucide-react'
 import {timerLocation,farmByTimer,logName,type Place} from './farm-data'
-import {combined,startRun,clearTimer,routePath,farmLink,journalLink,type LogProfile} from './run-data'
+import {combined,startRun,clearTimer,farmLink,journalLink,type LogProfile} from './run-data'
 import type {Props} from './game'
 
-export function RunClock({d,update,route=false,finished,farm,location,scope}:{scope?:LogProfile,route?:boolean,farm?:Place,location?:string,finished?:(n:number)=>void}&Props){
+export function RunClock({d,update,route=false,finished,farm,location,scope}:{scope:LogProfile,route?:boolean,farm?:Place,location?:string,finished?:(n:number)=>void}&Props){
  const start=Number(d.timer||0)
  const [now,tick]=useState(0),[error,warn]=useState(''),[restart,confirm]=useState(false)
  useEffect(()=>{if(!start)return;tick(Date.now());const t=setInterval(()=>tick(Date.now()),1000);return()=>clearInterval(t)},[start])
@@ -15,7 +15,7 @@ export function RunClock({d,update,route=false,finished,farm,location,scope}:{sc
    if(d.timed&&!restart){confirm(true);return}
    const time=Date.now()
    confirm(false);warn('');tick(time)
-   update(startRun(d,farm?logName(farm):location||(route?combined:''),time,scope))
+   update(startRun(farm?logName(farm):location||(route?combined:''),time,scope))
    return
   }
   const min=Math.max(1,Math.round((Date.now()-start)/60000))
@@ -39,11 +39,11 @@ export function RunClock({d,update,route=false,finished,farm,location,scope}:{sc
  </>
 }
 
-export function RunStatus({d,update,scope}:Props&{scope?:LogProfile}){
+export function RunStatus({d,update,scope}:Props&{scope:LogProfile}){
  const name=timerLocation(d)
  if(!d.timer&&!d.timed)return null
  const dest=farmByTimer(d)
- const path=scope?dest?farmLink(scope,dest.slug):scope.journal:name?routePath(name):'#journal'
+ const path=dest?farmLink(scope,dest.slug):scope.journal
  return <section className="trip-live" aria-label="Текущий заход">
   <a href={path}>{d.timer?<Timer size={18}/>:<BookOpen size={18}/>}<span>{name||'Текущий заход'}</span></a>
   <RunClock d={d} update={update} scope={scope} route farm={dest}/>

@@ -6,14 +6,14 @@ const fs=require('node:fs')
 module.exports=async function checkClasses(){
  const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places']
  const {outputFiles}=esbuild.buildSync({
-  stdin:{contents:modules.map(m=>"export * from './"+m+"'").join('\n')+"\nexport {damageBuild} from './talent-data'\nexport {destinations} from './quick-search'",resolveDir:path.resolve(__dirname,'../src')},
+  stdin:{contents:modules.map(m=>"export * from './"+m+"'").join('\n')+"\nexport {destinations} from './quick-search'",resolveDir:path.resolve(__dirname,'../src')},
   platform:'node',bundle:true,format:'esm',write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}
  })
  const data=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
  const {classList,bios,classBuilds,classTrees,classKits,classItems,classFarms,starter,classLink,readClass,writeClass,forPaladin,
   customRanks,saveRanks,classPoints,distribution,calcLink,classRequirement,validRanks,parseBuildCode,parseClassRoute,rankError,summaries,
   buildFor,preferredBuild,kitFor,gearIcon,treeIcon,classIcon,classImage,chosenKey,hasKey,paidKey,classPrices,slotLabel,outfit,dungeonMap,
-  logProfile,logName,runSettings,startRun,shortStats,exportRuns,classSpent,farmBySlug,farmByTimer,farms,favKey,routeStage,damageBuild,
+  logProfile,logName,runSettings,startRun,shortStats,exportRuns,classSpent,farmBySlug,farmByTimer,farms,favKey,routeStage,publicPath,mainClass,
   totals,backup,copyOf,merge,destinations}=data
  const asCopy=d=>backup.parse(JSON.parse(copyOf(d))).data
  const images=new Set()
@@ -25,7 +25,16 @@ module.exports=async function checkClasses(){
  assert.deepEqual(classList,['warrior','paladin','hunter','rogue','priest','shaman','mage','warlock','druid'])
  for(const obj of [classBuilds,classTrees,classFarms,classKits,starter])assert.deepEqual(Object.keys(obj).sort(),[...classList].sort())
  assert.equal(parseClassRoute('nonexistent/fury',{}),undefined)
- assert.deepEqual(buildFor('paladin','solo').ranks,damageBuild)
+ assert.deepEqual(buildFor('paladin','solo').totals,[12,31,8])
+ assert.equal(mainClass({}),undefined)
+ assert.equal(mainClass({'main-class':2}),'paladin')
+ for(const area of ['#gear','#gear/arms','#aoe','#bis','#talents/damage','#talents/rotation','#talents/rotation-boss','#talents/mine','#unknown']){
+  assert.equal(publicPath(area),'classes',area)
+ }
+ assert.equal(publicPath('#alchemy/13444'),'alchemy/13444')
+ assert.equal(publicPath('#journal'),'classes/paladin/solo/journal')
+ assert.equal(publicPath('#farm/armory'),'classes/paladin/solo/farm/armory')
+ assert.equal(publicPath('#route/stratholme'),'classes/paladin/solo/farm/stratholme')
  assert.equal(classPrices('12,3456'),12.3456)
  assert.equal(classPrices('1.00001'),undefined)
  assert.equal(classPrices('-1'),undefined)
@@ -82,6 +91,12 @@ module.exports=async function checkClasses(){
    assert.equal(scope.mana,!['rogue','warrior'].includes(hero))
    assert(trips.some(r=>r.build===b.id),id+' без места фарма')
    assert(b.steps.length===3&&b.tip&&b.focus)
+   assert.equal(new URL(b.source).protocol,'https:')
+   for(const tab of ['gear','build','farm','journal']){
+    const href=classLink(hero,b.id,tab)
+    assert.equal(publicPath(href),href.slice(1))
+    assert.equal(parseClassRoute(publicPath(href).slice(8),{}).section,tab)
+   }
    assert(validRanks(tree,b.ranks),id+' · неверный порядок очков')
    assert.equal(classPoints(b.ranks),51)
    assert.deepEqual(distribution(tree,b.ranks),b.totals)
@@ -133,11 +148,11 @@ module.exports=async function checkClasses(){
    select(patch)
    const changed=outfit(readClass(all,hero),kit,classItems)
    for(const row of changed)assert.equal(row.id,starter[hero][b.id][row.slot])
-   const timer=startRun({},scope.preferred[0],now,scope)
+   const timer=startRun(scope.preferred[0],now,scope)
    assert.equal(timer.timerBuild,scope.spec)
-   assert.equal(timer.timerApl,0)
+   assert.deepEqual(Object.keys(timer).sort(),['timed','timer','timerBuild','timerFarm'])
    assert.equal(logName(farmByTimer(timer)),scope.preferred[0])
-   assert.equal(runSettings(timer).build,scope.spec)
+   assert.equal(runSettings(timer,scope).build,scope.spec)
    const record={date:'2026-12-01',location:scope.preferred[0],created:now,build:scope.spec,minutes:12,loot:15.5,cost:1.5,note:id}
    select({['run-'+id]:record})
    assert(exportRuns([record],scope.labels).includes(scope.labels[scope.spec]))
@@ -164,9 +179,20 @@ module.exports=async function checkClasses(){
   assert.equal(totals(readClass(all,hero)).runs.length,runs.length-1)
  }
  assert.equal(totals(forPaladin(all)).runs.length,classBuilds.paladin.length-1)
- assert.equal(destinations({},'друид медведь',{classes:true})[0].href,'#classes/druid/guardian/build')
- assert.equal(destinations({},'маг снежная буря',{classes:true})[0].href.includes('/mage/'),true)
- assert(destinations({},'Тюрбан чароплета',{classes:true}).some(x=>x.href.includes('/gear/head~22267')))
+ assert.equal(destinations({},'друид медведь')[0].href,'#classes/druid/guardian/build')
+ assert.equal(destinations({},'маг снежная буря')[0].href.includes('/mage/'),true)
+ assert(destinations({},'Тюрбан чароплета').some(x=>x.href.includes('/gear/head~22267')))
+ for(const q of ['APL','апл','Мой паладин','ротация','примерка оружия']){
+  assert.equal(destinations({},q).length,0,q)
+ }
+ for(const hero of classList){
+  const route=parseClassRoute(hero,{})
+  for(const entry of destinations({},'',{route})){
+   assert.equal(publicPath(entry.href),entry.href.slice(1),entry.name)
+  }
+ }
+ assert(destinations({},'Зелье').some(x=>x.href.startsWith('#alchemy/')))
+ assert(destinations({},'Крак').some(x=>x.href.includes('/farm/mirefin')))
  console.log('OK •',classList.length,'классов •',branches,'веток •',count,'билд •',nodes,'талантов •',routes,'тактики •',steps.size,'этапов')
  console.log('OK •',slots,'слотов •',options,'вариантов •',ids.size,'предметов •',images.size,'файлов • раздельные журналы и резервное копирование')
 }

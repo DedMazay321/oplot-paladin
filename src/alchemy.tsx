@@ -1,12 +1,9 @@
 import {useEffect,useState} from 'react'
 import {Backpack,Check,ChevronDown,Copy,Droplets,ExternalLink,Flame,FlaskConical,Minus,Plus,Search,Shield,ShoppingBasket,Utensils,X} from 'lucide-react'
-import type {Props} from './game'
-import {Bar,Box,Coin} from './ui'
-import {CopyName} from './replacements'
+import {detailUrl,type Props} from './game'
+import {Bar,Box,Coin,CopyName} from './ui'
 import {catalog,kinds,inventory,goalKey,priceKey,kits,setStock,shoppingList,type StockItem} from './consumables'
 import {names,recipes} from './recipes'
-import {detailUrl} from './aoe-data'
-import {routeLocation,routePath} from './run-data'
 
 const icons=[Backpack,Droplets,Shield,Flame]
 const tabs=['Все','В наборе',...kinds]
@@ -140,8 +137,8 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
  const modified=all.some(i=>i.goal!==(kit.need[i.id]||0))
  return <section className="alchemy">
   <div className="alc-head">
-   <div><div className="server">Паладин защиты<i/>60-й уровень</div><h1>Алхимия и еда</h1></div>
-   <a className="link" href={routePath(routeLocation(d,''))}>К маршруту →</a>
+   <div><div className="server">ВоВ Форевер<i/>Все классы</div><h1>Алхимия и еда</h1></div>
+   <a className="link" href="#classes">Все классы →</a>
   </div>
   <div className="panel alc-plan">
    <div className="alc-kit">
