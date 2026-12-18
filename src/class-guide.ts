@@ -26,7 +26,7 @@ export function publicPath(hash:string){
  if(area==='alchemy')return key&&/^\d+$/.test(key)?'alchemy/'+key:'alchemy'
  if(area==='farm'||area==='route'||area==='journal'){
   const view=area==='journal'?'journal':'farm'
-  const focus=key&&farmBySlug(key)?key:''
+  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs'].includes(key))?key:''
   return classLink('paladin',bios.paladin.start,view,focus).slice(1)
  }
  return 'classes'

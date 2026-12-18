@@ -1,4 +1,5 @@
 import type {Hero,ClassFarm} from './class-model'
+import {newPlans} from './farm-expansion'
 
 export const classFarms:Record<Hero,ClassFarm[]>={
 "warrior":[
@@ -142,3 +143,4 @@ export const classFarms:Record<Hero,ClassFarm[]>={
  {"slug":"stockade","level":2,"pack":"3–4","title":"Шерсть из камер при доступе в Штормград","steps":["Запасной вариант для Орды только при доступе к порталу. Заранее освободи сумки, почини щит и оставь камень возвращения для выхода.","Со стороны лестницы выведи узников одной камеры к дверям. Встреть их «Щитом небес», удерживай в «Освящении» и держи всех перед собой.","Подбери шерсть, пройди правые и левые камеры раздельно. Перед выходом вернись в очищенный коридор и используй камень."],"risk":"Стража и игроки Альянса делают подход опаснее самого подземелья. Узники оглушают, несколько камер за раз лучше не собирать. За шерстью проще идти в Крепость Темного Клыка.","source":"https://foreverstacks.com/classes/paladin/","sourceTitle":"ForeverStacks · Паладин","evidence":"class","build":"protection","also":["solo"]}
 ]
 }
+for(const [hero,plan] of newPlans)classFarms[hero].push(plan)

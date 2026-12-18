@@ -34,6 +34,7 @@ module.exports=async function checkClasses(){
  assert.equal(publicPath('#alchemy/13444'),'alchemy/13444')
  assert.equal(publicPath('#journal'),'classes/paladin/solo/journal')
  assert.equal(publicPath('#farm/armory'),'classes/paladin/solo/farm/armory')
+ for(const focus of ['fresh','packs','video','shorts'])assert.equal(publicPath('#farm/'+focus),'classes/paladin/solo/farm/'+focus)
  assert.equal(publicPath('#route/stratholme'),'classes/paladin/solo/farm/stratholme')
  assert.equal(classPrices('12,3456'),12.3456)
  assert.equal(classPrices('1.00001'),undefined)
@@ -161,6 +162,9 @@ module.exports=async function checkClasses(){
   select({[favKey(farmBySlug(trips[0].slug))]:true,[routeStage(trips[0].slug,0)]:true,[hasKey(17713)]:true,[paidKey(17713)]:classList.indexOf(hero)+0.25})
  }
  assert.equal(places.size,farms.length)
+ assert.equal(routes,183)
+ for(const f of farms.slice(71))assert(classFarms.paladin.some(p=>p.slug===f.slug&&p.build==='solo'),f.slug)
+ for(const hero of classList)assert(classFarms[hero].filter(p=>farms.slice(71).some(f=>f.slug===p.slug)).length>=4,hero)
  assert.equal(ids.size,Object.keys(classItems).length)
  const copy=asCopy(all)
  assert.deepEqual(copy,all)

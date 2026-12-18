@@ -1,3 +1,4 @@
+import {additions} from './farm-expansion'
 // Positions on the zone maps are game coordinates. Dungeon floor plans
 // have independent coordinate systems, so we never export those to TomTom.
 type Point=[number,number]
@@ -868,3 +869,4 @@ export const itineraries:Record<string,Trail[]>={
   stop('К лагерю Гром’гол',31.7,30,'Двигайся на север вдоль пляжа. Если косяков нет, закончи у лагеря Орды и вернись в бухту на полётной точке.',[22.9,48],[26,47],[27,39],[30,36],[33,34])
  ],'Это полоса поиска у воды. Забрасывай удочку внутрь косяков, их положение меняется.')]
 }
+for(const r of additions)itineraries[r.place.slug]=r.trails

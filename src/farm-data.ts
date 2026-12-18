@@ -1,3 +1,4 @@
+import {additions,newMaterials} from './farm-expansion'
 import type {Data,Run} from './game'
 import {repairFor} from './farm-repair'
 import {farmMobs,mobTerms,camps} from './farm-mobs'
@@ -458,6 +459,7 @@ export const farms:Place[]=[
   risk:'Город враждебен Орде. Не планируй частые рейсы к торговцу. Заранее оставь камень возвращения на выход.',
   sell:'Шерсть, монеты и предметы на продажу. Автор ролика не включал простой между заходами в расчёт золота за час. Для Орды дорога и ремонт снижают выгоду.',
   links:[["Видео · 3:38","https://www.youtube.com/watch?v=5iZUquDZoeg&t=218s"],["Паладин","https://foreverstacks.com/classes/paladin/"],["Портал в Forever","https://mmonster.co/wow-forever/guides/dungeons/the-stockade"],["Риск для Орды","https://www.icy-veins.com/wow-forever/the-stockade-guide"]]},
+ ...additions.map(r=>r.place),
 ]
 
 // Keep old values in storage, including combined runs, without double counting them.
@@ -475,6 +477,7 @@ export const timerLocation=(d:Data)=>{
  return f?logName(f):extra[Number(d.timerFarm)]
 }
 export const material:Record<number,string>={
+ ...newMaterials,
   4234:'Толстая кожа',
   12037:'Таинственное мясо',
   12208:'Нежная волчатина',
@@ -558,10 +561,12 @@ export const allRuns=(runs:Run[],where:string)=>{
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я0-9a-z]/g,'')
 export const latestFarms=['northridge','dabyrie','felpaw','felstone','woodpaw','gordunni','northfold','gahrron','frostsaber','tyr','keltheril','spellbinders']
-export const packFarms=farms.filter(f=>f.id>=61&&f.id<=71).map(f=>f.slug)
-export const newFarms=[...packFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
+export const packFarms=additions.map(r=>r.place.slug)
+const previousFarms=farms.filter(f=>f.id>=61&&f.id<=71).map(f=>f.slug)
+export const newFarms=[...packFarms,...previousFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
 const aliases:Record<string,string>={bfd:'НП пучина',uldaman:'ульда черный ход',mastiffs:'ЗГ север ДМ собаки',kraul:'ЛИ РФК РФКраул',azuremine:'шахта',terrace:'Унгоро ящеры',stockade:'тюрьма шторм',felstone:'ЗЧЗ',northridge:'ЗЧЗ дрова',spellbinders:'ЗЧЗ крусейдер',gahrron:'ЗЧЗ',tyr:'ВЧЗ',northfold:'Нортфолд',keltheril:'Келтерил',armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ',webwood:'ЗЧЗ',darkmist:'классика форум',deserters:'Орда'}
-const index=farms.map(f=>normalize([f.name,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
+for(const r of additions)aliases[r.place.slug]=r.aliases
+const index=farms.map(f=>normalize([f.name,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author+(c.short?' шортс shorts':'')),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
 export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
  switch(kind){
@@ -572,6 +577,7 @@ function matchesKind(kind:number,f:Place,fav:boolean){
   case 6:return !!largePulls[f.slug]
   case 7:return newFarms.includes(f.slug)
   case 8:return packFarms.includes(f.slug)
+  case 9:return !!clips[f.slug]?.some(c=>c.short)
   default:return f.type===kind
  }
 }

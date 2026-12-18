@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
-import {BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
+import {Layers,Play,Clapperboard,BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
 import {gold,totals,type Props} from './game'
 import type {LogProfile} from './run-data'
-import {farms,results,types,stages,farmBySlug,farmByTimer,favKey,material,type Place} from './farm-data'
+import {farms,packFarms,results,types,stages,farmBySlug,farmByTimer,favKey,material,type Place} from './farm-data'
+import {clips,clipUrl,clipLabel,largePulls} from './farm-videos'
 import {itineraries} from './trails'
 import {MobPreview} from './farm-mob-guide'
 import {Details,Mark,View} from './farms'
@@ -60,10 +61,40 @@ function Approach({d,update,hero,build,f,p}:{f:Place,p?:ClassFarm}&ClassProps){
  </section>
 }
 
-type Mode='class'|'spec'|'atlas'|'fav'
-const empty={mode:'class' as Mode,kind:-1,level:-1,q:'',rank:false}
+type Mode='class'|'spec'|'atlas'|'fav'|'fresh'
+type Feature=''|'packs'|'video'|'shorts'
+const empty={mode:'class' as Mode,kind:-1,level:-1,q:'',rank:false,feature:'' as Feature}
+const extraFilters=[['packs','Большие паки',Layers],['video','С видео',Play],['shorts','Шортсы',Clapperboard]] as const
+function sectionFor(focus:string):{mode:Mode,feature:Feature}{
+ const [category,format]=focus.split('-')
+ const mode:Mode=category==='fresh'||category==='spec'||category==='fav'||category==='atlas'?category:
+  extraFilters.some(([k])=>k===category)?'atlas':'class'
+ const feature=extraFilters.find(([k])=>k===(format||category))?.[0]??''
+ return {mode,feature}
+}
+function chapterFor(slug:string,feature:Feature){
+ const group=clips[slug]
+ return feature==='shorts'?group?.find(c=>c.short):group?.[0]
+}
+function matchesFeature(slug:string,feature:Feature){
+ if(!feature)return true
+ return feature==='packs'?!!largePulls[slug]:!!chapterFor(slug,feature)
+}
 export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:string,scope:LogProfile}){
- const [{mode,kind,level,q,rank},set]=useState(empty)
+ const [{mode,kind,level,q,rank,feature},set]=useState(()=>({...empty,...sectionFor(focus)}))
+ useEffect(()=>{
+  if(!farmBySlug(focus))set(x=>({...x,...sectionFor(focus)}))
+ },[focus])
+ function choose(next:Partial<typeof empty>){
+  set(x=>({...x,...next}))
+  const category=next.mode??mode,format=next.feature??feature
+  const key=category==='class'&&!format?'':category+(format?'-'+format:'')
+  const url=scope.farm+(key?'/'+key:'')
+  if(window.location.hash!==url){
+   window.history.replaceState(window.history.state,'',url)
+   window.dispatchEvent(new Event('hashchange'))
+  }
+ }
  const plans=forSpec(hero,build.id)
  const matches=plans.filter(p=>fitsPlan(p,build.id))
  const current=farmByTimer(d)
@@ -79,22 +110,29 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
  const list=results(d,runs,{...filter,q:''}).map(r=>{
   const plan=classFarms[hero].find(p=>p.slug===r.f.slug)
   return {...r,plan,match:plan&&fitsPlan(plan,build.id),order:plan?plans.indexOf(plan):999}
- }).filter(r=>(mode==='class'?!!r.plan:mode==='spec'?r.match:mode==='fav'?r.fav:true)
-  &&(level<0||r.plan?.level===level)
+ }).filter(r=>(mode==='class'?!!r.plan:mode==='spec'?r.match:mode==='fav'?r.fav:mode==='fresh'?packFarms.includes(r.f.slug):true)
+  &&matchesFeature(r.f.slug,feature)
+  &&(level<0||(r.plan?.level??r.f.level)===level)
   &&(named.has(r.f.slug)||r.plan&&matchesWords(words,[r.plan.title,buildFor(hero,r.plan.build)?.name,r.plan.pack,r.f.name,r.f.zone,...r.plan.steps])))
   .sort((a,b)=>(rank?(b.stats.rate??-Infinity)-(a.stats.rate??-Infinity):0)||a.order-b.order)
- const tabs:[Mode,string,number][]=[['class','Для класса',plans.length],['spec','Для билда',matches.length],['fav','Избранное',fav],['atlas','Весь атлас',farms.length]]
+ const tabs:[Mode,string,number][]=[['class','Для класса',plans.length],['spec','Для билда',matches.length],['fresh','Новые',packFarms.length],['fav','Избранное',fav],['atlas','Весь атлас',farms.length]]
  const tried=list.filter(i=>i.tried).length
  const entry=(event:React.MouseEvent,useMap=false)=>{
   if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){map.current=useMap;inside.current=true}
  }
  return <div className="cs-routes">
   <div className="cs-block-title"><h2>Соло-фарм</h2><a className="link" href={scope.journal}><BookOpen size={16}/>Журнал заходов</a></div>
-  <p className="cs-note">Сначала идут места для «{build.name}». Размер первой группы — ориентир для проверки. Доход в час берём из твоего журнала.</p>
+  <p className="cs-note">{mode==='fresh'?'У каждого места есть путь от ориентира, карта целей и точка ремонта. ':mode==='atlas'?'В атласе собраны места для всех классов. ':'Сначала идут места для «'+build.name+'». '}
+   {feature==='shorts'?'Нажми на красную метку, чтобы открыть короткий ролик на YouTube.':feature==='video'?'Метка на картинке открывает видео. Внутри карточки собраны главы и авторы.':feature==='packs'?'Начни с указанной группы. Объединяй соседние, когда хватает здоровья и маны.':'Размер первой группы ориентировочный. Доход в час берём из твоего журнала.'}</p>
   <div className="cs-rfilters">
+   <div className="cs-route-choices">
    <div className="cs-chips" role="group" aria-label="Подборки мест">{tabs.map(([k,label,n])=>
-    <button aria-pressed={mode===k} key={k} onClick={()=>set(x=>({...x,mode:k,level:k==='atlas'?-1:x.level}))}>
+    <button aria-pressed={mode===k} key={k} onClick={()=>choose({mode:k})}>
      {k==='fav'&&<Star size={15}/>}{label} <small>{n}</small></button>)}</div>
+    <div className="cs-chips cs-route-media" role="group" aria-label="Особенности маршрута">
+     {extraFilters.map(([k,label,Icon])=><button type="button" aria-pressed={feature===k} onClick={()=>choose({feature:feature===k?'':k})} key={k}><Icon size={15}/>{label}</button>)}
+    </div>
+   </div>
    <div className="cs-filterbar">
     <SearchField value={q} label="Место, моб, добыча или НПС" change={v=>set(x=>({...x,q:v}))}/>
     <label className="cs-select"><select aria-label="Тип места" value={kind} onChange={e=>{const k=+e.target.value;set(x=>({...x,kind:k}))}}>
@@ -104,12 +142,13 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
     <button className="cs-btn" aria-pressed={rank} onClick={()=>set(x=>({...x,rank:!x.rank}))}><TrendingUp size={15}/>По доходу</button>
    </div>
   </div>
-  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||q||rank||mode!=='class')&&<button className="link" onClick={()=>set(empty)}>Сбросить фильтры</button>}</div>
+  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||feature||q||rank||mode!=='class')&&<button className="link" onClick={()=>choose(empty)}>Сбросить фильтры</button>}</div>
   {!list.length?<div className="cs-empty"><Compass size={23}/><b>{mode==='fav'&&!fav?'Отмечай места звёздочкой на карточке':'Подходящих мест в подборке нет'}</b>
-   {mode==='atlas'?<button className="link" onClick={()=>set({...empty,mode:'atlas'})}>Показать весь атлас</button>:
-    <button className="link" onClick={()=>set({...empty,mode:'atlas',q})}>Поискать во всём атласе</button>}</div>:
+   {mode==='atlas'?<button className="link" onClick={()=>choose({...empty,mode:'atlas'})}>Показать весь атлас</button>:
+    <button className="link" onClick={()=>choose({...empty,mode:'atlas',q,feature})}>Поискать во всём атласе</button>}</div>:
   <div className="farm-grid">{list.map(({f,stats,tried,plan,match})=>{
    const href=scope.farm+'/'+f.slug
+   const chapter=chapterFor(f.slug,feature)
    return <article className="farm-card panel" key={f.slug}>
     <a className="farm-open" href={href} onClick={e=>entry(e)} aria-label={'Маршрут · '+f.name}>
      <div className="farm-banner"><View f={f}/><div>
@@ -126,6 +165,10 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
       </div>
      </div>
     </a>
+    {chapter&&<a className="farm-watch" href={clipUrl(chapter)} target="_blank" rel="noopener noreferrer"
+     aria-label={(chapter.short?'Шортс':'Видео')+' · '+f.name+' · '+chapter.topic} title={chapter.topic+' · '+chapter.author}>
+     <Play size={13} fill="currentColor"/>{clipLabel(chapter)}
+    </a>}
     <Mark {...{f,d,update}}/>
     <div className="farm-bottom"><a className="link" href={href} onClick={e=>entry(e,true)}><Map size={16}/>Карта и путь</a>
      {current?.id===f.id&&d.timed?<a className="link" href={scope.journal}>Записать доход</a>:

@@ -17,14 +17,15 @@ export function project(t:Trail,width:number,height:number,view:Camera|null){
  // On short loops around a building, leave room for every numbered button.
  // The fit limit still keeps the complete route and the outside margins visible.
  let autoMax=t.local?12:t.world?3.7:2.6
- if(!view&&t.local){
+ if(!view){
   for(let i=1;i<t.stops.length;i++)for(let j=0;j<i;j++){
    const [x,y]=t.stops[i].at,[u,v]=t.stops[j].at
    const distance=Math.hypot((x-u)*bw/100,(y-v)*bh/100)
    if(distance>0)autoMax=Math.max(autoMax,36/distance)
   }
  }
- const zoom=view?.zoom??clamp(Math.min((width-74)*100/(bw*(xMax-xMin)||1),(height-74)*100/(bh*(yMax-yMin)||1)),1,Math.min(autoMax,maxMapZoom(t)))
+ const margin=width<320?66:74
+ const zoom=view?.zoom??clamp(Math.min((width-margin)*100/(bw*(xMax-xMin)||1),(height-margin)*100/(bh*(yMax-yMin)||1)),1,Math.min(autoMax,maxMapZoom(t)))
  const w=bw*zoom,h=bh*zoom
  const center=(v:number,screen:number,span:number)=>{
   const limit=Math.max(0,50-(screen/2-gutter)*100/span)

@@ -1,5 +1,6 @@
+import {additions,moreChapters} from './farm-expansion'
 // Ссылки ведут на главу или начало нужного эпизода в ролике WoW Forever.
-export type Clip={id:string,at:number,author:string,topic:string}
+export type Clip={id:string,at:number,author:string,topic:string,short?:boolean}
 const clip=(id:string,at:number,author:string,topic:string):Clip=>({id,at,author,topic})
 const mats=(at:number,topic:string)=>clip('jcdgCu_zXzw',at,'AzerBorn',topic)
 const mono=(at:number,topic:string)=>clip('SUFI3RXfeDE',at,'The Holo Codex Channel',topic)
@@ -135,11 +136,14 @@ export function clipTime({at}:Clip){
  const minutes=Math.floor(at/60)
  return (minutes<60?minutes:Math.floor(minutes/60)+':'+pad(minutes%60))+':'+pad(at%60)
 }
-export const clipUrl=({id,at}:Clip)=>'https://www.youtube.com/watch?v='+id+(at?'&t='+at+'s':'')
+export const clipUrl=({id,at,short}:Clip)=>short&&!at?'https://www.youtube.com/shorts/'+id:'https://www.youtube.com/watch?v='+id+(at?'&t='+at+'s':'')
+export const clipLabel=(c:Clip)=>c.at?clipTime(c):c.short?'Шортс':'Видео'
+for(const [slug,list] of Object.entries(moreChapters))clips[slug]=[...clips[slug]??[],...list]
+for(const r of additions)if(r.clips.length)clips[r.place.slug]=r.clips
 export const videoOrder=Object.keys(clips)
 
 // Размер относится к одному бою за паладина. Стартовая проба и маршрут для тренировки указаны отдельно.
-type Pull={level:0|1|2,size:string,short:string,route:string,caution:string}
+export type Pull={level:0|1|2,size:string,short:string,route:string,caution:string}
 export const largePulls:Partial<Record<string,Pull>>={
  shore:{
   level:0,size:'11+ целей',short:'От порта вдоль воды, затем к камням на траве.',
@@ -282,4 +286,5 @@ export const largePulls:Partial<Record<string,Pull>>={
   caution:'Город враждебен Орде. Не планируй частые рейсы к торговцу. Заранее оставь камень возвращения на выход.'
  }
 }
+for(const r of additions)if(r.pull)largePulls[r.place.slug]=r.pull
 export const pullOrder=Object.keys(largePulls)

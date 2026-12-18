@@ -1,3 +1,4 @@
+import {additions} from './farm-expansion'
 // Имена и добыча по русским карточкам ВоВ Форевер. Порядок на карточке — совет для соло.
 type Role='Основная цель'|'В первую очередь'|'По пути'|'Босс'|'Опасен'
 export type FarmMob={
@@ -322,7 +323,7 @@ export const mobTerms=(m:FarmMob)=>[m.name,m.aliases,m.level,m.role].join(' ')
 
 // В каждой строке заданы размер первой группы, число убийств в расчёте,
 // монеты и стоимость серых вещей в серебряных. На Холме источник учитывает всю добычу торговцу.
-type Camp={pack:string,ah:number[],scattered?:boolean}&(
+export type Camp={pack:string,ah:number[],scattered?:boolean}&(
  {kills:number,coin:number,vendor:number,source:string}|{kills?:undefined,source?:undefined}
 )
 const stacks=(name:string)=>'https://foreverstacks.com/farm/'+name+'/'
@@ -382,6 +383,10 @@ export const camps:Partial<Record<string,Camp>>={
  terrace:{pack:'2–3',ah:[8170,12809],scattered:true},
  farholde:{pack:'2',ah:[4306,4338],scattered:true},
  stockade:{pack:'4–5',ah:[2592,4306],scattered:true},
+}
+for(const {place,camp,mobs:list} of additions){
+ mobs[place.slug]=list
+ camps[place.slug]=camp
 }
 // Серебряные за исходную выборку / число убийств = золотые на 100 мобов.
 export const goldPerHundred=(c:Camp)=>c.kills?(c.coin+c.vendor)/c.kills:null

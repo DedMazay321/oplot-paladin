@@ -48,7 +48,7 @@ function Directory({d,update}:Props){
   <div className="cs-heading">
    <div><div className="server">ВоВ Форевер<i/>60 уровень<i/>Орда</div>
     <h1>Выбери класс</h1></div>
-   <div className="cs-count"><b>{classList.length}</b> классов <i/> <b>{count}</b> билд <i/> <b>{farms.length}</b> место фарма</div>
+   <div className="cs-count"><b>{classList.length}</b> классов <i/> <b>{count}</b> билд <i/> <b>{farms.length}</b> мест фарма</div>
   </div>
   <div className="cs-filterbar">
    <div className="cs-chips" role="group" aria-label="Роль">

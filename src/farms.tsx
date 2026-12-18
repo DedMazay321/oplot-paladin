@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from 'react'
-import {Camera,Star,Compass,Map,BookOpen,MapPin,Copy,Check,X,PackageOpen,Footprints,Wrench,ChevronRight,Play,ExternalLink} from 'lucide-react'
+import {Camera,Star,Compass,Map,BookOpen,MapPin,Copy,Check,X,PackageOpen,Footprints,Wrench,ChevronRight,ExternalLink} from 'lucide-react'
 import {itineraries} from './trails'
 import {screenshots,shotPath} from './farm-screenshots'
 import {type Props,totals,gold,detailUrl} from './game'
 import {FarmMap} from './farm-map'
 import {repairFor} from './farm-repair'
 import {MobGuide} from './farm-mob-guide'
-import {clips,clipUrl,clipTime} from './farm-videos'
+import {clips} from './farm-videos'
+import {VideoLinks} from './farm-clips'
 import {RunClock} from './run-clock'
 import {journalLink,type LogProfile} from './run-data'
 import {packCaption,type ClassFarm} from './class-model'
@@ -15,17 +16,6 @@ import {stages,material,allRuns,logName,favKey,tryKey,type Place} from './farm-d
 export function View({f}:{f:Place}){
  const shot=screenshots[f.slug]
  return <div className="farm-land" aria-hidden><img src={shotPath(f.slug)} alt="" loading="lazy" decoding="async" style={{objectPosition:'50% '+shot.focus+'%'}}/></div>
-}
-function VideoLinks({f}:{f:Place}){
- const group=clips[f.slug]
- if(!group?.length)return null
- return <section className="farm-film" aria-label="Видео с YouTube">
-  {group.map(c=><a href={clipUrl(c)} target="_blank" rel="noopener noreferrer" key={c.id+c.at}>
-   <span className="farm-film-time"><Play size={13} fill="currentColor"/>{c.at?clipTime(c):'Видео'}</span>
-   <span><strong>{c.topic}</strong><small>YouTube · {c.author}</small></span>
-   <ExternalLink size={16}/>
-  </a>)}
- </section>
 }
 export function Mark({f,d,update,wide=false}:{f:Place,wide?:boolean}&Props){
  const fav=!!d[favKey(f)]

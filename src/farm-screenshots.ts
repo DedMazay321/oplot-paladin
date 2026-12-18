@@ -1,3 +1,4 @@
+import {additions} from './farm-expansion'
 // In-game captures. The source points to the original file page or recording.
 // Focus is the vertical percentage shown on narrow banners. The viewer shows the whole frame.
 export const screenshots:Record<string,{caption:string,focus:number,source:string,credit:string}>={
@@ -73,4 +74,5 @@ export const screenshots:Record<string,{caption:string,focus:number,source:strin
  tyr:{"caption":"Ворота Длани Тира и знамёна Алого ордена","focus":50,"source":"https://warcraft.wiki.gg/wiki/File:Tyr%27s_Hand_4.jpg","credit":"Warcraft Wiki · Wards"},
  keltheril:{"caption":"Руины на замёрзшем озере Кел’Терил","focus":49,"source":"https://warcraft.wiki.gg/wiki/File:Lake_Kel%27Theril.jpg","credit":"Warcraft Wiki · Wards"},
 }
+for(const {place,shot} of additions)screenshots[place.slug]=shot
 export const shotPath=(slug:string)=>'./locations/'+slug+'.jpg'

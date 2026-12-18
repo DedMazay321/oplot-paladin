@@ -326,6 +326,18 @@ body:has(.farm-dialog[open]){overflow:hidden}
 .farm-film{display:grid;margin-bottom:16px;background:#172231;border:1px solid #344256;border-radius:11px;overflow:hidden}
 .farm-film a{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:14px;padding:12px 16px;color:#dcecff;line-height:1.35}
 .farm-film a+a{border-top:1px solid #314055}
+.farm-report{padding:14px 16px;margin:12px 0 16px;border:1px solid #4a4650;border-radius:11px;background:#1d212b}
+.farm-report h3{display:flex;align-items:center;gap:8px;color:var(--gold);font-size:1rem;margin:0}
+.farm-report h3 svg{flex-shrink:0}
+.farm-report p{line-height:1.55;margin:.55em 0;color:#d7e1ef}
+.farm-report>div{display:flex;gap:7px 15px;flex-wrap:wrap}
+.farm-report .link{display:inline-flex;align-items:center;gap:5px;font-size:.925rem;color:#91caff;min-height:32px}
+.farm-film details{border-top:1px solid #314055}
+.farm-film summary{display:flex;align-items:center;justify-content:center;gap:10px;list-style:none;color:var(--gold);cursor:pointer;padding:12px 10px;font-size:.95rem;font-weight:600}
+.farm-film summary::-webkit-details-marker{display:none}
+.farm-film summary:hover{background:#223147}
+.farm-film details[open] summary svg{transform:rotate(180deg)}
+.farm-film details[open] summary{border-bottom:1px solid #314055}
 .farm-film a:hover,.farm-film a:focus-visible{background:#223147;outline-offset:-3px}
 .farm-film-time{color:#ffdad5;border-radius:7px;background:#34232b;border:1px solid #81535a;min-height:34px}
 .farm-film strong{display:block;font-weight:550;font-size:.965rem}

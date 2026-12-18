@@ -1,3 +1,4 @@
+import {additions} from './farm-expansion'
 import type {Place} from './farm-data'
 import {zone,type Stop} from './trails'
 
@@ -7,7 +8,7 @@ type Shop=Stop&{id:number,hub:string,side:'Орда'|'Обе фракции'}
 function shop(id:number,name:string,hub:string,x:number,y:number,tip:string,horde=false):Shop{
  return {id,name,hub,at:[x,y],tip,via:[],side:horde?'Орда':'Обе фракции'}
 }
-type Service={map:number,region:string,shops:[Shop,...Shop[]]}
+export type Service={map:number,region:string,shops:[Shop,...Shop[]]}
 const services:Record<string,Service>={}
 function register(slugs:string[],map:number,region:string,...shops:Service['shops']){
  for(const slug of slugs)services[slug]={map,region,shops}
@@ -103,6 +104,15 @@ register(['farholde'],2548,'Лесоречье',
  shop(256657,'Креза Темный Шип','Рог’мар',59.9,46,'Из лагеря Фархолда езжай на северо-восток, перейди реку и вернись в Рог’мар. Креза стоит рядом с полётной точкой Орды.',true))
 register(['stockade'],1436,'Западный Край',
  shop(1669,'Спекулянт из Братства Справедливости','Луноречье',43.5,66.8,'Орде безопаснее починиться до захода. Из Штормграда через Элвиннский лес перейди в Западный Край. Объедь Сторожевой холм и поднимись в дальнюю комнату на втором этаже таверны Луноречья. Торговец нейтрален, рядом враги.'))
+
+for(const {place,service} of additions){
+ if('base' in service){
+  const area=services[service.base]
+  const shops:Service['shops']=[{...area.shops[service.index??0],tip:service.tip}]
+  if(service.other)shops.push({...area.shops[0],tip:service.other})
+  services[place.slug]={...area,shops}
+ }else services[place.slug]=service
+}
 
 export const repairFor=(slug:string)=>services[slug]
 export function repairMap(f:Place){
