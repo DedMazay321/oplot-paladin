@@ -1,0 +1,139 @@
+import {useEffect,useRef,useState} from 'react'
+import {BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
+import {gold,totals,type Props} from './game'
+import type {LogProfile} from './run-data'
+import {farms,results,types,stages,farmBySlug,farmByTimer,favKey,material,type Place} from './farm-data'
+import {itineraries} from './trails'
+import {MobPreview} from './farm-mob-guide'
+import {Details,Mark,View} from './farms'
+import {classFarms} from './class-places'
+import {classItems} from './class-items'
+import {hasKey,outfit} from './class-tools'
+import {bios,classLink,classEvidence,packCaption,gearIcon,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type ClassFarm} from './class-model'
+import {buildFor,fitsPlan,forSpec,routeStage,dungeonMap,kitFor} from './class-guide'
+
+type ClassProps=Props&{hero:Hero,build:ClassBuild}
+export function SearchField({value,change,label}:{value:string,change:(s:string)=>void,label:string}){
+ return <label className="cs-search"><Search size={17}/><input aria-label={label} placeholder={label} type="search" value={value}
+  onChange={e=>change(e.target.value)}/>{value&&<button type="button" aria-label="Очистить поиск" onClick={()=>change('')}><X size={15}/></button>}</label>
+}
+function Drops({hero,build,f,d}:Omit<ClassProps,'update'>&{f:Place}){
+ const options=outfit(d,kitFor(hero,build.id),classItems).flatMap(r=>r.options
+  .filter(id=>dungeonMap(classItems[id])===f.slug).map(id=>({id,slot:r.slot,selected:r.id===id,item:classItems[id]})))
+ if(!options.length)return null
+ return <details className="cs-drops">
+  <summary>Вещи в этом подземелье для «{build.name}» · {options.length}</summary>
+  <p>Проверь источник. Некоторые боссы находятся за пределами короткого маршрута, для них может понадобиться группа.</p>
+  {options.sort((a,b)=>Number(b.selected)-Number(a.selected)).map(({id,slot,item,selected})=>
+   <a href={classLink(hero,build.id,'gear',slot+'~'+id)} key={id}>
+    <img alt="" src={gearIcon(item)} width={36} height={36}/>
+    <span><b className={'cs-item-name quality-'+item.quality}>{item.name}</b>
+    <small>{slotLabel(hero,slot)} · {selected?'В комплекте':'Замена'} · {item.source.split(' · ').slice(1).join(' · ')}</small></span>
+    {!!d[hasKey(id)]&&<Check size={18} className="success" aria-label="Получено"/>}
+   </a>)}
+ </details>
+}
+function Approach({d,update,hero,build,f,p}:{f:Place,p?:ClassFarm}&ClassProps){
+ const steps=p?.steps||itineraries[f.slug].flatMap(m=>m.stops.map(t=>t.name))
+ const mark=(j:number)=>routeStage(f.slug+(p?'':'-map'),j)
+ const done=steps.filter((_,i)=>d[mark(i)]).length
+ const use=p&&buildFor(hero,p.build)
+ const fits=p&&fitsPlan(p,build.id)
+ return <section className="cs-approach">
+  <div className="cs-approach-head"><span>{bios[hero].name} · {use?.name||'Атлас'}</span>
+   {p&&<a href={p.source} target="_blank" rel="noopener noreferrer" title={p.sourceTitle}>{classEvidence[p.evidence]}<ExternalLink size={14}/></a>}</div>
+  <h3>{p?.title||'Путь по карте'}</h3>
+  {p&&use?<div className="cs-approach-spec">
+   <strong>{packCaption(p.pack)}</strong>
+   <span>{!fits?'Совет для другого билда. ':build.id!==p.build?'Подходит и для твоей сборки. ':''}
+    <a className="link" href={classLink(hero,p.build,'build')}>Билд · {use.name}</a>
+   </span>
+  </div>:<p>Для этого места пока есть только общий путь. Проверь первую цель поодиночке. Расстановка и добыча могут отличаться в ВоВ Форевер.</p>}
+  {p&&!fits&&<a className="cs-switch-plan" href={classLink(hero,p.build,'farm',f.slug)}>Открыть маршрут за «{use?.name}»</a>}
+  <div className="cs-checklist">{steps.map((s,i)=><label key={i}>
+    <input type="checkbox" checked={!!d[mark(i)]} onChange={()=>update({[mark(i)]:d[mark(i)]?null:true})}/>
+    <span>{s}</span></label>)}</div>
+  <div className="cs-tally"><span>Пройдено {done} из {steps.length}</span>
+   <button type="button" disabled={!done} onClick={()=>update(Object.fromEntries(steps.map((_,j)=>[mark(j),null])))}><RotateCcw size={14}/>Новый круг</button></div>
+  {p&&<div className="cs-risk"><AlertTriangle size={17}/><span>{p.risk}</span></div>}
+  <Drops {...{hero,build,f,d}}/>
+ </section>
+}
+
+type Mode='class'|'spec'|'atlas'|'fav'
+const empty={mode:'class' as Mode,kind:-1,level:-1,q:'',rank:false}
+export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:string,scope:LogProfile}){
+ const [{mode,kind,level,q,rank},set]=useState(empty)
+ const plans=forSpec(hero,build.id)
+ const matches=plans.filter(p=>fitsPlan(p,build.id))
+ const current=farmByTimer(d)
+ const {runs}=totals(d)
+ const chosen=farmBySlug(focus)
+ const map=useRef(false),inside=useRef(false)
+ useEffect(()=>{if(!chosen){map.current=false;inside.current=false}},[chosen])
+ function close(){if(inside.current)window.history.back();else window.location.replace(scope.farm)}
+ const fav=farms.filter(f=>d[favKey(f)]).length
+ const words=wordsFor(q)
+ const filter={kind,level:-1,goal:-1,q,rank:false,untested:false}
+ const named=new Set(results(d,runs,filter).map(it=>it.f.slug))
+ const list=results(d,runs,{...filter,q:''}).map(r=>{
+  const plan=classFarms[hero].find(p=>p.slug===r.f.slug)
+  return {...r,plan,match:plan&&fitsPlan(plan,build.id),order:plan?plans.indexOf(plan):999}
+ }).filter(r=>(mode==='class'?!!r.plan:mode==='spec'?r.match:mode==='fav'?r.fav:true)
+  &&(level<0||r.plan?.level===level)
+  &&(named.has(r.f.slug)||r.plan&&matchesWords(words,[r.plan.title,buildFor(hero,r.plan.build)?.name,r.plan.pack,r.f.name,r.f.zone,...r.plan.steps])))
+  .sort((a,b)=>(rank?(b.stats.rate??-Infinity)-(a.stats.rate??-Infinity):0)||a.order-b.order)
+ const tabs:[Mode,string,number][]=[['class','Для класса',plans.length],['spec','Для билда',matches.length],['fav','Избранное',fav],['atlas','Весь атлас',farms.length]]
+ const tried=list.filter(i=>i.tried).length
+ const entry=(event:React.MouseEvent,useMap=false)=>{
+  if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){map.current=useMap;inside.current=true}
+ }
+ return <div className="cs-routes">
+  <div className="cs-block-title"><h2>Соло-фарм</h2><a className="link" href={scope.journal}><BookOpen size={16}/>Журнал заходов</a></div>
+  <p className="cs-note">Сначала идут места для «{build.name}». Размер первой группы — ориентир для проверки. Доход в час берём из твоего журнала.</p>
+  <div className="cs-rfilters">
+   <div className="cs-chips" role="group" aria-label="Подборки мест">{tabs.map(([k,label,n])=>
+    <button aria-pressed={mode===k} key={k} onClick={()=>set(x=>({...x,mode:k,level:k==='atlas'?-1:x.level}))}>
+     {k==='fav'&&<Star size={15}/>}{label} <small>{n}</small></button>)}</div>
+   <div className="cs-filterbar">
+    <SearchField value={q} label="Место, моб, добыча или НПС" change={v=>set(x=>({...x,q:v}))}/>
+    <label className="cs-select"><select aria-label="Тип места" value={kind} onChange={e=>{const k=+e.target.value;set(x=>({...x,kind:k}))}}>
+     <option value={-1}>Все места</option>{types.map((s,i)=><option value={i} key={i}>{s}</option>)}</select><ChevronDown size={16}/></label>
+    <label className="cs-select"><select aria-label="Сложность" value={level} onChange={e=>{const n=+e.target.value;set(x=>({...x,level:n}))}}>
+     <option value={-1}>Любая сложность</option>{stages.map((s,i)=><option value={i} key={i}>{s}</option>)}</select><ChevronDown size={16}/></label>
+    <button className="cs-btn" aria-pressed={rank} onClick={()=>set(x=>({...x,rank:!x.rank}))}><TrendingUp size={15}/>По доходу</button>
+   </div>
+  </div>
+  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||q||rank||mode!=='class')&&<button className="link" onClick={()=>set(empty)}>Сбросить фильтры</button>}</div>
+  {!list.length?<div className="cs-empty"><Compass size={23}/><b>{mode==='fav'&&!fav?'Отмечай места звёздочкой на карточке':'Подходящих мест в подборке нет'}</b>
+   {mode==='atlas'?<button className="link" onClick={()=>set({...empty,mode:'atlas'})}>Показать весь атлас</button>:
+    <button className="link" onClick={()=>set({...empty,mode:'atlas',q})}>Поискать во всём атласе</button>}</div>:
+  <div className="farm-grid">{list.map(({f,stats,tried,plan,match})=>{
+   const href=scope.farm+'/'+f.slug
+   return <article className="farm-card panel" key={f.slug}>
+    <a className="farm-open" href={href} onClick={e=>entry(e)} aria-label={'Маршрут · '+f.name}>
+     <div className="farm-banner"><View f={f}/><div>
+      {plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]}</span>:<span className="farm-grade">Общая карта</span>}
+      <h2>{f.name}</h2></div></div>
+     <div className="farm-body">
+      <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
+      {plan?<div className={'cs-pack'+(match?' fits':'')}>
+       <b>{match?build.name:buildFor(hero,plan.build)?.name}</b><span>{packCaption(plan.pack)}</span></div>:<span className="cs-other">Без классовой тактики</span>}
+      <p>{plan?.title||f.targets}</p>
+      <MobPreview f={f} q={q}/>
+      <div className="farm-loot">{f.loot.map(id=><img key={id} src={'./gear/'+id+'.png'} loading="lazy" width={32} height={32} title={material[id]} alt={material[id]}/>)}
+       <span>{stats.rate!==null?<b className={stats.rate<0?'negative':'success'}>{gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
+      </div>
+     </div>
+    </a>
+    <Mark {...{f,d,update}}/>
+    <div className="farm-bottom"><a className="link" href={href} onClick={e=>entry(e,true)}><Map size={16}/>Карта и путь</a>
+     {current?.id===f.id&&d.timed?<a className="link" href={scope.journal}>Записать доход</a>:
+      <a className="farm-log" href={href} onClick={e=>entry(e)}><Flag size={14}/>{current?.id===f.id?'Продолжить':'Этапы захода'}</a>}
+    </div>
+   </article>
+  })}</div>}
+  {chosen&&<Details key={chosen.slug} {...{d,update,close,q,kind,scope}} f={chosen} showMap={map.current}
+   plan={plans.find(p=>p.slug===chosen.slug)} approach={<Approach {...{hero,build,d,update}} p={plans.find(p=>p.slug===chosen.slug)} f={chosen}/>}/>}
+ </div>
+}

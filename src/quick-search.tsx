@@ -12,6 +12,12 @@ import {options} from './alternatives'
 import {choices,loadout,slotNames} from './aoe-data'
 import {routeLocation,routePath,settings} from './run-data'
 import {rotationLinks} from './universal-apl'
+import {classBuilds} from './class-builds'
+import {classTrees} from './class-trees'
+import {classFarms} from './class-places'
+import {classItems} from './class-items'
+import {classList,bios,buildTags,classLink,classIcon,treeIcon,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
+import {buildFor,kitFor,sectionTitles} from './class-guide'
 
 type Destination={name:string,hint:string,href:string,image?:string,icon?:LucideIcon,keywords?:string}
 const icon=(id:number)=>'./gear/'+id+'.png'
@@ -37,9 +43,49 @@ function shortcuts(d:Data):Destination[]{
  ]
 }
 
-export function destinations(d:Data,q:string){
+function classEntries(route?:ClassLocation,quick=false):Destination[]{
+ const links:Destination[]=[{name:'Все классы',hint:'Броня, билды и места фарма',href:'#classes',icon:Network}]
+ const roster=classList.slice().sort((a,b)=>Number(b===route?.hero)-Number(a===route?.hero))
+ for(const h of roster){
+  const bio=bios[h],t=classTrees[h],info=bio.gear+' '+bio.tag
+  const specs=classBuilds[h].slice().sort((a,b)=>Number(b.id===route?.spec)-Number(a.id===route?.spec))
+  const def=specs.find(b=>b.id===(h===route?.hero?route.spec:bio.start))||specs[0]
+  links.push({name:bio.name,hint:bio.gear+' · '+bio.label,image:classIcon(h),href:'#classes/'+h,keywords:info+' броня'})
+  if(quick){
+   if(route?.hero===h)for(const [i,s] of (['gear','build','farm','journal'] as const).entries()){
+    links.push({name:sectionTitles[i],hint:bio.name+' · '+def.name,image:classIcon(h),href:classLink(h,def.id,s)})
+   }
+   continue
+  }
+  for(const b of specs){
+   const image=treeIcon(t.treeIcons[b.tree]),hint=bio.name+' · '+b.name
+   const keywords=[info,b.totals.join('/'),roleNames[b.role],buildTags[b.id],b.role==='heal'?'хил':'',h==='druid'&&b.id==='restoration'?'дерево':''].join(' ')
+   links.push({name:hint,hint:'Таланты · '+b.totals.join('/'),image,href:classLink(h,b.id,'build'),keywords:'билд '+keywords})
+   links.push({name:'Экипировка · '+hint,hint:'Комплект и замены',image,href:classLink(h,b.id),keywords:'броня бис до рейдов '+keywords})
+   links.push({name:'Фарм · '+hint,hint:'Маршруты и мобы',image,href:classLink(h,b.id,'farm'),keywords:'места данжи '+keywords})
+   const kit=kitFor(h,b.id)
+   for(const s of slots)for(const id of kit.items[s]||[]){
+    const x=classItems[id]
+    links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,bio.tag,buildTags[b.id]].join(' ')})
+   }
+  }
+  links.push({name:'Журнал · '+bio.name,hint:'Заходы и доходы',image:classIcon(h),href:classLink(h,def.id,'journal'),keywords:'золото '+info})
+  for(const n of t.nodes){
+   links.push({name:n.name,hint:bio.name+' · '+t.branches[n.tree],image:treeIcon(n.icon),href:classLink(h,def.id,'build','t-'+n.spell),keywords:'талант '+bio.tag+' '+n.spell})
+  }
+  for(const p of classFarms[h]){
+   const f=farms.find(x=>x.slug===p.slug)!
+   const b=buildFor(h,p.build)!
+   links.push({name:f.name,hint:bio.name+' · '+b.name+' · '+p.title,image:classIcon(h),href:classLink(h,b.id,'farm',p.slug),keywords:['фарм',bio.tag,buildTags[p.build],f.zone,f.targets,...f.loot.map(k=>material[k]),...farmMobs(f.slug).map(mobTerms)].join(' ')})
+  }
+ }
+ return links
+}
+
+type SearchContext={classes?:boolean,route?:ClassLocation}
+export function destinations(d:Data,q:string,context:SearchContext={}){
  const first=shortcuts(d),query=clean(q)
- if(!query)return first
+ if(!query)return context.classes?classEntries(context.route,true):first
  if(['апл','апи','apl','api'].includes(query))return aplLinks
  const solo=!!d['aoe-no-raids']
  const entries:Destination[]=[...first,...aplLinks,
@@ -64,20 +110,28 @@ export function destinations(d:Data,q:string){
   entries.push({name:item.name,hint:'АоЕ-бис · '+slotNames[item.slot],href,image:icon(item.id),keywords:[item.id,item.who,item.where].join(' ')})
   for(const o of choices(item,solo))entries.push({name:o.name,hint:'АоЕ-замена · '+slotNames[item.slot],href,image:icon(o.id),keywords:o.id+' '+o.source})
  }
+ const heroes=classEntries(context.route)
+ if(context.classes)entries.unshift(...heroes)
+ else entries.push(...heroes)
  const words=q.split(/\s+/).map(clean).filter(Boolean)
  const found=entries.flatMap(item=>{
   const label=clean(item.name),text=label+clean(item.hint)+clean(item.keywords||'')
   if(!words.every(w=>text.includes(w)))return []
-  const score=label===query?0:label.startsWith(query)?1:label.includes(query)?2:3
+  const score=label===query?0:label.startsWith(query)?1:label.includes(query)?2:words.every(w=>label.includes(w))?3:4
   return [{item,score}]
  }).sort((a,b)=>a.score-b.score)
- return found.map(r=>r.item).filter((r,i,rows)=>rows.findIndex(o=>o.name===r.name&&o.href===r.href)===i)
+ const seen=new Set<string>()
+ return found.map(r=>r.item).filter(r=>{
+  const key=r.href+'|'+r.name
+  if(seen.has(key))return false
+  seen.add(key);return true
+ })
 }
 
-function Finder({d,close}:{d:Data,close:()=>void}){
+function Finder({d,close,context}:{d:Data,close:()=>void,context:SearchContext}){
  const ref=useRef<HTMLDialogElement>(null)
  const [q,set]=useState(''),[active,mark]=useState(0)
- const options=destinations(d,q)
+ const options=destinations(d,q,context)
  const current=Math.min(active,options.length-1)
  useEffect(()=>{
   const el=ref.current!
@@ -121,7 +175,7 @@ function Finder({d,close}:{d:Data,close:()=>void}){
  </dialog>
 }
 
-export function QuickSearch({d}:{d:Data}){
+export function QuickSearch({d,...context}:{d:Data}&SearchContext){
  const [open,show]=useState(false)
  const close=useCallback(()=>show(false),[])
  useEffect(()=>{
@@ -136,5 +190,5 @@ export function QuickSearch({d}:{d:Data}){
   return ()=>window.removeEventListener('keydown',shortcut)
  },[])
  return <><button type="button" className="find-open" aria-label="Поиск по сайту" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="Поиск по сайту · Ctrl + K" onClick={()=>show(true)}><Search size={18}/></button>
-  {open&&<Finder d={d} close={close}/>}</>
+  {open&&<Finder d={d} close={close} context={context}/>}</>
 }

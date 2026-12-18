@@ -1,0 +1,85 @@
+import type {Data} from './game'
+import type {ClassKit,KitItem,Slot,TalentTree,TalentNode} from './class-model'
+import {slots} from './class-model'
+
+export const classPoints=(ranks:number[])=>ranks.reduce((a,b)=>a+b,0)
+export function branchPoints(t:TalentTree,ranks:number[],branch:number,before=7){
+ return t.nodes.reduce((sum,n,i)=>sum+(n.tree===branch&&n.row<before?ranks[i]:0),0)
+}
+export const distribution=(t:TalentTree,a:number[])=>t.branches.map((_,b)=>branchPoints(t,a,b))
+export const classCap=51
+export const summaries=(t:TalentNode,rank:number)=>t.summary.replace(/\[([^\]]+)\]/g,(_,s:string)=>{
+ const values=s.split('|')
+ return values[Math.min(values.length-1,Math.max(0,rank-1))]
+})
+export function classRequirement(t:TalentTree,a:number[],n:TalentNode){
+ const prior=t.nodes[n.from]
+ if(prior&&a[n.from]<prior.max)return 'Сначала вложи '+prior.max+' из '+prior.max+' в «'+prior.name+'».'
+ const above=branchPoints(t,a,n.tree,n.row)
+ return above<5*n.row?'В рядах выше нужно '+5*n.row+' очков. Вложено '+above+'.':''
+}
+export function rankError(t:TalentTree,a:number[],i:number,delta:number){
+ const n=t.nodes[i]
+ if(a[i]+delta<0)return 'Нет вложенных очков.'
+ if(a[i]+delta>n.max)return 'Уже достигнут максимальный ранг.'
+ if(delta>0){
+  if(classPoints(a)+delta>classCap)return 'Сначала освободи очки в другой ветке или в нижнем ряду.'
+  return classRequirement(t,a,n)
+ }
+ const next=a.slice()
+ next[i]+=delta
+ const child=t.nodes.find((other,j)=>next[j]>0&&classRequirement(t,next,other))
+ return child?'Сначала убери очки из «'+child.name+'».':''
+}
+export function validRanks(t:TalentTree,a:number[]){
+ return a.length===t.nodes.length&&classPoints(a)<=classCap&&t.nodes.every((n,i)=>
+  Number.isInteger(a[i])&&a[i]>=0&&a[i]<=n.max&&(!a[i]||!classRequirement(t,a,n)))
+}
+export function calcLink(t:TalentTree,a:number[]){
+ const digits=t.branches.map((_,b)=>t.nodes.map((n,i)=>n.tree===b?a[i]:'').join('').replace(/0+$/,'')).join('-').replace(/-+$/,'')
+ return digits?t.source+'?t='+digits+'&s='+t.version:t.source
+}
+export function parseBuildCode(t:TalentTree,text:string){
+ if(!/^v1-[0-5]+$/.test(text))return
+ const values=Array.from(text.slice(3),Number)
+ return validRanks(t,values)?values:undefined
+}
+export const rankFlag=(s:string)=>'talent-set-'+s
+const talentKey=(s:string,n:TalentNode)=>'point-'+s+'-'+n.spell
+export function customRanks(d:Data,t:TalentTree,s:string){
+ if(!d[rankFlag(s)])return
+ const a=t.nodes.map(n=>Number(d[talentKey(s,n)]||0))
+ return validRanks(t,a)?a:undefined
+}
+export function saveRanks(d:Data,t:TalentTree,s:string,ranks:number[]|null){
+ if(ranks&&!validRanks(t,ranks))throw Error('Некорректный набор талантов')
+ const patch:Data={[rankFlag(s)]:ranks?true:null}
+ t.nodes.forEach((n,i)=>{
+  const k=talentKey(s,n),v=ranks?.[i]||null
+  if(v!==(d[k]??null))patch[k]=v
+ })
+ return patch
+}
+
+export const hasKey=(id:number)=>'armor-'+id
+export const paidKey=(id:number)=>'paid-'+id
+export const chosenKey=(s:string,slot:Slot)=>'choice-'+s+'-'+slot
+export const classSpent=(d:Data)=>Math.round(Object.keys(d).reduce((sum,k)=>k.startsWith('paid-')&&d[hasKey(Number(k.slice(5)))]?sum+Number(d[k]||0):sum,0)*10000)/10000
+export type OutfitRow={slot:Slot,id:number,options:number[],item:KitItem,have:boolean}
+export function outfit(d:Data,kit:ClassKit,items:Record<number,KitItem>):OutfitRow[]{
+ return slots.flatMap(slot=>{
+  const options=kit.items[slot]
+  if(!options?.length)return []
+  const choice=Number(d[chosenKey(kit.id,slot)])
+  const id=options.includes(choice)?choice:options[0]
+  return [{slot,options,id,item:items[id],have:!!d[hasKey(id)]}]
+ })
+}
+export function equipmentTotals(rows:OutfitRow[]){
+ const dict:Record<string,number>={}
+ for(const r of rows)for(const [k,v] of Object.entries(r.item.stats)){
+  if(k!=='Урон в секунду')dict[k]=(dict[k]||0)+v
+ }
+ return dict
+}
+export const classPrices=(s:string)=>/^(?:\d{1,6})(?:[,.]\d{1,4})?$/.test(s)?Number(s.replace(',','.')):undefined

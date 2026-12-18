@@ -12,6 +12,8 @@ import {MobGuide,MobPreview,PackSize} from './farm-mob-guide'
 import {farmMobs} from './farm-mobs'
 import {clips,clipUrl,clipTime,largePulls} from './farm-videos'
 import {RunClock} from './run-clock'
+import {journalLink,type LogProfile} from './run-data'
+import {packCaption,type ClassFarm} from './class-model'
 import {Play,ExternalLink,Layers} from 'lucide-react'
 import {farms,packFarms,newFarms,latestFarms,types,stages,difficulty,purposes,material,farmBySlug,farmByTimer,results,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
@@ -50,7 +52,7 @@ function VideoLinks({f,preview=false}:{f:Place,preview?:boolean}){
   </a>)}
  </section>
 }
-function Mark({f,d,update,wide=false}:{f:Place,wide?:boolean}&Props){
+export function Mark({f,d,update,wide=false}:{f:Place,wide?:boolean}&Props){
  const fav=!!d[favKey(f)]
  return <button className={'farm-fav'+(wide?' wide':'')} onClick={()=>update({[favKey(f)]:!fav})} aria-pressed={fav}
   aria-label={(fav?'Убрать из избранного · ':'В избранное · ')+f.name} title={fav?'Убрать из избранного':'В избранное'}>
@@ -75,7 +77,18 @@ function Grade({f,kind}:{f:Place,kind:number}){
  const level=difficulty(f,kind)
  return <span className={'farm-grade gr'+level}>{stages[level]}</span>
 }
-function Details({f,d,update,close,q,kind,showMap}:{showMap:boolean,f:Place,close:()=>void,q:string,kind:number}&Props){
+function mapAccess(f:Place){
+ const access:Record<string,string>={
+  kroldok:'От Рог’мара езжай на северо-запад к пещере в скале западнее закрытых ворот.',
+  zul:'От Прибамбасска двигайся на северо-запад. Для вызова Газ’риллы понадобится Молот Зул’Фаррака.',
+  dalson:'От Бастиона двигайся на север к полям над Андоралом. Выбери край фермы, где нет игроков другой фракции.',
+  legashi:'На севере Азшары ищи сатиров у руин. Профессия не нужна.',
+  hearthglen:'Иди от лесопилки на север к поселению Алого ордена. Для богатых жил нужно горное дело 275.',
+  weeping:'Вход находится в скале на востоке зоны. Для малой ториевой жилы нужно горное дело 245, для богатой — 275.'
+ }
+ return access[f.slug]||f.access
+}
+export function Details({f,d,update,close,q,kind,showMap,scope,plan,approach}:{scope?:LogProfile,plan?:ClassFarm,approach?:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string,kind:number}&Props){
  const photo=useRef<HTMLDialogElement>(null)
  const shot=screenshots[f.slug]
  const dialog=useRef<HTMLDialogElement>(null)
@@ -108,7 +121,7 @@ function Details({f,d,update,close,q,kind,showMap}:{showMap:boolean,f:Place,clos
    <div className="farm-jumps" role="group" aria-label="Разделы маршрута">
     <button type="button" onClick={()=>openMap.current?.(false)}><Map size={15}/>Карта</button>
     <button type="button" onClick={()=>jump('.farm-hunt')}>{f.type===2?'Сбор':'Мобы'}</button>
-    <button type="button" onClick={()=>jump('.farm-dcols section')}>Этапы</button>
+    <button type="button" onClick={()=>jump(scope?'.class-approach':'.farm-dcols section')}>Этапы</button>
     <button type="button" onClick={()=>jump('.farm-dcols section:last-child')}>Добыча</button>
     <button type="button" onClick={()=>openMap.current?.(true)}><Wrench size={15}/>Ремонт</button>
    </div>
@@ -125,7 +138,7 @@ function Details({f,d,update,close,q,kind,showMap}:{showMap:boolean,f:Place,clos
     </div>
    </dialog>
    <div className="farm-banner"><View f={f}/><div>
-    <Grade f={f} kind={kind}/>
+    {scope?plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]} · {packCaption(plan.pack)}</span>:<span className="farm-grade gr1">Общая карта</span>:<Grade f={f} kind={kind}/>}
     <h2>{f.name}</h2><p>{f.targets}</p>
    </div></div>
    <div className="farm-detail">
@@ -134,41 +147,42 @@ function Details({f,d,update,close,q,kind,showMap}:{showMap:boolean,f:Place,clos
      <small>{region!==f.zone?region+' · ':''}{vendor.at.map(n=>n.toFixed(1).replace('.',',')).join(' / ')}</small>
      <strong>На карте <ChevronRight size={16}/></strong>
     </button>
-    <PullGuide f={f}/>
+    {scope?<div className="class-approach">{approach}</div>:<PullGuide f={f}/>}
+    {scope&&!!clips[f.slug]?.length&&<p className="fine">Видео показывает местность. Класс и размер группы в ролике могут отличаться.</p>}
     <VideoLinks f={f}/>
-    <MobGuide f={f} q={q}/>
+    <MobGuide f={f} q={q} shared={!!scope}/>
     <div id="farm-guide-map"><FarmMap f={f} d={d} update={update} openMap={openMap}/></div>
     <Way f={f}/>
-    <p>{f.access}</p>
+    <p>{scope?mapAccess(f):f.access}</p>
     <div className="farm-toolstrip">
-     <a className="trip-track" href={'#route/'+f.slug}><Footprints size={16}/>К этапам захода</a>
+     {scope?<button className="trip-track" type="button" onClick={()=>jump('.class-approach')}><Footprints size={16}/>К тактике</button>:<a className="trip-track" href={'#route/'+f.slug}><Footprints size={16}/>К этапам захода</a>}
      <Mark {...{f,d,update}} wide/>
      <button className="farm-tried" aria-pressed={tried} disabled={!!count} onClick={()=>update({[tryKey(f)]:!tried})}><Check size={16}/>{count?'Есть в журнале':tried?'Уже пробовал':'Отметить заход'}</button>
     </div>
-    <div className="farm-dcols">
-     <section>
+    <div className={scope?'farm-dcols class-loot':'farm-dcols'}>
+     {!scope&&<section>
       <h3><Footprints size={18}/>{largePulls[f.slug]?'Первый пробный заход':'Как пройти в соло'}</h3>
       <ol>{f.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
       <div className="farm-risk"><AlertTriangle size={17}/><span>{f.risk}</span></div>
       {f.video&&<div className="farm-orig"><a href="#route/monastery" className="link">Чек-лист монастыря</a></div>}
-     </section>
+     </section>}
      <section>
       <h3><PackageOpen size={19}/>Что забирать</h3>
       <ul>{f.loot.map(id=><li key={id}><a target="_blank" rel="noopener" href={detailUrl(id)}>
        <img alt="" width={33} height={33} src={'./gear/'+id+'.png'}/><span>{material[id]}</span>
-       {f.id===4&&known(d,id)&&<Check className="success" aria-label="Уже есть" size={16}/>}
+       {!scope&&f.id===4&&known(d,id)&&<Check className="success" aria-label="Уже есть" size={16}/>}
       </a></li>)}</ul>
       <p>{f.sell}</p>
-      {f.id===4&&<a href="#aoe" className="link farm-orig">Сверить с АоЕ-бисом</a>}
+      {!scope&&f.id===4&&<a href="#aoe" className="link farm-orig">Сверить с АоЕ-бисом</a>}
       {count>0&&<div className="farm-info"><strong>Твой результат · {gold(rate!)} з./ч</strong>Заходов {count} · {minutes} мин · {gold(net)} з. чистыми</div>}
      </section>
     </div>
-    <div className="farm-sources"><span>Источники</span>{f.links.map(([text,url])=><a className="link" key={url} href={url} rel="noopener" target="_blank">{text}</a>)}</div>
+    <div className="farm-sources"><span>Источники</span>{f.links.filter(([s])=>!scope||!/паладин/i.test(s)).map(([text,url])=><a className="link" key={url} href={url} rel="noopener" target="_blank">{text}</a>)}</div>
     <small>{f.pin&&'Координаты приблизительные. С аддоном TomTom вставь метку в чат, когда будешь в этой зоне. '}Добыча зависит от удачи. Часть карт и таблиц основана на данных классической версии.</small>
    </div>
    <div className="farm-dfoot">
-    <RunClock d={d} update={update} route farm={f}/>
-    {!timed&&<a className="link" href={'#journal/'+f.slug}><BookOpen size={16}/>Внести вручную</a>}
+    <RunClock scope={scope} d={d} update={update} route farm={f}/>
+    {!timed&&<a className="link" href={journalLink(scope,f.slug)}><BookOpen size={16}/>Внести вручную</a>}
    </div>
   </article>
  </dialog>

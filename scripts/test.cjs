@@ -9,6 +9,7 @@ const check=f=>{
   files.add(f)
 }
 async function test(){
+  await require('./class-test.cjs')()
   const {outputFiles}=esbuild.buildSync({
     stdin:{contents:['game','alternatives','bis-data','aoe-data','hands','farm-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','talent-data','trails','map-projection','store','universal-apl','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
@@ -362,7 +363,7 @@ async function test(){
   const restored=backup.parse(JSON.parse(copyOf(example))).data
   const damageRun={...example['run-test'],build:4,apl:35}
   assert.deepEqual(backup.parse(JSON.parse(copyOf({'run-damage':damageRun}))).data['run-damage'],damageRun)
-  assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:5}}))))
+  assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:8}}))))
   assert.deepEqual(restored,example)
   assert.equal(totals(restored).spent,5.4)
   assert.equal(totals(restored).runs.length,1)

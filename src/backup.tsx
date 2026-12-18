@@ -42,7 +42,7 @@ export function Backup({d,saved,restore}:{d:Data,saved:boolean,restore:(d:Data)=
         <h2 id="data-heading">Мои данные</h2>
         <button aria-label="Закрыть" onClick={()=>dialog.current?.close()}><X size={20}/></button>
       </div>
-      <p>{saved?'Прогресс хранится только в этом браузере. Перед очисткой данных или сменой устройства скачай копию.':'Сохранение недоступно. Скачай копию перед выходом.'}</p>
+      <p>{saved?'Отметки и журналы всех классов хранятся только в этом браузере. Перед очисткой данных или сменой устройства скачай копию.':'Сохранение недоступно. Скачай копию перед выходом.'}</p>
       <div className="data-actions">
         <button onClick={download}><Download size={18}/>Скачать копию</button>
         <button disabled={busy} onClick={()=>file.current?.click()}><Upload size={18}/>Загрузить копию</button>
@@ -52,7 +52,7 @@ export function Backup({d,saved,restore}:{d:Data,saved:boolean,restore:(d:Data)=
       }}/>
       {pending&&<section className="confirm-data">
         <b>Заменить текущий прогресс?</b>
-        <p>Копия от {new Date(pending.date).toLocaleString('ru-RU')} заменит все отметки, настройки и журнал. Записей в копии — {Object.keys(pending.data).filter(k=>k.startsWith('run-')).length}.</p>
+        <p>Копия от {new Date(pending.date).toLocaleString('ru-RU')} заменит отметки, настройки и журналы всех классов. Записей в копии — {Object.keys(pending.data).filter(k=>k.startsWith('run-')).length}.</p>
         <div className="data-actions">
           <button onClick={()=>preview(null)}>Отмена</button>
           <button onClick={()=>{

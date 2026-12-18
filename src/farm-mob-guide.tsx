@@ -39,7 +39,15 @@ function CopyMob({name}:{name:string}){
   {copied?<Check size={17} className="success"/>:<Copy size={16}/>}
  </button>
 }
-export function MobGuide({f,q}:{f:Place,q:string}){
+const generalTip=(s:string)=>s
+ .replace('Дождись подхода десяти мелких крабов и поставь «Освящение» у постамента.','Ориентир для волны мелких крабов — постамент. Подготовь умения заранее.')
+ .replace('перед щитом','перед собой')
+ .replace('вне «Освящения»','в стороне')
+ .replace('пока дозорные стоят на «Освящении»','пока остальные ещё подходят')
+ .replace('Разверни щит ко всей группе','Развернись к группе')
+ .replace('вместе с пиратами на «Освящении»','вместе с пиратами')
+ .replace('Разверни щит к группе','Развернись к группе')
+export function MobGuide({f,q,shared=false}:{f:Place,q:string,shared?:boolean}){
  const list=farmMobs(f.slug)
  if(!list.length)return <div className="farm-hunt farm-resource"><Gathering f={f}/></div>
  const selected=pick(list,q)
@@ -54,9 +62,9 @@ export function MobGuide({f,q}:{f:Place,q:string}){
     <div><b className={m.role==='Босс'?'hunt-boss':m.role==='Основная цель'?'hunt-main':m.role==='По пути'?'':'hunt-danger'}>{m.role}</b>
      <span>{/^\d/.test(m.level)?'Ур. '+m.level:m.level}</span></div>
    </div>
-   <p>{m.tip}</p>
+   <p>{shared?generalTip(m.tip):m.tip}</p>
   </li>)}</ul>
-  <FarmValue f={f}/>
+  <FarmValue f={f} shared={shared}/>
  </section>
 }
 type Camp=NonNullable<(typeof camps)[string]>
@@ -65,12 +73,12 @@ function estimate(camp:Camp){
  const amount=goldPerHundred(camp)
  return amount===null?null:'≈ '+amount.toLocaleString('ru-RU',{maximumFractionDigits:1})+' з. за 100 мобов'
 }
-function FarmValue({f}:{f:Place}){
+function FarmValue({f,shared}:{f:Place,shared:boolean}){
  const camp=camps[f.slug]
  if(!camp)return null
  const vendor=f.slug==='sorrow'?'монеты и продажа всей добычи торговцу':'только монеты и серые вещи'
  return <div className="farm-value">
-  <div><strong>Первая группа · {packLabel(camp)}</strong>{camp.source&&<a href={camp.source} className="link" target="_blank" rel="noopener">Как оценивали <ExternalLink size={13}/></a>}</div>
+  <div><strong>{shared?'Ценность добычи':<>Первая группа · {packLabel(camp)}</>}</strong>{camp.source&&<a href={camp.source} className="link" target="_blank" rel="noopener">Как оценивали <ExternalLink size={13}/></a>}</div>
   {camp.source?<p><b>{estimate(camp)}</b> · {vendor}. Оценка по данным классической версии до вычета расходов.{f.slug==='sorrow'&&' По тем же данным, на холме 50 точек появления нежити. Мобы возвращаются примерно через 5 минут.'}</p>:<p>Для этого места нет надёжной оценки за 100 мобов. Запусти таймер, чтобы сравнить доход со своими заходами.</p>}
   {camp.ah.length>0&&<div><span>Цены Орды · Европа PvP</span>{camp.ah.map(id=><a key={id} href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener">{material[id]} <ExternalLink size={12}/></a>)}</div>}
  </div>
