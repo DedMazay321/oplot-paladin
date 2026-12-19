@@ -1,24 +1,29 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,ChevronDown,ExternalLink,Copy,X,Coins,PackageCheck,SlidersHorizontal,Undo2,ShieldCheck,Map as MapIcon,MapPin,Layers} from 'lucide-react'
+import {Crown,Check,ChevronDown,ExternalLink,Copy,X,Coins,PackageCheck,SlidersHorizontal,Undo2,ShieldCheck,Map as MapIcon,MapPin,Layers} from 'lucide-react'
 import {gold,type Data,type Props} from './game'
 import {Box,Coin} from './ui'
 import {classItems} from './class-items'
+import {raidPlans,raidEntries,gearSets} from './raid-data'
+import {RaidList,RaidInfo,SetProgress,OtherSets,SetChange,wowItem,changeOwned} from './class-raids'
 import {bios,classLink,gearIcon,itemPage,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot,type KitItem} from './class-model'
 import {kitFor,gearRegion,dungeonMap} from './class-guide'
-import {hasKey,paidKey,chosenKey,classPrices,equipmentTotals,outfit,type OutfitRow} from './class-tools'
+import {hasKey,paidKey,chosenKey,classPrices,equipmentTotals,statView,outfit,type OutfitRow} from './class-tools'
 import {starter} from './class-starter'
 import {SearchField} from './class-routes'
 
 const nameClass=(i:KitItem)=>'cs-item-name quality-'+i.quality
 const value=(n:number)=>(n>0?'+':'')+gold(n)
 function Stats({item,other}:{item:KitItem,other?:KitItem}){
- const all=Array.from(new Set([...Object.keys(item.stats),...Object.keys(other?.stats||{})]))
+ const pair=[item.stats,other?.stats||{}]
+ const own=statView(pair[0],pair),equipped=statView(pair[1],pair)
+ const all=Array.from(new Set([...Object.keys(own),...Object.keys(equipped)]))
  return <>
  {all.length>0&&<div className="cs-statline">{all.map(k=>{
-  const n=item.stats[k]||0,delta=n-(other?.stats[k]||0)
-  return <span key={k} className={n===0?'gone':''}>{k} <b>{gold(n)}</b>
-   {other&&delta!==0&&<em className={delta>0?'success':'negative'}>{value(Math.round(delta*100)/100)}</em>}</span>
+  const n=own[k]||0,delta=n-(equipped[k]||0)
+  return <span key={k} className={n===0?'gone':''}>{k} <span className="rd-numbers"><b>{gold(n)}</b>
+   {other&&delta!==0&&<em className={delta>0?'success':'negative'}>{value(Math.round(delta*100)/100)}</em>}</span></span>
  })}</div>}
+ {item.speed&&<p className="rd-weapon">{item.hits&&<>Урон за удар {item.hits[0]}–{item.hits[1]} · </>}Скорость {item.speed.toFixed(2).replace('.',',')} сек.</p>}
  {item.effect&&<p>{item.effect}</p>}
  </>
 }
@@ -39,20 +44,22 @@ function Payment({d,update,id}:Props&{id:number}){
  </label>
 }
 type GearProps=Props&{hero:Hero,build:ClassBuild}
-function Compare({hero,d,update,build,row,close,match}:{row:OutfitRow,close:()=>void,match?:number}&GearProps){
+function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:OutfitRow,rows:OutfitRow[],close:()=>void,match?:number,raidView:boolean}&GearProps){
  const {id:current,options,slot,item}=row
  const ref=useRef<HTMLDialogElement>(null)
  const [compare,toggle]=useState(true)
+ const [filter,show]=useState(raidView?'raid':'all')
+ const hasRaid=options.some(i=>!!raidEntries[i])
+ const ordered=match&&options.includes(match)?[match,...options.filter(i=>i!==match)]:options
  const [notice,set]=useState('')
  useEffect(()=>{
   const el=ref.current!
   el.showModal()
-  if(match&&match!==current)el.querySelector<HTMLElement>('[data-item="'+match+'"]')?.scrollIntoView({block:'center'})
   return ()=>el.close()
  },[])
  const own=(id:number)=>!!d[hasKey(id)]
  const choose=(id:number,take=false)=>{
-  update({[chosenKey(build.id,slot)]:id===options[0]?null:id,...(take?{[hasKey(id)]:true}:{})})
+  update({[chosenKey(build.id,slot)]:id===options[0]?null:id,...(take?changeOwned(d,id,true):{})})
   set((take?'Получено · ':'Выбрано · ')+classItems[id].name)
  }
  return <dialog className="cs-compare" ref={ref} aria-label={'Замены · '+slotLabel(hero,slot)}
@@ -65,13 +72,20 @@ function Compare({hero,d,update,build,row,close,match}:{row:OutfitRow,close:()=>
    </div>
    <div className="cs-modal-content">
     <p className="cs-note">В комплекте <strong className={nameClass(item)}>{item.name}</strong>. {compare?'Цветные числа показывают изменение характеристик при замене.':''}</p>
-    {options.map((id,i)=>{
+    {hasRaid&&<div className="cs-chips rd-compare-tabs" role="group" aria-label="Источники замен">
+     <button aria-pressed={filter==='all'} onClick={()=>show('all')}>Все · {options.length}</button>
+     <button aria-pressed={filter==='pre'} onClick={()=>show('pre')}>До рейдов</button>
+     <button aria-pressed={filter==='raid'} onClick={()=>show('raid')}>Из рейдов · {options.filter(i=>!!raidEntries[i]).length}</button>
+    </div>}
+    <small className="rd-units">Меткость, критический удар, скорость, мастерство, парирование, уклонение и шанс блока указаны в единицах рейтинга. Показатель блокирования — поглощаемый урон.</small>
+    {ordered.filter(i=>filter==='all'||(filter==='raid'?!!raidEntries[i]:!raidEntries[i]&&classItems[i].category!=='Другая фаза')).map(id=>{
+     const raid=raidEntries[id]
      const x=classItems[id],chosen=current===id,have=own(id)
      return <article className={'cs-option'+(chosen?' chosen':'')+(match===id?' matched':'')} key={id} data-item={id}>
       <div className="cs-option-top">
        <img alt="" width={49} height={49} src={gearIcon(x)}/>
-       <div><small>{[i===0?'Основной вариант':'Замена',starter[hero][build.id][slot]===id&&'Без покупок',chosen&&'В комплекте'].filter(Boolean).join(' · ')}</small>
-        <a className={nameClass(x)} href={itemPage(id)} target="_blank" rel="noopener noreferrer">{x.name} <ExternalLink size={14}/></a>
+       <div><small>{[raid?'Рейдовая замена':options[0]===id?'Основной вариант':'Замена',starter[hero][build.id][slot]===id&&'Без покупок',chosen&&'В комплекте'].filter(Boolean).join(' · ')}</small>
+        <a className={nameClass(x)} href={raid?wowItem(id):itemPage(id)} target="_blank" rel="noopener noreferrer">{x.name} <ExternalLink size={14}/></a>
         <small>{x.kind} · Ур. предмета {x.level} · {x.bind===1?'Персональный при получении':'Персональный при надевании'}</small>
        </div>
       </div>
@@ -79,6 +93,8 @@ function Compare({hero,d,update,build,row,close,match}:{row:OutfitRow,close:()=>
       <div className="cs-source"><b>{x.category}</b><span>{x.source}</span>
        {dungeonMap(x)&&<a className="link" href={classLink(hero,build.id,'farm',dungeonMap(x))}><MapIcon size={14}/>Карта подземелья</a>}
        {x.bind===2&&<a className="link" href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener noreferrer">Аукцион <ExternalLink size={13}/></a>}</div>
+      {raid&&<RaidInfo {...{id,hero,d,update,build,slot}}/>}
+      <SetChange {...{id,rows,slot}}/>
       <div className="cs-option-footer">
        {!chosen&&<button className="cs-btn" onClick={()=>choose(id)}>{have?'Выбрать полученную':'Выбрать'}</button>}
        <button className="cs-btn" aria-pressed={have} onClick={()=>{
@@ -99,7 +115,9 @@ function Compare({hero,d,update,build,row,close,match}:{row:OutfitRow,close:()=>
 export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  const b=bios[hero],kit=kitFor(hero,build.id),entry=starter[hero][build.id]
  const rows=outfit(d,kit,classItems)
- const [slot,idText]=focus.split('~')
+ const parts=focus.split('~'),raidView=parts[0]==='raids'
+ const [slot,idText]=raidView?parts.slice(1):parts
+ const plan=raidPlans[hero][build.id]
  const open=rows.find(row=>row.slot===slot)
  const [q,setQ]=useState(''),[source,setSource]=useState(''),[missing,limit]=useState(false)
  const [confirm,ask]=useState<''|'base'|'drop'>(''),[undo,revert]=useState<Data>(),[notice,setNotice]=useState('')
@@ -113,7 +131,7 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  const categories=Array.from(new Set(rows.flatMap(r=>r.options.map(i=>classItems[i].category))))
  const matches=(s:Slot,id:number)=>{
   const x=classItems[id]
-  return (!source||source===x.category)&&matchesWords(wordsFor(q),[slotLabel(hero,s),id,x.name,x.source,x.kind,x.category,x.effect,...Object.keys(x.stats)])
+  return (!source||source===x.category)&&matchesWords(wordsFor(q),[slotLabel(hero,s),id,x.name,x.source,x.kind,x.category,x.effect,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,...Object.keys(x.stats)])
  }
  const list=rows.filter(r=>(!missing||!r.have)&&r.options.some(i=>matches(r.slot,i)))
  const pick=(r:OutfitRow)=>matches(r.slot,r.id)?r.id:r.options.find(i=>matches(r.slot,i))!
@@ -144,10 +162,15 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
   const s=[b.name+' · '+build.name,...missingRows.map(r=>slotLabel(hero,r.slot)+' — '+r.item.name+' · '+r.item.source)].join('\n')
   try{await navigator.clipboard.writeText(s);mark(true)}catch{window.prompt('Скопируй список',s)}
  }
- function close(){if(fromList.current)window.history.back();else window.location.replace(classLink(hero,kit.id))}
+ function close(){if(fromList.current)window.history.back();else window.location.replace(classLink(hero,kit.id,'gear',raidView?'raids':''))}
  return <div className="cs-gear">
+  <nav className="rd-nav" aria-label="Разделы экипировки">
+   <a aria-current={!raidView?'page':undefined} href={classLink(hero,build.id)}><ShieldCheck size={18}/>Мой комплект</a>
+   <a aria-current={raidView?'page':undefined} href={classLink(hero,build.id,'gear','raids')}><Crown size={18}/>Рейдовые замены <span>{Object.values(plan.items).flat().length}</span></a>
+  </nav>
+  {raidView?<RaidList {...{hero,d,update,build,rows}} onOpen={()=>{fromList.current=true}}/>:<>
   <div className="cs-block-title">
-   <h2>Экипировка до рейдов</h2>
+   <h2>{rows.some(r=>raidEntries[r.id])?'Выбранная экипировка':'Экипировка до рейдов'}</h2>
    <button className="link" onClick={()=>void copy()} disabled={!todo.length}>{copied?<Check size={16}/>:<Copy size={16}/>}{copied?'Список скопирован':todo.length?'Скопировать недостающее':'Всё собрано'}</button>
   </div>
   <div className="cs-gearlayout">
@@ -172,12 +195,12 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
       const match=pick(r)
       const x=classItems[match],same=match===r.id
       return <div key={r.slot} className={'cs-kitrow'+(r.have?' have':'')}>
-       <Box label={'Получено · '+r.item.name} checked={r.have} toggle={()=>update({[hasKey(r.id)]:r.have?null:true})}/>
+       <Box label={'Получено · '+r.item.name} checked={r.have} toggle={()=>update(changeOwned(d,r.id,!r.have))}/>
        <a href={classLink(hero,kit.id,'gear',r.slot+(same?'':'~'+match))} aria-label={slotLabel(hero,r.slot)+' · '+r.item.name+' · замены'}
         onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){fromList.current=true;revert(undefined);ask('')}}}>
         <span className="cs-kitname">
          <img width={43} height={43} src={gearIcon(r.item)} alt=""/>
-         <span><small>{slotLabel(hero,r.slot)}{r.id!==r.options[0]?' · Замена':''}{r.have&&Number(d[paidKey(r.id)])>0?' · '+gold(Number(d[paidKey(r.id)]))+' з.':''}</small>
+         <span><small>{slotLabel(hero,r.slot)}{raidEntries[r.id]?' · Рейд':r.id!==r.options[0]?' · Замена':''}{r.have&&Number(d[paidKey(r.id)])>0?' · '+gold(Number(d[paidKey(r.id)]))+' з.':''}</small>
           <strong className={nameClass(r.item)}>{r.item.name}</strong></span>
         </span>
         <span className="cs-kitsource">{same?r.item.source:<><b>В заменах · {x.name}</b> {x.source}</>}</span>
@@ -206,6 +229,14 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
      <p>Открой строку, чтобы сравнить замены и указать цену. Вариант «Без покупок» состоит из добычи и наград за задания. Для части вещей нужна группа.</p>}
     </section>
     <section className="panel cs-panel">
+     <h3><Crown size={17}/>Рейдовые замены</h3>
+     <p>{plan.tip}</p>
+     <a className="link" href={classLink(hero,build.id,'gear','raids')}>Вещи по боссам и жетоны Т1</a>
+    </section>
+    {rows.some(r=>raidEntries[r.id]?.set===plan.tier)&&<SetProgress id={plan.tier} {...{d,rows}}/>}
+    {plan.tier===2108&&<SetProgress id={2135} {...{d,rows}}/>}
+    <OtherSets {...{rows,d}}/>
+    <section className="panel cs-panel">
      <h3><SlidersHorizontal size={17}/>Приоритеты</h3>
      <ol>{kit.priorities.map(p=><li key={p}>{p}</li>)}</ol>
      {kit.note&&<p>{kit.note}</p>}
@@ -215,10 +246,11 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
     <details className="panel cs-panel">
      <summary>Характеристики комплекта</summary>
      <div className="cs-totals">{Object.entries(stats).map(([name,n])=><div key={name}><span>{name}</span><b>{gold(n)}</b></div>)}</div>
-     <p>Сумма постоянных показателей всех выбранных вещей. Значения рейтингов указаны в единицах. Эффекты, комплекты, таланты и чары в расчёт не входят.</p>
+     <p>Сумма характеристик вещей без талантов, чар, срабатываний и бонусов комплектов. Общая сила заклинаний входит и в урон, и в лечение, когда эти показатели показаны отдельно. Бонусы против отдельных типов врагов действуют только на них.</p>
     </details>
    </div>
   </div>
-  {open&&<Compare key={open.slot} row={open} {...{d,update,hero,build,close}} match={Number(idText)||undefined}/>}
+  </>}
+  {open&&<Compare key={open.slot} row={open} {...{d,update,hero,build,close,rows,raidView}} match={Number(idText)||undefined}/>}
  </div>
 }

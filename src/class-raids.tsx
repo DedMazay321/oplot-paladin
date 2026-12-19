@@ -1,0 +1,233 @@
+import {useEffect,useState} from 'react'
+import {Check,ChevronDown,ChevronRight,Copy,Crown,ExternalLink,PackageCheck,Star,Ticket,Users} from 'lucide-react'
+import {gold,type Data,type Props} from './game'
+import {Box} from './ui'
+import {classItems} from './class-items'
+import {classLink,gearIcon,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot} from './class-model'
+import {hasKey,changeForStat,type OutfitRow} from './class-tools'
+import {bosses,gearSets,raidPlans,raidEntries,raids,raidSizes,raidSource,bonusSource,tierSource,tierQuest,setFor,palNotes} from './raid-data'
+import {SearchField} from './class-routes'
+
+const wantKey=(id:number)=>'raid-want-'+id
+const tokenKey=(id:number)=>'raid-token-'+id
+const headRewards=[18403,18404,18406]
+const headUsed=(d:Data,id:number)=>headRewards.find(i=>i!==id&&d[hasKey(i)])
+export const wowItem=(id:number)=>'https://www.wowhead.com/forever/ru/item='+id
+const src=(boss:number)=>raidSource+'#'+bosses[boss].fragment
+const external={target:'_blank',rel:'noopener noreferrer'}
+type RaidProps=Props&{hero:Hero,build:ClassBuild,rows:OutfitRow[]}
+
+export function changeOwned(d:Data,id:number,have:boolean):Data{
+ const token=raidEntries[id]?.token
+ return {[hasKey(id)]:have||null,...(have&&token&&d[tokenKey(token)]?{[tokenKey(token)]:null}:{})}
+}
+function setCount(rows:OutfitRow[],set:number){return rows.filter(r=>setFor[r.id]===set).length}
+function setLoss(rows:OutfitRow[],current:number,target:number){
+ const group=setFor[current]
+ if(!group||group===setFor[target])return
+ const count=setCount(rows,group)
+ if(gearSets[group].bonuses[count])return 'Без бонуса за '+count+' ч. · '+gearSets[group].name
+}
+export function SetChange({id,rows,slot}:{id:number,rows:OutfitRow[],slot:Slot}){
+ const oldId=rows.find(r=>r.slot===slot)!.id
+ const before=setFor[oldId],after=setFor[id]
+ if(before===after)return null
+ return <>{[before,after].filter(Boolean).map(set=>{
+  const x=gearSets[set],count=setCount(rows,set),next=count+(set===after?1:-1)
+  const bonus=x.bonuses[Math.max(next,count)]
+  return <div key={set} className={'rd-set-change'+(bonus?next<count?' loss':' gain':'')}>
+   <b>{x.name} · {count} → {next}</b>
+   {bonus&&<span>{next<count?'Потеряешь бонус за ':'Откроешь бонус за '}{Math.max(next,count)} ч. {bonus}</span>}
+  </div>
+ })}</>
+}
+function Wish({id,d,update}:Props&{id:number}){
+ const active=!!d[wantKey(id)]
+ return <button className="rd-star" aria-label={(active?'Убрать из целей · ':'Добавить в цели · ')+classItems[id].name}
+  title={active?'Убрать из целей':'Добавить в цели'} aria-pressed={active} onClick={()=>update({[wantKey(id)]:active?null:true})}>
+  <Star size={17} fill={active?'currentColor':'none'}/>
+ </button>
+}
+export function RaidInfo({hero,build,id,d,update,slot}:Omit<RaidProps,'rows'>&{id:number,slot:Slot}){
+ const e=raidEntries[id],have=!!d[hasKey(id)]
+ if(!e)return null
+ const {boss,token,quest}=e,used=quest&&headUsed(d,id)
+ const info=hero==='paladin'&&['solo','protection'].includes(build.id)?palNotes[id]?.[build.id==='solo'?0:1]:undefined
+ const ready=!!token&&!!d[tokenKey(token)]
+ return <div className="rd-info">
+  {info&&<p>{info}</p>}
+  {!!token&&<>
+   <div className="rd-token"><img src={'./classes/items/'+e.tokenIcon+'.png'} width={32} height={32} alt=""/>
+    <a className="link" {...external} href={wowItem(token)}>{e.tokenName}<ExternalLink size={13}/></a>
+    {!have&&<button className="cs-btn" aria-pressed={ready} onClick={()=>update({[tokenKey(token)]:ready?null:true})}>
+     {ready?<Check size={15}/>:<Ticket size={15}/>}Жетон в сумке</button>}
+   </div>
+   <p>Положи жетон в сумку. На горе Хиджал у почтового ящика возле башни найди <a className="link" {...external} href="https://www.wowhead.com/forever/ru/npc=268044">Лорена Рейвенлока</a> (68,6 / 47,6) и возьми задание.</p>
+   <p>{tierQuest[slot]} Вернись и выбери «{classItems[id].name}» из комплекта «{gearSets[e.set!].name}».</p>
+   {!have&&ready&&<small>Один жетон подходит нескольким специализациям. Получение вещи снимет отметку о жетоне.</small>}
+  </>}
+  {quest&&<p>За голову Ониксии Орда получает задание «Победа Орды». После Тралла поговори с Властителем Рунтаком в Долине Силы. В задании <a className="link" {...external} href="https://www.wowhead.com/forever/ru/quest=7491">«На виду у всех»</a> можно выбрать только одну награду.</p>}
+  {used&&<strong className="negative">Уже отмечена другая награда за голову Ониксии — {classItems[used].name}.</strong>}
+  {e.translated&&<small>Рабочий перевод названия. Для поиска используй номер предмета {id}.</small>}
+  <div className="rd-links">
+   <Wish id={id} {...{d,update}}/><a className="link" {...external} href={src(boss)}>Таблица добычи<ExternalLink size={13}/></a>
+   {token&&<a className="link" {...external} href={tierSource}>Задания Т1<ExternalLink size={13}/></a>}
+  </div>
+ </div>
+}
+
+export function SetProgress({rows,id,d}:{rows:OutfitRow[],id:number,d:Data}){
+ const options=rows.flatMap(r=>r.options).filter(i=>setFor[i]===id)
+ const plan=setCount(rows,id)
+ const relevant=rows.filter(r=>r.options.some(i=>setFor[i]===id))
+ const got=relevant.filter(r=>r.options.some(i=>setFor[i]===id&&!!d[hasKey(i)])).length
+ const have=rows.filter(r=>setFor[r.id]===id&&r.have).length
+ const set=gearSets[id]
+ if(!set||!options.length)return null
+ return <details className="rd-set panel" open={plan>0||got>0}>
+  <summary><span><b>{set.name}</b><small>Выбрано {plan} · Есть в {got} из {relevant.length} яч.</small></span><ChevronDown size={16}/></summary>
+  <div className="rd-set-body">
+   <div className="rd-set-icons">{options.map(i=><img key={i} alt={classItems[i].name} title={classItems[i].name+(d[hasKey(i)]?' · Получено':'')} width={34} height={34}
+    className={(rows.some(r=>r.id===i)?'selected ':'')+(d[hasKey(i)]?'got':'')} src={gearIcon(classItems[i])}/>)}</div>
+   <p>Выбрано и получено · {have}. Золотым отмечены бонусы плана, зелёным — бонусы уже полученных частей плана.</p>
+   {Object.entries(set.bonuses).map(([v,t])=><div key={v} className={'rd-bonus '+(have>=+v?'success':plan>=+v?'rd-planned':'')}><b>{v}</b><span>{t}</span></div>)}
+   <a className="link" href={id>=2098&&id<=2115?bonusSource:'https://www.wowhead.com/forever/ru/item-set='+id} {...external}>Бонусы комплекта <ExternalLink size={13}/></a>
+  </div>
+ </details>
+}
+export function OtherSets({rows,d}:{rows:OutfitRow[],d:Data}){
+ const used=Array.from(new Set(rows.map(r=>setFor[r.id]))).filter(id=>id&&id<2098&&setCount(rows,id)>=2)
+ return <>{used.map(id=><SetProgress key={id} {...{rows,id,d}}/>)}</>
+}
+type Target={id:number,slot:Slot,current:number,boss:number}
+export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=>void}){
+ const [group,change]=useState(-1),[q,setQ]=useState(''),[slot,pick]=useState('')
+ const [stat,chooseStat]=useState('')
+ const [missing,limit]=useState(false),[tier,onlySet]=useState(false),[stars,onlyStars]=useState(false)
+ const [copied,mark]=useState(false)
+ useEffect(()=>{if(copied){const timer=setTimeout(()=>mark(false),2200);return ()=>clearTimeout(timer)}},[copied])
+ const plan=raidPlans[hero][build.id]
+ const list:Target[]=rows.flatMap(r=>(plan.items[r.slot]||[]).map(id=>({id,slot:r.slot,current:r.id,boss:raidEntries[id].boss})))
+ const all=list.filter(x=>d[hasKey(x.id)]).length
+ const fields=new Set(list.flatMap(x=>Object.keys(classItems[x.id].stats)))
+ if(fields.has('Сила заклинаний')){
+  fields.add('Магическое лечение')
+  fields.add('Урон от заклинаний')
+ }
+ if(build.role==='ranged')fields.add('Сила атаки дальнего боя')
+ const gain=(x:Target,key=stat)=>changeForStat(classItems[x.current],classItems[x.id],key)
+ const useful=[...fields].filter(k=>list.some(x=>gain(x,k).gain>0)).sort((a,b)=>a.localeCompare(b,'ru'))
+ const wanted=list.filter(x=>d[wantKey(x.id)]).length
+ const link=(x:Target)=>classLink(hero,build.id,'gear','raids~'+x.slot+'~'+x.id)
+ const matches=list.filter(x=>{
+  const i=classItems[x.id],e=raidEntries[x.id]
+  return (!stat||gain(x).gain>0)&&(!missing||!d[hasKey(x.id)])&&(!tier||!!e.token)&&(!stars||d[wantKey(x.id)])&&(!slot||slot===x.slot)&&
+   matchesWords(wordsFor(q),[x.id,slotLabel(hero,x.slot),i.name,i.kind,i.source,i.effect,e.tokenName,e.token,e.set&&gearSets[e.set].name,...Object.keys(i.stats)])
+ })
+ const visible=matches.filter(t=>group<0||bosses[t.boss].raid===group).sort((a,b)=>a.boss-b.boss)
+ const top=stat?visible.reduce<Target|undefined>((best,x)=>!best||gain(x).gain>gain(best).gain?x:best,undefined):undefined
+ const reset=()=>{setQ('');pick('');chooseStat('');change(-1);limit(false);onlySet(false);onlyStars(false)}
+ async function copy(){
+  const s=['Добыча · '+build.name,...visible.map(x=>[classItems[x.id].source,slotLabel(hero,x.slot),classItems[x.id].name,raidEntries[x.id].tokenName].filter(Boolean).join(' — '))].join('\n')
+  try{await navigator.clipboard.writeText(s);mark(true)}catch{window.prompt('Скопируй список',s)}
+ }
+ return <div className="rd-list">
+  <div className="rd-head panel">
+   <div className="rd-prose">
+    <h3><Crown size={18}/>С чего начать</h3><p>{plan.tip}</p>
+   </div>
+   <div className="rd-top">{plan.first.map(id=>{
+    const i=classItems[id],x=list.find(t=>t.id===id)!
+    return <a key={id} href={link(x)} onClick={onOpen}><img alt="" src={gearIcon(i)} width={42} height={42}/>
+     <span><strong className={'quality-'+i.quality}>{i.name}</strong><small>{bosses[x.boss].name}</small></span>
+     {d[hasKey(id)]?<Check size={16} className="success"/>:<ChevronRight size={15}/>}</a>
+   })}</div>
+  </div>
+  <div className="rd-layout"><div>
+   <div className="rd-tabs" role="group" aria-label="Рейды">
+    {['Все рейды',...raids].map((r,k)=>{
+     const n=k-1,count=n<0?matches.length:matches.filter(t=>bosses[t.boss].raid===n).length
+     return <button key={r} aria-pressed={n===group} onClick={()=>change(n)}>{r} <b>{count}</b></button>
+    })}
+   </div>
+   <div className="cs-filterbar rd-filter">
+    <SearchField value={q} label="Вещь, босс, жетон или характеристика" change={setQ}/>
+    <label className="cs-select"><select aria-label="Слот для рейдовой замены" value={slot} onChange={e=>pick(e.target.value)}>
+     <option value="">Все слоты</option>
+     {rows.filter(r=>plan.items[r.slot]?.length).map(r=><option key={r.slot} value={r.slot}>{slotLabel(hero,r.slot)}</option>)}
+    </select><ChevronDown size={16}/></label>
+    <label className="cs-select rd-sort"><select aria-label="Что повысить" title={stat||'Что повысить'} value={stat} onChange={e=>chooseStat(e.target.value)}>
+     <option value="">Что повысить</option>
+     {stat&&!useful.includes(stat)&&<option value={stat}>{stat}</option>}
+     {useful.map(k=><option key={k} value={k}>{k}</option>)}
+    </select><ChevronDown size={16}/></label>
+   </div>
+   <div className="rd-limits cs-chips">
+    <button aria-pressed={stars} onClick={()=>onlyStars(!stars)}><Star size={15}/>Мои цели · {wanted}</button>
+    <button aria-pressed={tier} onClick={()=>onlySet(!tier)}>Только Т1</button>
+    <button aria-pressed={missing} onClick={()=>limit(!missing)}>Ещё нет</button>
+    <button className="link" disabled={!visible.length} onClick={()=>void copy()}>{copied?<Check size={15}/>:<Copy size={15}/>}{copied?'Скопировано':'Список'} · {visible.length}</button>
+   </div>
+   {stat&&<div className="rd-tally" role="status">
+    <div><strong>{stat} · с прибавкой {visible.length}</strong><button className="link" onClick={()=>chooseStat('')}>Убрать параметр</button></div>
+    {top&&<a href={link(top)} onClick={onOpen}>
+     <img src={gearIcon(classItems[top.id])} width={34} height={34} alt=""/>
+     <span>Наибольшая прибавка · <strong className="success">+{gold(gain(top).gain)}</strong><br/>{classItems[top.id].name} вместо «{classItems[top.current].name}»</span><ChevronRight size={16}/>
+    </a>}
+    <small>Сравнение с выбранной вещью в том же слоте. Учитываются постоянные характеристики, включая общие бонусы к выбранной школе магии. Эффекты при срабатывании и комплекты оцени отдельно.</small>
+   </div>}
+   {!visible.length&&<div className="panel cs-empty"><PackageCheck size={22}/><p>{stars&&!wanted?'Поставь звезду рядом с нужной вещью. Она появится в твоих целях.':'По таким условиям предметов нет.'}</p><button className="link" onClick={reset}>Сбросить фильтры</button></div>}
+   {raids.map((r,n)=>{
+    const targets=visible.filter(x=>bosses[x.boss].raid===n)
+    if(!targets.length)return null
+    return <section className="rd-raid panel" key={r}>
+     <div className="rd-raid-name"><h3>{r}</h3><span><Users size={15}/>{raidSizes[n]} игроков</span></div>
+     {targets.map((x,j)=>{
+      const {id,boss,slot:s,current}=x,i=classItems[id],e=raidEntries[id],owned=!!d[hasKey(id)]
+      const used=e.quest&&headUsed(d,id)
+      const delta=stat&&gain(x),loss=setLoss(rows,current,id)
+      return <div key={id}>
+       {boss!==targets[j-1]?.boss&&<a className="rd-boss" href={src(boss)} {...external}>{bosses[boss].name}{boss===21?' · тайник':''}<ExternalLink size={13}/></a>}
+       <div className={'rd-row'+(owned?' got':'')}>
+        <Box label={'Получено · '+i.name} checked={owned} toggle={()=>update(changeOwned(d,id,!owned))}/>
+        <a href={link(x)} onClick={onOpen} aria-label={'Сравнить · '+i.name+' · '+slotLabel(hero,s)}>
+         <img width={42} height={42} src={gearIcon(i)} alt="" loading="lazy"/>
+         <span><small>{slotLabel(hero,s)} · {i.kind} · ур. {i.level}</small><strong className={'quality-'+i.quality}>{i.name}</strong>
+          {e.token&&<small className={d[tokenKey(e.token)]?'success':'rd-gold'}>{d[tokenKey(e.token)]?'Жетон в сумке · ':''}Т1 · {e.tokenName}</small>}
+          {e.quest&&<small className={used?'negative':'rd-gold'}>{used?'Уже выбрана другая награда':'За голову Ониксии · одна награда на выбор'}</small>}
+          {e.translated&&<small>Рабочий перевод · № {id}</small>}
+          {delta&&<small className="rd-rise">{stat} · <b>{gold(delta.before)} → {gold(delta.after)} (+{gold(delta.gain)})</b></small>}
+          {loss&&<small className="rd-loss">{loss}</small>}
+         </span>
+         <span className="rd-compare">{id===current?'В комплекте':'Сравнить'}<ChevronRight size={15}/></span>
+        </a>
+        <Wish {...{id,d,update}}/>
+       </div>
+      </div>
+     })}
+    </section>
+   })}
+  </div>
+  <aside className="cs-side">
+   <section className="panel cs-panel rd-help">
+    <h3>Добыча · {all} из {list.length}</h3>
+    <progress value={all} max={list.length} aria-label="Получено рейдовых вариантов"/>
+    <p>Это варианты замены по роли. Собирать все вещи не нужно. Нажми на название, чтобы сравнить с выбранной вещью и узнать, как получить замену.</p>
+    <p>Выбери «Что повысить», чтобы найти прибавку к отдельной характеристике. Для блокирования есть два показателя — рейтинг шанса и величина поглощения.</p>
+    <p>Звезда добавляет цель. Галочка отмечает добычу и сохраняет текущий комплект.</p>
+   </section>
+   <SetProgress id={plan.tier} {...{rows,d}}/>
+   {plan.tier===2108&&<SetProgress id={2135} {...{rows,d}}/>}
+   <OtherSets {...{rows,d}}/>
+   <div className="panel cs-panel rd-refs">
+    <h3>Первая фаза</h3>
+    <p>Требуется рейдовая группа. Размер указан у каждого рейда. Чтобы получить часть Т1, забери жетон и выполни задание.</p>
+    <a className="link" href="https://github.com/wowsims/forever/blob/master/assets/database/db.json" {...external}>Параметры вещей · WoWSims <ExternalLink size={13}/></a>
+    <a className="link" href="https://www.wowhead.com/news/over-350-items-buffed-from-onyxia-barrow-deeps-hyjal-summit-in-wow-forever-384226" {...external}>Изменения вещей <ExternalLink size={13}/></a>
+    <a className="link" href={raidSource} {...external}>Добыча по боссам <ExternalLink size={13}/></a>
+    <a className="link" href={tierSource} {...external}>Как обменять жетон <ExternalLink size={13}/></a>
+    <a className="link" href="https://worldofwarcraft.blizzard.com/en-us/news/24320506/" {...external}>Расписание рейдов <ExternalLink size={13}/></a>
+   </div>
+  </aside></div>
+ </div>
+}

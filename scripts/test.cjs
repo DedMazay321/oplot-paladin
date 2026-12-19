@@ -11,7 +11,7 @@ const check=f=>{
 async function test(){
   await require('./class-test.cjs')()
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','farm-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
+    stdin:{contents:['game','farm-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -28,6 +28,14 @@ async function test(){
     const shot=shots[f.slug]
     assert(shot.caption&&shot.credit&&new URL(shot.source).protocol==='https:',f.slug)
     assert(shot.focus>=0&&shot.focus<=100)
+    if(data.gatherTrails[f.slug]){
+     const file='maps/'+data.gatherTrails[f.slug].image
+     assert.equal(data.shotPath(f.slug),'./'+file)
+     check(file)
+     const bytes=fs.readFileSync(path.join(folder,file))
+     assert.equal(bytes.toString('ascii',8,12),'WEBP')
+     continue
+    }
     const file='locations/'+f.slug+'.jpg'
     assert.equal(data.shotPath(f.slug),'./'+file)
     check(file)
@@ -42,12 +50,63 @@ async function test(){
     const text=fs.readFileSync(path.join(folder,bundle),'utf8')
     assert(!/(?:solo-atlas|farm-(?:camps|discovery|expeditions|pulls|routes|videos))\.png/.test(text))
   }
-  console.log('OK • проверены отдельные скриншоты и источники для всех маршрутов · '+seen.size+'')
-  assert.equal(farms.length,100)
-  const batch=farms.slice(71).map(f=>f.slug)
+  console.log('OK • проверены отдельные игровые кадры с источниками · '+seen.size+'')
+  assert.equal(seen.size,100)
+  assert.equal(farms.length,159)
+  assert.equal(data.gatheredPlaces.length,59)
+  assert.equal(Object.keys(data.gatherFor).length,60)
+  assert.equal(find('',10).length,30)
+  assert.equal(find('',11).length,30)
+  assert.deepEqual(find('Конелист',10),['herb-hyjal'])
+  assert.deepEqual(find('Тяжелая ториевая руда',11),['heavy-hyjal'])
+  assert(find('Серебряная руда',11).includes('iron'))
+  assert(find('Остров Зефрис',11).includes('copper-zephras'))
+  assert.equal(data.farmBySlug('iron').id,15)
+  assert.equal(data.farmBySlug('herb-tirisfal').id,103)
+  assert.equal(new Set(farms.map(f=>f.id)).size,159)
+  let marks=0
+  const checkedMarkers=new Set()
+  for(const [slug,info] of Object.entries(data.gatherFor)){
+   const f=data.farmBySlug(slug)
+   assert(f.type===2&&info.items[0].skill===info.skill)
+   assert.equal(timerId(logName(f)),f.id)
+   assert.equal(timerLocation({timer:Date.now(),timerFarm:f.id}),logName(f))
+   assert(f.links.length>=2&&f.steps.length>=3&&f.risk&&info.tip&&f.pin,slug)
+   assert.ok(info.other,slug)
+   if(info.other){
+    assert.notEqual(info.kind,data.gatherFor[info.other].kind)
+    assert.equal(info.map,data.gatherFor[info.other].map)
+   }
+   for(const node of info.items){
+    assert(node.skill>=1&&node.skill<=300&&f.loot.includes(node.itemId),slug+' '+node.name)
+    const points=data.nodePoints(info,node)
+    assert(points.length&&points.every(p=>p.length===2&&p.every(n=>n>0&&n<100)),slug+' '+node.name)
+    if(!checkedMarkers.has(points)){
+     checkedMarkers.add(points)
+     marks+=points.length
+    }
+    assert.equal(node.item,data.material[node.itemId],slug)
+   }
+   const t=itineraries[slug][0]
+   assert.equal(t.image,info.map+'.webp')
+   assert(t.stops.length>=4&&t.world&&t.returnPath.length,slug)
+   assert.deepEqual(t.returnPath.at(-1),t.stops[0].at)
+   assert(t.stops.every(s=>s.tip&&s.name&&s.at.every(n=>n>0&&n<100)),slug)
+   assert(t.returnPath.every(a=>a.every(n=>n>0&&n<100)),slug)
+   for(const [w,h] of [[320,280],[760,400],[1024,620]]){
+    const cam=data.project(t,w,h,null)
+    assert.equal(cam.pins.length,t.stops.length)
+    assert(cam.pins.every(p=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h),slug)
+    assert(!/NaN|undefined/.test(cam.line))
+   }
+  }
+  assert(marks>10000)
+  console.log('OK • 60 маршрутов сбора •',marks,'мест появления • точки и таймеры')
+  for(const id of [101,102])assert.equal(data.farmByTimer({timer:Date.now(),timerFarm:id}),undefined)
+  const batch=farms.slice(71,100).map(f=>f.slug)
   assert.equal(batch.length,29)
-  assert.equal(new Set(farms.map(logName)).size,100)
-  assert.equal(new Set(farms.map(f=>f.slug)).size,100)
+  assert.equal(new Set(farms.map(logName)).size,159)
+  assert.equal(new Set(farms.map(f=>f.slug)).size,159)
   assert.equal(timerId('Оружейная и Собор'),101)
   assert.equal(timerId('Другое'),102)
   assert.deepEqual(find('',8),batch)
@@ -105,6 +164,10 @@ async function test(){
   assert.equal(repairFor('kroldok').shops[0].id,256657)
   assert.equal(repairFor('shore').shops[0].id,260566)
   assert.equal(repairFor('fishing').shops.length,2)
+  assert.equal(repairFor('herb-needles').shops[0].id,3053)
+  assert.equal(repairFor('iron-needles').shops[0].id,9551)
+  assert.equal(data.gatherFor['herb-silverpine'].bonus.includes(2452),true)
+  assert(find('Скорополох',10).includes('herb-silverpine'))
   console.log('OK • проверены метки ремонта и команды TomTom для всех маршрутов · '+farms.length+'')
   assert.deepEqual(find('',4),Object.keys(camps).filter(id=>!camps[id].scattered))
   const {clips,clipUrl,clipTime,videoOrder}=data
@@ -137,7 +200,9 @@ async function test(){
   assert.equal(find('мозгоед',4)[0],'ravenhill')
   assert.equal(find('Ларвальная кислота',5)[0],'grubs')
   assert.deepEqual(find('рыбалка',5),[])
-  assert.equal(videoOrder.length,74)
+  assert.equal(videoOrder.filter(k=>!data.gatherClips[k]).length,74)
+  assert.equal(videoOrder.length,74+Object.keys(data.gatherClips).length)
+  assert.equal(Object.values(data.gatherClips).flat().length,25)
   assert.deepEqual(find('',9),['fungal','hyenas','sunken','caveyeti','incendo','gnomeregan','silvermane','wailing','deadmines','gordok'])
   assert.equal(new Set(Object.values(clips).flat().filter(c=>c.short).map(c=>c.id)).size,10)
   assert.equal(clipUrl(clips.silvermane[0]),'https://www.youtube.com/shorts/a5buAjlU9NM')
@@ -216,7 +281,7 @@ async function test(){
   assert.equal(goldPerHundred(camps.pirates),3.95)
   for(const farm of farms){
     const list=farmMobs(farm.slug)
-    assert.equal(farm.id,farms.indexOf(farm)+1)
+    assert.equal(farm.id,farms.indexOf(farm)+(data.gatherTrails[farm.slug]?3:1))
     assert.equal(timerLocation({timer:1,timerFarm:timerId(logName(farm))}),logName(farm))
     assert.equal(list.length===0,farm.type===2)
     for(const mob of list){

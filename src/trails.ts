@@ -1,4 +1,5 @@
 import {additions} from './farm-expansion'
+import {gatherTrails} from './gather-data'
 // Positions on the zone maps are game coordinates. Dungeon floor plans
 // have independent coordinate systems, so we never export those to TomTom.
 type Point=[number,number]
@@ -6,7 +7,7 @@ export type Stop={name:string,at:Point,tip:string,via:Point[]}
 export type Trail={
  tab:string,title:string,image:string,width:number,height:number,
  source:string,world:boolean,stops:Stop[],note?:string,local?:boolean,reference?:string
- spawns?:Record<string,Point[]>
+ spawns?:Record<string,Point[]>,returnPath?:Point[]
 }
 function stop(name:string,x:number,y:number,tip:string,...via:Point[]):Stop{
  return {name,at:[x,y],tip,via}
@@ -855,13 +856,13 @@ export const itineraries:Record<string,Trail[]>={
   stop('Восточный поворот',60.6,51.3,'Проезжай мимо полей на восток. До реки уйди с дороги к северу вдоль скал.',[51,55.8],[58,55.8]),
   stop('Вход в Грот Слёз',65,38,'Вдоль скалы найди вход. Внутри зачисти коридор до первой развилки и возвращайся к выходу.',[64,48],[64.4,43])
  ],'На карте зоны виден подход к гроту. Внутри пещеры держи выход за спиной.')],
- iron:[zone(1417,[
+ iron:[{...zone(1417,[
   hammerfall(),
   stop('Северные уступы',58.5,27.5,'Включи «Поиск минералов». Проверь выходы породы вдоль северных скал и пещер.',[70,36],[65,32],[62,28]),
   stop('Западная гряда',36,24,'Огибай выступы у подножия гор. Держись подальше от вражеского лагеря в центре зоны.',[52,29],[46,26.5],[42,23.5]),
   stop('Круг огня',25.8,30.3,'У камней развернись. Дальше возвращайся вдоль другого края возвышенностей.',[32,32]),
   stop('Восточный склон',64.8,43.6,'Обойди Опорный пункт Альянса по южной стороне и вернись в Павший Молот. Продай добычу и сравни следующий круг.',[25,42],[31,43],[37,43],[39,52.4],[47.4,54],[55,49],[58,45])
- ],'Линия показывает обход скал. Жилы появляются в разных местах, смотри на мини-карту.')],
+ ],'Линия показывает обход скал. Жилы появляются в разных местах, смотри на мини-карту.'),returnPath:[[68.6,40.5],[71.7,36.4],[73.1,32.6]]}],
  fishing:[zone(1434,[
   stop('Пиратская бухта',26.8,77,'Начни у полётной точки Орды. Выйди из бухты через северный тоннель.'),
   stop('Западный пляж',24,64,'Уйди с дороги налево к морю. Проверь косяки вдоль западного берега.',[28,72.7],[27.2,69],[25,68]),
@@ -870,3 +871,5 @@ export const itineraries:Record<string,Trail[]>={
  ],'Это полоса поиска у воды. Забрасывай удочку внутрь косяков, их положение меняется.')]
 }
 for(const r of additions)itineraries[r.place.slug]=r.trails
+for(const [slug,trail] of Object.entries(gatherTrails))itineraries[slug]=[trail]
+itineraries.iron[0].returnPath=[[70,40],itineraries.iron[0].stops[0].at]

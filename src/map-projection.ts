@@ -10,7 +10,7 @@ export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n
 export function project(t:Trail,width:number,height:number,view:Camera|null){
  const gutter=18
  const fit=Math.min((width-2*gutter)/t.width,(height-2*gutter)/t.height)
- const points=t.stops.flatMap(s=>[...s.via,s.at])
+ const points=t.stops.flatMap(s=>[...s.via,s.at]).concat(t.returnPath||[])
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
  const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys),yMax=Math.max(...ys)
  const bw=t.width*fit,bh=t.height*fit

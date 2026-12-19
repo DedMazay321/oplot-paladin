@@ -4,13 +4,14 @@ import {builds} from './run-data'
 import {farmBySlug,logName} from './farm-data'
 import {classBuilds} from './class-builds'
 import {classKits} from './class-kits'
+import {withRaid} from './raid-data'
 import {classFarms} from './class-places'
 import {bios,classList,classSections,isHero,classLink,readClass,type Hero,type ClassFarm,type ClassLocation,type ClassBuild,type KitItem} from './class-model'
 import {classSpent} from './class-tools'
 
 export const sectionTitles=['Экипировка','Билды','Фарм','Журнал']
 export const buildFor=(hero:Hero,spec:string)=>classBuilds[hero].find(k=>k.id===spec)
-export const kitFor=(hero:Hero,spec:string)=>classKits[hero].find(k=>k.id===spec)!
+export const kitFor=(hero:Hero,spec:string)=>withRaid(hero,classKits[hero].find(k=>k.id===spec)!)
 export function preferredBuild(hero:Hero,d:Data){
  return classBuilds[hero][Number(d['main-build']||0)-1]||buildFor(hero,bios[hero].start)!
 }
@@ -26,7 +27,7 @@ export function publicPath(hash:string){
  if(area==='alchemy')return key&&/^\d+$/.test(key)?'alchemy/'+key:'alchemy'
  if(area==='farm'||area==='route'||area==='journal'){
   const view=area==='journal'?'journal':'farm'
-  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs'].includes(key))?key:''
+  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining'].includes(key))?key:''
   return classLink('paladin',bios.paladin.start,view,focus).slice(1)
  }
  return 'classes'

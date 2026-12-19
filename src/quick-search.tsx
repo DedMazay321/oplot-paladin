@@ -10,6 +10,8 @@ import {classBuilds} from './class-builds'
 import {classTrees} from './class-trees'
 import {classFarms} from './class-places'
 import {classItems} from './class-items'
+import {raidEntries,gearSets} from './raid-data'
+import {gatherFor,gatherName,gatherKinds,gatherSlugs} from './gather-data'
 import {classList,bios,buildTags,classLink,classIcon,treeIcon,readClass,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
 import {buildFor,kitFor,sectionTitles,mainClass,preferredBuild} from './class-guide'
 
@@ -26,6 +28,13 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
   const progress=readClass(d,h)
   const def=(h===route?.hero?buildFor(h,route.spec):undefined)||preferredBuild(h,progress)
   links.push({name:bio.name,hint:bio.gear+' · '+bio.label,image:classIcon(h),href:'#classes/'+h,keywords:info+' броня'})
+  if(h===(pinned||'paladin')){
+   for(const k of gatherKinds)links.push({name:gatherName(k),hint:'Карты сбора · '+bio.name,href:classLink(h,def.id,'farm',gatherSlugs[k]),icon:MapPin,keywords:k===10?'фарм травы травник гербализм':'фарм горник горняк руды жилы'})
+   if(!quick)for(const f of farms.filter(f=>gatherFor[f.slug])){
+    const g=gatherFor[f.slug]
+    links.push({name:f.name,hint:f.zone+' · '+gatherName(g.kind)+' '+g.skill,image:'./gear/'+g.items[0].itemId+'.png',href:classLink(h,def.id,'farm',f.slug),keywords:[f.targets,...f.loot.map(k=>material[k]),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub])].join(' ')})
+   }
+  }
   if(quick){
    if(pinned===h)for(const [i,s] of (['gear','build','farm','journal'] as const).entries()){
     links.push({name:sectionTitles[i],hint:bio.name+' · '+def.name,image:classIcon(h),href:classLink(h,def.id,s)})
@@ -37,11 +46,12 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
    const keywords=[info,b.totals.join('/'),roleNames[b.role],buildTags[b.id],b.role==='heal'?'хил':'',h==='druid'&&b.id==='restoration'?'дерево':''].join(' ')
    links.push({name:hint,hint:'Таланты · '+b.totals.join('/'),image,href:classLink(h,b.id,'build'),keywords:'билд '+keywords})
    links.push({name:'Экипировка · '+hint,hint:'Комплект и замены',image,href:classLink(h,b.id),keywords:'броня бис до рейдов '+keywords})
+   links.push({name:'Рейдовые замены · '+hint,hint:'Добыча, жетоны и комплекты Т1',image,href:classLink(h,b.id,'gear','raids'),keywords:'рейды рейд хиджал обитель ониксия т1 t1 '+keywords})
    links.push({name:'Фарм · '+hint,hint:'Маршруты и мобы',image,href:classLink(h,b.id,'farm'),keywords:'места данжи '+keywords})
    const kit=kitFor(h,b.id)
    for(const s of slots)for(const id of kit.items[s]||[]){
     const x=classItems[id]
-    links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,bio.tag,buildTags[b.id]].join(' ')})
+    links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,x.category,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,bio.tag,buildTags[b.id]].join(' ')})
    }
   }
   links.push({name:'Журнал · '+bio.name,hint:'Заходы и доходы',image:classIcon(h),href:classLink(h,def.id,'journal'),keywords:'золото '+info})

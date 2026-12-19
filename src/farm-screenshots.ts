@@ -1,4 +1,5 @@
 import {additions} from './farm-expansion'
+import {gatheredPlaces,gatherTrails} from './gather-data'
 // In-game captures. The source points to the original file page or recording.
 // Focus is the vertical percentage shown on narrow banners. The viewer shows the whole frame.
 export const screenshots:Record<string,{caption:string,focus:number,source:string,credit:string}>={
@@ -75,4 +76,5 @@ export const screenshots:Record<string,{caption:string,focus:number,source:strin
  keltheril:{"caption":"Руины на замёрзшем озере Кел’Терил","focus":49,"source":"https://warcraft.wiki.gg/wiki/File:Lake_Kel%27Theril.jpg","credit":"Warcraft Wiki · Wards"},
 }
 for(const {place,shot} of additions)screenshots[place.slug]=shot
-export const shotPath=(slug:string)=>'./locations/'+slug+'.jpg'
+for(const f of gatheredPlaces)screenshots[f.slug]={caption:'Карта зоны · '+f.zone,focus:Number(f.pin.split(' ')[1]),source:gatherTrails[f.slug].source,credit:'База карт ВоВ Форевер'}
+export const shotPath=(slug:string)=>gatherTrails[slug]?'./maps/'+gatherTrails[slug].image:'./locations/'+slug+'.jpg'

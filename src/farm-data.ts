@@ -1,4 +1,5 @@
 import {additions,newMaterials} from './farm-expansion'
+import {gatherFor,gatheredPlaces,gatherTitles,isGatherKind} from './gather-data'
 import type {Data,Run} from './game'
 import {repairFor} from './farm-repair'
 import {farmMobs,mobTerms,camps} from './farm-mobs'
@@ -6,7 +7,7 @@ import {clips,videoOrder,largePulls,pullOrder} from './farm-videos'
 
 export const types=['Подземелья','Открытый мир','Профессии'] as const
 export const stages=['Для старта','Средняя','Высокая'] as const
-export const purposes=['Золото у торговца','Ткань','Экипировка','Стихии','Руда','Рыба','Редкости','Снятие шкур'] as const
+export const purposes=['Золото у торговца','Ткань','Экипировка','Стихии','Руда','Рыба','Редкости','Снятие шкур','Травы'] as const
 type Link=[string,string]
 export type Place={
  // Keep the numeric IDs stable for previously saved runs.
@@ -106,8 +107,8 @@ export const farms:Place[]=[
  steps:['Зачисти вход и оставь путь для отхода. Пробуй по две цели, держись края прохода.','Для рецепта убивай болотных элементалей. Обыскивай тела, затем проверяй доступные жилы в ответвлениях.','Разворачивайся на первой развилке, пока не выяснишь, как быстро восстанавливаются враги за спиной.'],
  risk:'Мелкие слизни в ролике не дают добычи. За рецептом ищи гниющих чудищ и гниющих ужасов. Для большого сбора нужна хорошая экипировка. Следи за входом на случай PvP.',
  sell:'Рецепт и субстанция выпадают не каждый круг. Доход от руды считай только при достаточном навыке. Отдельно запиши в заметке редкую находку.',links:[['Забег паладина','https://www.youtube.com/watch?v=XVvcHgYqo2M'],['Источник рецепта','https://everlookdb.com/item/13496/recipe-greater-nature-protection-potion']]},
- {id:15,slug:'iron',name:'Железо в Арати',type:2,level:0,zone:'Нагорье Арати',pin:'',
- targets:'Горное дело от 125 · залежи железа',subtitle:'Железная руда и тяжелый камень',goals:[4],loot:[2772,2838],
+ {id:15,slug:'iron',name:'Железо в Арати',type:2,level:0,zone:'Нагорье Арати',pin:'73 36',
+ targets:'Горное дело от 125 · залежи железа, золото и серебро',subtitle:'Железная руда и тяжелый камень',goals:[4],loot:[2772,2776,2775,2838,249391,249425],
  access:'Нужны горное дело 125, кирка и «Поиск минералов». Начни у Павшего Молота на северо-востоке. Здесь важен круг вдоль скал, а не одна точка.',
  steps:['Двигайся к западу вдоль северных скал. На мини-карте проверяй, что это залежи железа.','Огибай выступы и входы в пещеры. У круга огня можно сделать остановку за Первородным огнём.','На обратном пути проверь скалы с другой стороны дороги. Если жил мало, поменяй направление или зону.'],
  risk:'Не углубляйся в занятую пещеру ради одной точки. Если навык перестал расти у предела, проверь обучение у наставника.',
@@ -460,6 +461,8 @@ export const farms:Place[]=[
   sell:'Шерсть, монеты и предметы на продажу. Автор ролика не включал простой между заходами в расчёт золота за час. Для Орды дорога и ремонт снижают выгоду.',
   links:[["Видео · 3:38","https://www.youtube.com/watch?v=5iZUquDZoeg&t=218s"],["Паладин","https://foreverstacks.com/classes/paladin/"],["Портал в Forever","https://mmonster.co/wow-forever/guides/dungeons/the-stockade"],["Риск для Орды","https://www.icy-veins.com/wow-forever/the-stockade-guide"]]},
  ...additions.map(r=>r.place),
+ // 101 and 102 are reserved for old timers and journal entries.
+ ...gatheredPlaces,
 ]
 
 // Keep old values in storage, including combined runs, without double counting them.
@@ -478,6 +481,7 @@ export const timerLocation=(d:Data)=>{
 }
 export const material:Record<number,string>={
  ...newMaterials,
+ ...gatherTitles,
   4234:'Толстая кожа',
   12037:'Таинственное мясо',
   12208:'Нежная волчатина',
@@ -566,7 +570,7 @@ const previousFarms=farms.filter(f=>f.id>=61&&f.id<=71).map(f=>f.slug)
 export const newFarms=[...packFarms,...previousFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
 const aliases:Record<string,string>={bfd:'НП пучина',uldaman:'ульда черный ход',mastiffs:'ЗГ север ДМ собаки',kraul:'ЛИ РФК РФКраул',azuremine:'шахта',terrace:'Унгоро ящеры',stockade:'тюрьма шторм',felstone:'ЗЧЗ',northridge:'ЗЧЗ дрова',spellbinders:'ЗЧЗ крусейдер',gahrron:'ЗЧЗ',tyr:'ВЧЗ',northfold:'Нортфолд',keltheril:'Келтерил',armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ',webwood:'ЗЧЗ',darkmist:'классика форум',deserters:'Орда'}
 for(const r of additions)aliases[r.place.slug]=r.aliases
-const index=farms.map(f=>normalize([f.name,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author+(c.short?' шортс shorts':'')),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' ')))
+const index=new Map(farms.map(f=>[f.id,normalize([f.name,gatherFor[f.slug]?.kind===10?'трава травник сбор трав гербализм':gatherFor[f.slug]?'горняк горник шахтер майнинг добыча руды':undefined,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author+(c.short?' шортс shorts':'')),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' '))] as const))
 export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
  switch(kind){
@@ -578,6 +582,7 @@ function matchesKind(kind:number,f:Place,fav:boolean){
   case 7:return newFarms.includes(f.slug)
   case 8:return packFarms.includes(f.slug)
   case 9:return !!clips[f.slug]?.some(c=>c.short)
+  case 10:case 11:return gatherFor[f.slug]?.kind===kind
   default:return f.type===kind
  }
 }
@@ -590,7 +595,8 @@ export function results(d:Data,runs:Run[],filter:{kind:number,level:number,goal:
  const places=farms.map(f=>{
   const stats=allRuns(runs,logName(f)),fav=!!d[favKey(f)],tried=!!d[tryKey(f)]||!!stats.count
   return {f,stats,fav,tried}
- }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||difficulty(f,kind)===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?f.loot.includes(Number(exact)):species?farmMobs(f.slug).some(m=>normalize(m.name)===query.join('')):query.every(w=>index[f.id-1].includes(w))))
+ }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||difficulty(f,kind)===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?f.loot.includes(Number(exact)):species?farmMobs(f.slug).some(m=>normalize(m.name)===query.join('')):query.every(w=>index.get(f.id)?.includes(w))))
+ if(isGatherKind(kind))places.sort((a,b)=>gatherFor[a.f.slug].skill-gatherFor[b.f.slug].skill)
  if(kind===5)places.sort((a,b)=>videoOrder.indexOf(a.f.slug)-videoOrder.indexOf(b.f.slug))
  if(kind===6)places.sort((a,b)=>pullOrder.indexOf(a.f.slug)-pullOrder.indexOf(b.f.slug))
  if(kind===7)places.sort((a,b)=>newFarms.indexOf(a.f.slug)-newFarms.indexOf(b.f.slug))

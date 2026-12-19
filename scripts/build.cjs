@@ -7,7 +7,7 @@ const source = path.resolve(__dirname, '../src')
 const read = f => fs.readFileSync(path.join(source, f),'utf8')
 const write = (f,content) => fs.writeFileSync(path.join(docs,f),content)
 const version = name => createHash('sha256').update(fs.readFileSync(path.join(docs,name))).digest('hex').slice(0,12)
-const styles = ['globals','navigation','farms','farm-map','trips','backup','alchemy','classes']
+const styles = ['globals','navigation','farms','farm-map','trips','backup','alchemy','classes','raid','gather']
 const css = styles.map(name => read(name+'.css')).join('\n')
 for (const [,url] of css.matchAll(/url\(['"]?([^'")]+)/g)) {
   if (!url.startsWith('./') || !fs.existsSync(path.join(docs,url))) throw Error('Нет файла '+url)

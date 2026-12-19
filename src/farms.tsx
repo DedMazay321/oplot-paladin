@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react'
 import {Camera,Star,Compass,Map,BookOpen,MapPin,Copy,Check,X,PackageOpen,Footprints,Wrench,ChevronRight,ExternalLink} from 'lucide-react'
 import {itineraries} from './trails'
 import {screenshots,shotPath} from './farm-screenshots'
+import {gatherFor} from './gather-data'
+import {GatherCover,GatherBadge,ResourceList} from './gather'
 import {type Props,totals,gold,detailUrl} from './game'
 import {FarmMap} from './farm-map'
 import {repairFor} from './farm-repair'
@@ -14,6 +16,7 @@ import {packCaption,type ClassFarm} from './class-model'
 import {stages,material,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
 export function View({f}:{f:Place}){
+ if(gatherFor[f.slug])return <GatherCover f={f}/>
  const shot=screenshots[f.slug]
  return <div className="farm-land" aria-hidden><img src={shotPath(f.slug)} alt="" loading="lazy" decoding="async" style={{objectPosition:'50% '+shot.focus+'%'}}/></div>
 }
@@ -49,11 +52,12 @@ function mapAccess(f:Place){
  }
  return access[f.slug]||f.access
 }
-export function Details({f,d,update,close,q,showMap,scope,plan,approach}:{scope:LogProfile,plan?:ClassFarm,approach:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
+export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferred,pair,ignoreSkill}:{pair?:boolean,ignoreSkill?:boolean,preferred?:number,scope:LogProfile,plan?:ClassFarm,approach:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
  const photo=useRef<HTMLDialogElement>(null)
  const shot=screenshots[f.slug]
  const dialog=useRef<HTMLDialogElement>(null)
- const openMap=useRef<(repair:boolean)=>void>(null)
+ const openMap=useRef<(repair:boolean,object?:number)=>void>(null)
+ const gather=gatherFor[f.slug]
  function jump(selector:string){
   const node=dialog.current?.querySelector<HTMLElement>(selector)
   if(!node)return
@@ -76,7 +80,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach}:{scope:
    <div className="farm-bar">
    <div className="farm-dtop">
     <button className="farm-return" type="button" onClick={()=>jump('.farm-banner')} title="К началу маршрута"><Compass size={17}/><span>{f.name}</span></button>
-    <button className="farm-photo" aria-haspopup="dialog" type="button" onClick={()=>photo.current?.showModal()}><Camera size={16}/>Скриншот</button>
+    {!gather&&<button className="farm-photo" aria-haspopup="dialog" type="button" onClick={()=>photo.current?.showModal()}><Camera size={16}/>Скриншот</button>}
     <button onClick={close} aria-label="Закрыть маршрут"><X size={21}/></button>
    </div>
    <div className="farm-jumps" role="group" aria-label="Разделы маршрута">
@@ -87,7 +91,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach}:{scope:
     <button type="button" onClick={()=>openMap.current?.(true)}><Wrench size={15}/>Ремонт</button>
    </div>
    </div>
-   <dialog className="farm-photo-view" ref={photo} aria-label={'Скриншот · '+f.name}
+   {!gather&&<dialog className="farm-photo-view" ref={photo} aria-label={'Скриншот · '+f.name}
     onCancel={e=>e.stopPropagation()}
     onClick={e=>{if(e.target===e.currentTarget)photo.current?.close()}}>
     <img src={shotPath(f.slug)} alt={shot.caption}/>
@@ -97,10 +101,10 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach}:{scope:
      </div>
      <button type="button" aria-label="Закрыть скриншот" onClick={()=>photo.current?.close()}><X size={20}/></button>
     </div>
-   </dialog>
+   </dialog>}
    <div className="farm-banner"><View f={f}/><div>
-    {plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]} · {packCaption(plan.pack)}</span>:<span className="farm-grade gr1">Общая карта</span>}
-    <h2>{f.name}</h2><p>{f.targets}</p>
+    {gather?<GatherBadge f={f} d={d} preferred={preferred}/>:plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]} · {packCaption(plan.pack)}</span>:<span className="farm-grade gr1">Общая карта</span>}
+    <h2>{f.name}</h2><p>{gather?f.zone:f.targets}</p>
    </div></div>
    <div className="farm-detail">
     <button className="farm-shop-jump" type="button" onClick={()=>openMap.current?.(true)} aria-controls="farm-guide-map">
@@ -109,14 +113,14 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach}:{scope:
      <strong>На карте <ChevronRight size={16}/></strong>
     </button>
     <div className="class-approach">{approach}</div>
-    {!!clips[f.slug]?.length&&<p className="fine">Видео показывает местность. Класс и размер группы в ролике могут отличаться.</p>}
+    {!gather&&!!clips[f.slug]?.length&&<p className="fine">Видео показывает местность. Класс и размер группы в ролике могут отличаться.</p>}
     <VideoLinks f={f}/>
-    <MobGuide f={f} q={q} shared/>
-    <div id="farm-guide-map"><FarmMap f={f} d={d} update={update} openMap={openMap}/></div>
+    {gather?<ResourceList f={f} d={d} base={scope?.farm||'#farm'} show={id=>openMap.current?.(false,id)}/>:<MobGuide f={f} q={q} shared/>}
+    <div id="farm-guide-map"><FarmMap f={f} d={d} update={update} openMap={openMap} preferred={preferred} pair={pair} ignoreSkill={ignoreSkill}/></div>
     <Way f={f}/>
     <p>{mapAccess(f)}</p>
     <div className="farm-toolstrip">
-     <button className="trip-track" type="button" onClick={()=>jump('.class-approach')}><Footprints size={16}/>К тактике</button>
+     <button className="trip-track" type="button" onClick={()=>jump('.class-approach')}><Footprints size={16}/>{gather?'К этапам':'К тактике'}</button>
      <Mark {...{f,d,update}} wide/>
      <button className="farm-tried" aria-pressed={tried} disabled={!!count} onClick={()=>update({[tryKey(f)]:!tried})}><Check size={16}/>{count?'Есть в журнале':tried?'Уже пробовал':'Отметить заход'}</button>
     </div>

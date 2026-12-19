@@ -3,6 +3,9 @@ import {Map as MapIcon,MapPin,Wrench,Maximize2,X,Minus,Plus,Scan,Eye,EyeOff,Rout
 import {repairFor,repairMap,waypoint} from './farm-repair'
 import type {Props} from './game'
 import {mapKey} from './run-data'
+import {gatherFor,nodePoints} from './gather-data'
+import {LayerSelect,nodeFor} from './gather'
+import {zoneNodes,nodeKind,pairedNode,opposite} from './gather-path'
 import type {Place} from './farm-data'
 import {itineraries,type Stop,type Trail} from './trails'
 import {project,whole,clamp,labelPosition,maxMapZoom,type Camera} from './map-projection'
@@ -28,7 +31,7 @@ function CopyPoint({stop,map}:{stop:Stop,map?:number}){
 }
 
 type Target={x:number,y:number}
-function Canvas({t,title,point,pick,hidden,service,spawns}:{t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,spawns?:[number,number][],service?:ReturnType<typeof repairFor>}){
+function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering}:{second?:[number,number][],gathering?:boolean,t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,spawns?:[number,number][],service?:ReturnType<typeof repairFor>}){
  const vendor=service?.shops[point]
  const box=useRef<HTMLDivElement>(null)
  const [size,resize]=useState({w:480,h:320})
@@ -96,7 +99,8 @@ function Canvas({t,title,point,pick,hidden,service,spawns}:{t:Trail,title:string
     style={{width:cam.w,height:cam.h,left:cam.left,top:cam.top}}/>
    {!hidden&&!failed&&<>
     {!service&&<svg className="trail-path" width={size.w} height={size.h} aria-hidden="true">
-     {spawns?.map(([x,y],i)=><circle key={i} cx={cam.left+x*cam.w/100} cy={cam.top+y*cam.h/100} r={4.5} fill="#4bf2e4" stroke="#092729" strokeWidth="1.8"/>)}
+     {second?.map(([x,y],i)=><path key={'s'+i} d="M0 -1L1 0L0 1L-1 0Z" fill="#ff98e9" stroke="#351430" vectorEffect="non-scaling-stroke" strokeWidth="1.25" transform={'translate('+(cam.left+x*cam.w/100)+' '+(cam.top+y*cam.h/100)+') scale('+Math.min(7,3.8+cam.zoom*.5)+')'}/>)}
+     {spawns?.map(([x,y],i)=><circle key={i} cx={cam.left+x*cam.w/100} cy={cam.top+y*cam.h/100} r={gathering?Math.min(5,2.4+cam.zoom*.42):4.5} fill="#4bf2e4" stroke="#092729" strokeWidth={gathering?1.1:1.8}/>)}
      <polyline points={cam.line} stroke="#1b1009" strokeWidth="6"/>
      <polyline points={cam.line} stroke="#ffdc64" strokeWidth="3.3"/>
      {cam.arrows.map((p,i)=><path key={i} d="M-5 -6L7 0 -5 6Z" fill="#fff5c0" stroke="#29180a" strokeWidth="1.7" transform={'translate('+p.x+' '+p.y+') rotate('+p.angle+')'}/>)}
@@ -143,14 +147,29 @@ function Canvas({t,title,point,pick,hidden,service,spawns}:{t:Trail,title:string
 }
 function kind(t:Trail,i:number){return i===0?'start':i===t.stops.length-1?'end':'turn'}
 
-export function FarmMap({f,d,update,openMap}:{f:Place,openMap?:Ref<(repair:boolean)=>void>}&Partial<Props>){
+export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=false}:{f:Place,pair?:boolean,ignoreSkill?:boolean,preferred?:number,openMap?:Ref<(repair:boolean,object?:number)=>void>}&Partial<Props>){
  // Opening the shop never advances or resets the saved route.
  const [shop,selectShop]=useState<number|null>(null)
  const service=shop===null?undefined:repairFor(f.slug)
  const repairTab=useRef<HTMLButtonElement>(null)
  function showRepair(){selectShop(0);hide(false)}
  function back(){selectShop(null);hide(false)}
- useImperativeHandle(openMap,()=>(repair:boolean)=>{
+ const gather=gatherFor[f.slug]
+ const [resource,setResource]=useState<{slug:string,id:number}>()
+ const object=gather?(resource?.slug===f.slug?resource.id:nodeFor(gather,d||{},preferred).objectId):0
+ const [secondary,setSecondary]=useState<{slug:string,id:number,kind:number}>()
+ const kind=gather?nodeKind(f.slug,object):10,otherKind=opposite(kind)
+ const resourceNode=gather&&object?zoneNodes(f.slug,kind).find(i=>i.objectId===object):undefined
+ const additional=resourceNode?(secondary?.slug===f.slug&&secondary.kind===otherKind
+  ?zoneNodes(f.slug,otherKind).find(i=>i.objectId===secondary.id)
+  :pair?pairedNode(f.slug,d||{},ignoreSkill,kind):undefined):undefined
+ const setOther=(id:number)=>{setSecondary({slug:f.slug,id,kind:otherKind});hide(false)}
+ const setObject=(id:number)=>{
+  if(id&&object&&nodeKind(f.slug,id)!==kind)setSecondary({slug:f.slug,id:additional?object:0,kind})
+  setResource({slug:f.slug,id});hide(false)
+ }
+ useImperativeHandle(openMap,()=>(repair:boolean,id?:number)=>{
+  if(id)setObject(id)
   if(repair){
    showRepair()
    repairTab.current?.focus({preventScroll:true})
@@ -198,6 +217,7 @@ export function FarmMap({f,d,update,openMap}:{f:Place,openMap?:Ref<(repair:boole
    {maps.map((m,i)=><button type="button" aria-pressed={!service&&page===i} key={m.tab} onClick={()=>switchMap(i)}>{i===0&&f.type===0?'До входа':m.tab}</button>)}
    <button type="button" className="trail-repair-tab" aria-pressed={!!service} ref={wide?undefined:repairTab} onClick={showRepair}><Wrench size={15}/>Ремонт</button>
   </div>
+  {gather&&!service&&<LayerSelect slug={f.slug} object={object} choose={setObject} other={additional?.objectId||0} chooseOther={setOther} pick={pick} d={d||{}}/>}
   {t.spawns&&<label className="trail-spawns">
    <span>Места появления</span>
    <select aria-label="Моб на карте" value={active} onChange={e=>{choose({slug:f.slug,name:e.target.value});hide(false)}}>
@@ -205,7 +225,7 @@ export function FarmMap({f,d,update,openMap}:{f:Place,openMap?:Ref<(repair:boole
     <option value="">Только маршрут</option>
    </select>
   </label>}
-  <Canvas key={f.slug+t.tab} {...{t,title,point,pick,hidden,service}} spawns={t.spawns?.[active]}/>
+  <Canvas key={f.slug+t.tab} {...{t,title,point,pick,hidden,service}} gathering={!!gather} second={!service&&additional?nodePoints(gather,additional):undefined} spawns={service?undefined:resourceNode?nodePoints(gather,resourceNode):t.spawns?.[active]}/>
   {service?<div className="trail-instruction trail-shop-tip">
    <button type="button" className="link" onClick={back}><ChevronLeft size={16}/>К маршруту</button>
    <p>{s.tip}</p>
@@ -225,6 +245,7 @@ export function FarmMap({f,d,update,openMap}:{f:Place,openMap?:Ref<(repair:boole
   <div className="trail-credit">
    {service?<span>{t.stops.length>service.shops.length?'Зелёная метка — место фарма. ':''}Ключ — торговец. Нажми на имя для приближения. Координаты примерные.</span>:
     <span>Начни с зелёной метки 1. Нажми номер, чтобы приблизить. Путь примерный.</span>}
+   {gather&&!service&&<a className="link" href="./GatherLite-LICENSE.txt" target="_blank" rel="noopener">GatherLite · лицензия<ExternalLink size={13}/></a>}
    {t.reference&&<a className="link" href={t.reference} target="_blank" rel="noopener">Точки фарма<ExternalLink size={13}/></a>}
    {f.slug==='kroldok'&&!t.world&&<a className="link" href="https://mmonerds.com/guides/kroldok-stronghold-guide-wow-forever/" target="_blank" rel="noopener">Автор схемы<ExternalLink size={13}/></a>}
    <a className="link" href={t.source} target="_blank" rel="noopener">{t.world?'Карта зоны':f.slug==='kroldok'?'Схема крепости':'План этажа'}<ExternalLink size={13}/></a>

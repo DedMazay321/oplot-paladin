@@ -75,11 +75,40 @@ export function outfit(d:Data,kit:ClassKit,items:Record<number,KitItem>):OutfitR
   return [{slot,options,id,item:items[id],have:!!d[hasKey(id)]}]
  })
 }
+// Split shared bonuses only when the comparison also includes a specialist stat.
+export function statView(stats:Record<string,number>,others:Record<string,number>[]){
+ const map={...stats}
+ function split(src:string,keys:string[]){
+  if(!map[src]||!others.some(s=>keys.some(k=>s[k])))return
+  for(const key of keys)map[key]=(map[key]||0)+map[src]
+  delete map[src]
+ }
+ split('Сила заклинаний',['Урон от заклинаний','Магическое лечение'])
+ split('Сопротивление заклинаниям',['Сопротивление огню','Сопротивление льду','Сопротивление силам природы','Сопротивление тайной магии','Сопротивление тьме'])
+ split('Сила атаки',['Сила атаки ближнего боя','Сила атаки дальнего боя'])
+ return map
+}
+// Compare bonuses printed on the item. Broader bonuses also affect a more
+// specific school, healing or ranged power. Never count them a second time.
+export function printedBonus(stats:Record<string,number>,key:string){
+ let v=stats[key]||0
+ if(key==='Магическое лечение'||key==='Урон от заклинаний')v+=stats['Сила заклинаний']||0
+ if(['Урон от магии льда','Урон от огня','Урон от тайной магии','Урон от темной магии','Урон от светлой магии','Урон от сил природы'].includes(key)){
+  v+=(stats['Сила заклинаний']||0)+(stats['Урон от заклинаний']||0)
+ }
+ if(key==='Сила атаки ближнего боя'||key==='Сила атаки дальнего боя')v+=stats['Сила атаки']||0
+ if(key.startsWith('Сопротивление ')&&key!=='Сопротивление заклинаниям')v+=stats['Сопротивление заклинаниям']||0
+ return v
+}
+export function changeForStat(now:KitItem,next:KitItem,key:string){
+ const before=printedBonus(now.stats,key),after=printedBonus(next.stats,key)
+ return {before,after,gain:Math.round((after-before)*100)/100}
+}
 export function equipmentTotals(rows:OutfitRow[]){
  const dict:Record<string,number>={}
  for(const r of rows)for(const [k,v] of Object.entries(r.item.stats)){
   if(k!=='Урон в секунду')dict[k]=(dict[k]||0)+v
  }
- return dict
+ return statView(dict,[dict])
 }
 export const classPrices=(s:string)=>/^(?:\d{1,6})(?:[,.]\d{1,4})?$/.test(s)?Number(s.replace(',','.')):undefined

@@ -1,4 +1,5 @@
 import {additions,moreChapters} from './farm-expansion'
+import {gatherClips} from './gather-data'
 // Ссылки ведут на главу или начало нужного эпизода в ролике WoW Forever.
 export type Clip={id:string,at:number,author:string,topic:string,short?:boolean}
 const clip=(id:string,at:number,author:string,topic:string):Clip=>({id,at,author,topic})
@@ -140,6 +141,7 @@ export const clipUrl=({id,at,short}:Clip)=>short&&!at?'https://www.youtube.com/s
 export const clipLabel=(c:Clip)=>c.at?clipTime(c):c.short?'Шортс':'Видео'
 for(const [slug,list] of Object.entries(moreChapters))clips[slug]=[...clips[slug]??[],...list]
 for(const r of additions)if(r.clips.length)clips[r.place.slug]=r.clips
+for(const [slug,list] of Object.entries(gatherClips))clips[slug]=[...clips[slug]??[],...list]
 export const videoOrder=Object.keys(clips)
 
 // Размер относится к одному бою за паладина. Стартовая проба и маршрут для тренировки указаны отдельно.
