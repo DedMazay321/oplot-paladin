@@ -10,6 +10,9 @@ const check=f=>{
 }
 async function test(){
   await require('./class-test.cjs')()
+  // The main navigation used to restrict both gathering tabs to 44px on mobile.
+  const globalStyles=fs.readFileSync(path.resolve(__dirname,'../src/globals.css'),'utf8')
+  assert(!/(^|[,{}])\s*nav(?!:where\()(?=[\s,{:>])/m.test(globalStyles),'Стили шапки затрагивают другие разделы')
   const {outputFiles}=esbuild.buildSync({
     stdin:{contents:['game','farm-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
