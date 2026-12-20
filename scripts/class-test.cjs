@@ -52,7 +52,7 @@ module.exports=async function checkClasses(){
  assert.equal(parseClassRoute('mage/fire/gear/raids~head~280455',{}).focus,'raids~head~280455')
  assert.equal(publicPath('#journal'),'classes/paladin/solo/journal')
  assert.equal(publicPath('#farm/armory'),'classes/paladin/solo/farm/armory')
- for(const focus of ['fresh','packs','video','shorts','skinning','skinning-packs-8170','skinning-8170~shardtooth','skinning-world-medium-video'])assert.equal(publicPath('#farm/'+focus),'classes/paladin/solo/farm/'+focus)
+ for(const focus of ['profit','atlas','fresh','packs','video','shorts','skinning','skinning-packs-8170','skinning-8170~shardtooth','skinning-world-medium-video'])assert.equal(publicPath('#farm/'+focus),'classes/paladin/solo/farm/'+focus)
  for(const path of ['farm/skinning-ore-v324-packs-8170~skin-gorillas','journal/skinning-ore~skin-gorillas','journal/ranking','journal/ranking-ore','journal/ranking-herbs','journal/ranking-herbs-ore','farm/herbs-ore','farm/skinning-herbs','farm/herbs-ore-h176588-v175404~thorium-winter','farm/skinning-herbs-h176588-packs-8170~shardtooth','journal/skinning-herbs~shardtooth','journal/herbs-ore~thorium-winter'])assert.equal(publicPath('#'+path),'classes/paladin/solo/'+path)
  assert.equal(publicPath('#farm/skinning-8170-unknown~invalid'),'classes/paladin/solo/farm/skinning-8170')
  assert.equal(publicPath('#route/stratholme'),'classes/paladin/solo/farm/stratholme')

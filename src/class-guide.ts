@@ -31,7 +31,7 @@ export function publicPath(hash:string){
  if(area==='farm'||area==='route'||area==='journal'){
   const view=area==='journal'?'journal':'farm'
   const skin=key&&(area==='farm'||area==='journal')?readSkinPath(key):undefined
-  const focus=area==='journal'&&(key==='ranking'||rankKey(key))?key:skin?skinPath(skin.choice,skin.media,skin.place):key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining'].includes(key))?key:''
+  const focus=area==='journal'&&(key==='ranking'||rankKey(key))?key:skin?skinPath(skin.choice,skin.media,skin.place):key&&(farmBySlug(key)||area==='farm'&&['atlas','profit','fresh','video','shorts','packs','herbs','mining'].includes(key))?key:''
   return classLink('paladin',bios.paladin.start,view,focus).slice(1)
  }
  return 'classes'

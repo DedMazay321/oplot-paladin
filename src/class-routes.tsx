@@ -1,8 +1,12 @@
+import {useMarket} from './market-state'
+import {ProfitBoard} from './profit-board'
+import {MarketBar,MarketPrice,ProfitButton} from './market'
+import {estimateIncome,compareEstimate,type PriceOrder} from './market-estimate'
 import {pairedSteps} from './paired-steps'
 import {pairName,trackedPath,type HarvestChoice,harvestAllows,harvestOrder,harvestIcons,pairKey,pairFlags,pairKind,rankPath} from './harvest'
 import {HarvestBadge,HarvestFilters,HarvestPreview,harvestSearch} from './harvest-panel'
 import {useEffect,useRef,useState} from 'react'
-import {Layers,Play,Clapperboard,Trophy,BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
+import {Layers,Play,Clapperboard,Trophy,BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
 import {gold,totals,type Props} from './game'
 import type {LogProfile} from './run-data'
 import {farms,packFarms,results,types,stages,farmBySlug,farmByTimer,favKey,material,type Place} from './farm-data'
@@ -74,7 +78,7 @@ function Approach({d,update,hero,build,f,p,choice}:{f:Place,p?:ClassFarm,choice?
 
 type Mode='class'|'spec'|'atlas'|'fav'|'fresh'|'herbs'|'mining'|'skinning'|'mix'
 type Feature=''|'packs'|'video'|'shorts'
-const empty={...gDefaults,...skinDefaults,mode:'class' as Mode,kind:-1,level:-1,q:'',rank:false,feature:'' as Feature}
+const empty={...gDefaults,...skinDefaults,mode:'class' as Mode,kind:-1,level:-1,q:'',rank:false,profit:0 as PriceOrder,feature:'' as Feature}
 const extraFilters=[['packs','Большие паки',Layers],['video','С видео',Play],['shorts','Шортсы',Clapperboard]] as const
 function sectionFor(focus:string):{mode:Mode,feature:Feature}&Partial<typeof empty>{
  const shared=readSkinPath(focus)
@@ -132,6 +136,9 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
  const words=wordsFor(q)
  const filter={kind:mix?2:skin?12:gather||kind,level:-1,goal:-1,q,rank:false,untested:false}
  const measured=catalog&&(filters.ore||filters.herbs)?runs.filter(r=>pairKey(r)===pairKey(filters)):runs
+ const {market,adjustments}=useMarket()
+ const sortProfit=(profit:PriceOrder)=>set(x=>({...x,profit,rank:false,bySkill:false}))
+ const costChoice=(slug:string)=>catalog?{...filters,skin}:{node:preferredNode(slug,gather?filters.node:0,q),pair:!!gather&&filters.pair,ignoreSkill:filters.ignoreSkill}
  const named=new Set(results(d,measured,filter).map(it=>it.f.slug))
  const list=results(d,measured,{...filter,q:''}).map(r=>{
   const plan=classFarms[hero].find(p=>p.slug===r.f.slug)
@@ -141,17 +148,19 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
   &&matchesFeature(r.f.slug,feature)
   &&(level<0||(catalog?r.f.level:r.plan?.level??r.f.level)===level)
   &&(catalog&&filters.herbs?harvestSearch(r.f,d,filters,q):named.has(r.f.slug)||r.plan&&matchesWords(words,[r.plan.title,buildFor(hero,r.plan.build)?.name,r.plan.pack,r.f.name,r.f.zone,...r.plan.steps])))
-  .sort((a,b)=>(rank?(b.stats.rate??-Infinity)-(a.stats.rate??-Infinity):gather&&filters.node?coverage(b.f.slug,filters.node).near-coverage(a.f.slug,filters.node).near:0)||a.order-b.order)
+  .map(r=>({...r,estimate:estimateIncome(r.f,d,market,costChoice(r.f.slug),adjustments)}))
+  .sort((a,b)=>compareEstimate(a.estimate,b.estimate,filters.profit)||(rank?(b.stats.rate??-Infinity)-(a.stats.rate??-Infinity):gather&&filters.node?coverage(b.f.slug,filters.node).near-coverage(a.f.slug,filters.node).near:0)||a.order-b.order)
  const tabs:[Mode,string,number][]=[['class','Для класса',plans.length],['spec','Для билда',matches.length],['fresh','Новые',packFarms.length],['fav','Избранное',fav],['atlas','Весь атлас',farms.length]]
  const tried=list.filter(i=>i.tried).length
  const entry=(event:React.MouseEvent,useMap=false)=>{
   if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){map.current=useMap;inside.current=true}
  }
+ if(focus==='profit')return <ProfitBoard d={d} base={scope.farm} enter={e=>entry(e,true)}/>
  return <div className="cs-routes">
   <div className="cs-block-title"><h2>Соло-фарм</h2><div className="rn-links"><a className="link" href={scope.journal+'/'+rankPath(catalog?filters:{})}><Trophy size={16}/>Рейтинг мест</a><a className="link" href={scope.journal}><BookOpen size={16}/>Журнал заходов</a></div></div>
   <GatherSwitch base={scope.farm} active={catalog?pairKind(filters):gather} select={k=>choose({...empty,...pairFlags(k),mode:k===14?'mix':k>=12?'skinning':k===10?'herbs':'mining'})}/>
-  {mix?<HarvestFilters d={d} update={update} base={scope.farm} focus={selection} choice={filters} change={v=>choose({...v,...(v.bySkill?{rank:false}:{})})}/>:skin?<SkinFilters d={d} update={update} base={scope.farm} focus={selection} choice={filters} change={v=>choose({...v,...(v.bySkill||v.bigOnly?{rank:false}:{})})}/>:gather?<GatherFilters k={gather} d={d} update={update} choice={filters} change={v=>set(x=>({...x,...v}))}/>:<p className="cs-note">{mode==='fresh'?'У каждого места есть путь от ориентира, карта целей и точка ремонта. ':mode==='atlas'?'В атласе собраны места для всех классов. ':'Сначала идут места для «'+build.name+'». '}
-   {feature==='shorts'?'Нажми на красную метку, чтобы открыть короткий ролик на YouTube.':feature==='video'?'Метка на картинке открывает видео. Внутри карточки собраны главы и авторы.':feature==='packs'?'Начни с указанной группы. Объединяй соседние, когда хватает здоровья и маны.':'Размер первой группы ориентировочный. Доход в час берём из твоего журнала.'}</p>}
+  {mix?<HarvestFilters d={d} update={update} base={scope.farm} focus={selection} choice={filters} change={v=>choose({...v,...(v.bySkill?{rank:false,profit:0}:{})})}/>:skin?<SkinFilters d={d} update={update} base={scope.farm} focus={selection} choice={filters} change={v=>choose({...v,...(v.bySkill?{rank:false,profit:0}:v.bigOnly?{rank:false}:{})})}/>:gather?<GatherFilters k={gather} d={d} update={update} choice={filters} change={v=>set(x=>({...x,...v}))}/>:<p className="cs-note">{mode==='fresh'?'У каждого места есть путь от ориентира, карта целей и точка ремонта. ':mode==='atlas'?'В атласе собраны места для всех классов. ':'Сначала идут места для «'+build.name+'». '}
+   {feature==='shorts'?'Нажми на красную метку, чтобы открыть короткий ролик на YouTube.':feature==='video'?'Метка на картинке открывает видео. Внутри карточки собраны главы и авторы.':feature==='packs'?'Начни с указанной группы. Объединяй соседние, когда хватает здоровья и маны.':'Размер первой группы ориентировочный. Золото в час оценено по аукциону. Нажми на сумму, чтобы увидеть расчёт.'}</p>}
   <div className="cs-rfilters">
    <div className="cs-route-choices">
    <div className="cs-chips" role="group" aria-label="Подборки мест">{tabs.map(([k,label,n])=>
@@ -167,14 +176,15 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
      <option value={-1}>Все места</option>{types.map((s,i)=><option value={i} key={i}>{s}</option>)}</select><ChevronDown size={16}/></label>}
     <label className="cs-select"><select aria-label="Сложность" value={level} onChange={e=>{const n=+e.target.value;if(catalog)choose({level:n});else set(x=>({...x,level:n}))}}>
      <option value={-1}>Любая сложность</option>{stages.map((s,i)=><option value={i} key={i}>{s}</option>)}</select><ChevronDown size={16}/></label>
-    <button className="cs-btn" aria-pressed={rank} onClick={()=>set(x=>({...x,rank:!x.rank,bySkill:false}))}><TrendingUp size={15}/>По доходу</button>
+    <ProfitButton order={filters.profit} change={sortProfit}/>
    </div>
   </div>
-  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||feature||q||rank||mode!=='class')&&<button className="link" onClick={()=>choose(gather||catalog?{...empty,mode,ore:catalog&&filters.ore,herbs:catalog&&filters.herbs,ignoreSkill:true}:empty)}>Сбросить фильтры</button>}</div>
+  <MarketBar compare={scope.farm+'/profit'} order={filters.profit} change={sortProfit} rank={rank} onRank={()=>set(x=>({...x,profit:0,rank:!x.rank,bySkill:false}))}/>
+  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||feature||q||rank||filters.profit!==0||mode!=='class')&&<button className="link" onClick={()=>choose(gather||catalog?{...empty,mode,ore:catalog&&filters.ore,herbs:catalog&&filters.herbs,ignoreSkill:true}:empty)}>Сбросить фильтры</button>}</div>
   {!list.length?<div className="cs-empty"><Compass size={23}/><b>{mode==='fav'&&!fav?'Отмечай места звёздочкой на карточке':'Подходящих мест в подборке нет'}</b>
    {gather||catalog?<button className="link" onClick={()=>choose({...empty,mode,ore:catalog&&filters.ore,herbs:catalog&&filters.herbs,ignoreSkill:true})}>Показать все маршруты профессии</button>:mode==='atlas'?<button className="link" onClick={()=>choose({...empty,mode:'atlas'})}>Показать весь атлас</button>:
     <button className="link" onClick={()=>choose({...empty,mode:'atlas',q,feature})}>Поискать во всём атласе</button>}</div>:
-  <div className="farm-grid">{list.map(({f,stats,tried,plan,match})=>{
+  <div className="farm-grid">{list.map(({f,stats,tried,plan,match,estimate})=>{
    const href=scope.farm+'/'+(catalog?selection+'~':'')+f.slug
    const chapter=chapterFor(f.slug,feature)
    const skinCard=skin||!!skinFor[f.slug]?.route,hideId=skin?filters.hideId:0
@@ -191,10 +201,11 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
       <p>{plan?.title||f.targets}</p>
       <MobPreview f={f} q={q}/></>}
       <div className="farm-loot">{(mix?harvestIcons(f.slug,d,filters):skinCard?skinIcons(f,hideId,q,d,skin?filters:undefined):gatherFor[f.slug]?f.loot.slice(0,5):f.loot).map(id=><img key={id} src={'./gear/'+id+'.png'} loading="lazy" width={32} height={32} title={material[id]} alt={material[id]}/>)}
-       <span>{stats.rate!==null?<b className={stats.rate<0?'negative':'success'}>{gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
+       <span>{stats.rate!==null?<b className={stats.rate<0?'negative':'success'}>Факт · {gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
       </div>
      </div>
     </a>
+    <MarketPrice value={estimate} d={d}/>
     {chapter&&<a className="farm-watch" href={clipUrl(chapter)} target="_blank" rel="noopener noreferrer"
      aria-label={(chapter.short?'Шортс':'Видео')+' · '+f.name+' · '+chapter.topic} title={chapter.topic+' · '+chapter.author}>
      <Play size={13} fill="currentColor"/>{clipLabel(chapter)}

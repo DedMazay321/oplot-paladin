@@ -1,4 +1,5 @@
 import {pairKey,harvestLoot} from './harvest'
+import {RouteIncome} from './market'
 import {HarvestBadge,HarvestPlan,useTrailChoice} from './harvest-panel'
 import {duoLink,type OreFilter} from './duo'
 import {useEffect,useRef,useState} from 'react'
@@ -117,6 +118,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
     <h2>{f.name}</h2><p>{gather||skinFirst?f.zone:f.targets}</p>
    </div></div>
    <div className="farm-detail">
+    <RouteIncome f={f} d={d} choice={{...oreChoice,skin:skinMode,hideId,node:preferred,pair}}/>
     <button className="farm-shop-jump" type="button" onClick={()=>openMap.current?.(true)} aria-controls="farm-guide-map">
      <Wrench size={19}/><span><b>Ремонт и продажа</b> <span>{vendor.name} · {vendor.hub}</span></span>
      <small>{region!==f.zone?region+' · ':''}{vendor.at.map(n=>n.toFixed(1).replace('.',',')).join(' / ')}</small>
