@@ -106,7 +106,7 @@ for(const s of skinAreas){
  if(!r)continue
  const {name,id,map,zone,level,stops}=r,slug=s.slug
  const reward=skinRewards(s)
- const loot=reward.filter(i=>i!==249428).slice(0,5)
+ const loot=reward.filter(i=>![249427,249428,249429].includes(i)).slice(0,5)
  const tags=reward.filter(i=>skinBase.includes(i)).map(v=>skinNames[v])
  const links:Place['links']=[['Карта зверей',s.mobs[0].source],s.more||['Таблица навыка',skinGuide]]
  skinPlaces.push({id,slug,name,type:1,level,zone,pin:stops[0].at.join(' '),

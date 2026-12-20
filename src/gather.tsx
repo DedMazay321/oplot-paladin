@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
+import {nodeExtras,offersLotus} from './gather-yields'
+import {SurveyLink} from './survey-link'
 import {coverage,zoneNodes,opposite,nodeKind,pairedNode} from './gather-path'
 import {Check,ChevronDown,ChevronRight,Copy,ExternalLink,Leaf,MapPin,Pickaxe,Route,Waypoints,X} from 'lucide-react'
 import type {Data,Props} from './game'
@@ -30,7 +32,7 @@ export function nodeFor(g:GatherRoute,d:Data,preferred=0){
  return g.items.find(i=>i.objectId===preferred)||g.items.find(i=>matches(i,skill(d,g.kind)))||g.items[0]
 }
 export function GatherSwitch({base,active,select}:{base:string,active:number,select:(k:ResourceKind|12|13|14|15)=>void}){
- return <nav className="gh-switch" aria-label="Маршруты сбора">
+ return <>{!active&&<SurveyLink base={base}/>}<nav className="gh-switch" aria-label="Маршруты сбора">
   {gatherKinds.map(k=><a key={k} className={'gh-mode gh-'+k} href={base+'/'+gatherSlugs[k]} aria-current={active===k?'page':undefined} onClick={e=>{
     if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();select(k)}
    }}>
@@ -60,7 +62,7 @@ export function GatherSwitch({base,active,select}:{base:string,active:number,sel
     <span className="duo-icons" aria-hidden="true"><img src={pic(13463)} alt="" width={32} height={32}/><img src={pic(icon)} alt="" width={27} height={27}/></span>
     <span><strong>{label}</strong><small>{note}</small></span><b>{count}</b><ChevronRight size={17}/>
    </a>)}
- </nav>
+ </nav></>
 }
 export function SkillPicker({d,update,k,paired}:{k:ResourceKind,paired?:boolean}&Props){
  const n=skill(d,k)
@@ -103,10 +105,11 @@ export function GatherFilters({k,d,update,choice,change}:{k:ResourceKind,choice:
   </div>
   <details className="gh-learn">
    <summary>{h?'Что взять и где искать лотос':'Что взять и как поднять навык'}</summary>
-   <p>{h?'Включи «Поиск трав». На Хиджале для шанса получить лотос смерти с трав нужны чары «Лотосовый коготь» на перчатках.':'Возьми шахтёрскую кирку, освободи место под руду и камни, включи «Поиск минералов». Навык в начале можно повышать и переплавкой. На 245 доступны малые ториевые жилы, на 275 богатые, на 300 тяжёлые.'}</p>
+   <p>{h?'Включи «Поиск трав». На Хиджале чары «Лотосовый коготь» на перчатках дают шанс получить лотос смерти с любой травы.':'Возьми шахтёрскую кирку, освободи место под руду и камни, включи «Поиск минералов». Навык в начале можно повышать и переплавкой. На 245 доступны малые ториевые жилы, на 275 богатые, на 300 тяжёлые.'}</p>
    <p>«У пути» показывает число известных мест появления в полосе до 3% высоты карты от линии. Это ориентир для сравнения кругов. Часть точек может быть в пещерах или на другом ярусе.</p>
    <p>Проверь обучение у наставника перед пределами 75, 150 и 225. В стандартном интерфейсе игры переключай поиск на мини-карте между травами и минералами. В «Оплоте» обе группы можно видеть одновременно.</p>
-   {h&&<p>По исправлению от 17 декабря у девяти видов трав появился шанс 1–3% на дополнительный чёрный лотос. В карточках он отмечен как попутная находка. <a className="link" {...ext} href={herbUpdate}>Изменения от разработчиков <ExternalLink size={13}/></a></p>}
+   <p>В режиме «Обе профессии» карта сначала предлагает обычный ресурс у маршрута. Редкие замены можно выбрать на самой карте.</p>
+   {h&&<p>С 17 декабря среднее количество трав с обычного узла удвоено. Исключения — дефицитные материалы и особые ресурсы зон или заданий. У девяти видов трав есть шанс 1–3% на дополнительный чёрный лотос. В карточках он отмечен как попутная находка. <a className="link" {...ext} href={herbUpdate}>Изменения от разработчиков <ExternalLink size={13}/></a></p>}
    <a className="link" {...ext} href={'https://www.wow-professions.com/forever/'+(h?'herbalism':'mining')+'-leveling-guide'}>Обучение от 1 до 300 <ExternalLink size={13}/></a>
   </details>
  </section>
@@ -169,7 +172,7 @@ export function GatherPreview({f,d,preferred=0,pair=false,ignoreSkill=false}:{f:
 export function ResourceList({f,d,show,base}:{f:Place,d:Data,show:(object:number)=>void,base:string}){
  const g=gatherFor[f.slug],n=skill(d,g.kind)
  const also=Object.keys(gatherFor).filter(k=>k!==f.slug&&gatherFor[k].map===g.map)
- const lotus=g.lotus&&g.items.filter(t=>[142145,176583,176584,176586,176587,176588,176589,566786,566788].includes(t.objectId))
+ const lotus=g.lotus&&g.items.filter(t=>offersLotus(t.objectId))
  return <section className={'farm-hunt gh-hunt gh-'+g.kind}>
   <h3>{g.kind===10?<Leaf size={18}/>:<Pickaxe size={18}/>}Что собирать</h3>
   {harvestRoute(f.slug)&&<a className="duo-jump hf-jump" href={base+'/herbs-ore~'+f.slug}><Leaf size={17}/>Травы и руда на одном круге <ChevronRight size={16}/></a>}
@@ -179,7 +182,18 @@ export function ResourceList({f,d,show,base}:{f:Place,d:Data,show:(object:number
    <span><b>{i.name}</b><small>{g.kind===11?i.item:j?'По пути':'Основная цель'}</small></span>
    <strong className={n?matches(i,n)?'success':'gh-locked':''}>{n&&matches(i,n)?<Check size={14}/>:null}{i.skill}</strong><MapPin size={16}/>
   </button>)}</div>
-  {g.bonus.length>0&&<p><b>Может попасться</b> · {g.bonus.map(i=>gatherTitles[i]).join(', ')}.</p>}
+  <details className="gh-learn gh-drops">
+   <summary>{g.kind===10?'Что даёт каждая трава':'Что даёт каждая жила'}</summary>
+   <p>Дополнительная добыча выпадает случайно. Нажми на название, чтобы открыть таблицу сбора.</p>
+   <dl>{g.items.map(i=>{
+    const drops=nodeExtras(i.objectId,g.map,g.kind===10)
+    return <div key={i.objectId}><dt><a className="link" href={'https://db.icy-veins.com/wow-forever/objects/'+i.objectId} {...ext}>{i.name} <ExternalLink size={12}/></a></dt>
+     <dd>{g.kind===11&&<b>{i.item}</b>}{drops.length>0?<span>{drops.join(' · ')}</span>:<span>Дополнительная добыча не отмечена</span>}</dd>
+    </div>
+   })}</dl>
+  </details>
+  {g.bonus.length>0&&<p><b>Другие находки на маршруте</b> · {g.bonus.map(i=>gatherTitles[i]).join(', ')}.</p>}
+  {g.bonus.some(id=>[249399,249424,249274].includes(id))&&<p>Вместе с травой иногда попадаются редкие материалы. При требовании к сбору 15–125 возможен кудрявый лишайник, 150–220 — розовая шляпка, 230–300 — змеелоза. Учитывается требование травы, а не твой текущий навык. <a className="link" href="https://wowgrind.com/herbalism-guide/" {...ext}>Подробности</a></p>}
   {g.bonus.includes(2452)&&<p>Скорополох собирается вместе с магорозой или остротёрном. Отдельной точки у него нет.</p>}
   {lotus&&<p>Дополнительный чёрный лотос может попасться при сборе следующих трав — {lotus.map(i=>i.name.toLowerCase()).join(', ')}. <a className="link" {...ext} href={herbUpdate}>Условия <ExternalLink size={13}/></a></p>}
   <p>{g.tip}</p>

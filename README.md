@@ -4,6 +4,14 @@
 
 Русскоязычный помощник по ВоВ Форевер для девяти классов Орды на 60-м уровне. Регистрация не нужна.
 
+## Сверка 20 декабря 2026
+
+* Для 33 активных талантов указан ранг заклинания, доступный на 60-м уровне. В каталоге 964 актуальных предмета. Три старые версии по-прежнему доступны по сохранённой покупке, выбору или отметке.
+* Для 57 наград есть прямые ссылки на задания Орды или общие задания. Для ещё двух вещей даны условия обмена билетов ярмарки. Варианты комплектов 0,5 ведут к Моквару в Оргриммаре.
+* [28 новых мест фарма](https://dedmazay321.github.io/oplot-paladin/razvedka.html) в 15 зонах, включая восемь маршрутов для сбора групп. Две знакомые точки оставлены для сравнения. У этой подборки свой журнал в браузере. Он не входит в резервную копию основного журнала. Оценка по выбранной добыче отделена от общей прибыли 357 маршрутов.
+* В карточках травничества и горного дела есть таблицы добычи для 42 видов ресурсов. На 60 маршрутах отмечено 13 228 возможных точек. В снятии шкур указаны 31 материал и 133 вида противников.
+* В алхимии и еде 32 расходника, 30 рецептов и четыре набора. Аукционные цены подставляются в план расходников и показываются при сравнении экипировки. Свои цены имеют приоритет.
+
 ## Выбор класса
 
 [Все классы](https://dedmazay321.github.io/oplot-paladin/#classes) · [Воин](https://dedmazay321.github.io/oplot-paladin/#classes/warrior) · [Паладин](https://dedmazay321.github.io/oplot-paladin/#classes/paladin) · [Охотник](https://dedmazay321.github.io/oplot-paladin/#classes/hunter) · [Разбойник](https://dedmazay321.github.io/oplot-paladin/#classes/rogue) · [Жрец](https://dedmazay321.github.io/oplot-paladin/#classes/priest) · [Шаман](https://dedmazay321.github.io/oplot-paladin/#classes/shaman) · [Маг](https://dedmazay321.github.io/oplot-paladin/#classes/mage) · [Чернокнижник](https://dedmazay321.github.io/oplot-paladin/#classes/warlock) · [Друид](https://dedmazay321.github.io/oplot-paladin/#classes/druid)
@@ -34,7 +42,7 @@
 
 Имя, мир, текст экспорта и ссылка не сохраняются. Комплект, отметки и журнал остаются в текущем браузере и входят в резервную копию. Ссылки на подборки открывают общедоступный каталог без личных данных.
 
-Справочник использует 11 475 записей с русскими названиями из [основной](https://github.com/wowsims/forever/blob/bb07b74db09963b093200d1ff209b241f0e48f84/assets/database/db.json) и [дополнительной базы](https://github.com/wowsims/forever/blob/bb07b74db09963b093200d1ff209b241f0e48f84/assets/database/leftover_db.json). Сверяются 17 ячеек, чары и случайные свойства. Постоянные характеристики считаются отдельно от бонусов набора и срабатывающих эффектов. Для моделирования боя скопируй сохранённые вещи в WoWSims. Если для специализации готового профиля нет, в сравнении указано, чей набор используется. Для соло-паладина приведён групповой танк как ориентир.
+Справочник использует 11 475 записей с русскими названиями из [основной](https://github.com/wowsims/forever/blob/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/assets/database/db.json) и [дополнительной базы](https://github.com/wowsims/forever/blob/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/assets/database/leftover_db.json). Сверяются 17 ячеек, чары и случайные свойства. Постоянные характеристики считаются отдельно от бонусов набора и срабатывающих эффектов. Для моделирования боя скопируй сохранённые вещи в WoWSims. Если для специализации готового профиля нет, в сравнении указано, чей набор используется. Для соло-паладина приведён групповой танк как ориентир.
 
 ## Травы с рудой или шкурами
 
@@ -103,10 +111,12 @@
 
 ## Источники
 
-* [WoWSims Forever](https://wowsims.com/forever/) и [снимок профилей от 20 декабря 2026 года](https://github.com/wowsims/forever/tree/bb07b74db09963b093200d1ff209b241f0e48f84/ui/specs). У каждой раскладки и каждого комплекта есть своя ссылка на исходный файл. Сводка [исправлений Blizzard](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040).
+* [Изменения Blizzard](https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-18-2026), [таблицы добычи](https://db.icy-veins.com/wow-forever/items/249427), [база предметов и заданий](https://everlookdb.com/data.html) и [часть изменений рейдовых характеристик](https://mobalytics.gg/wow-forever/news/raid-item-buffs-onyxia-barrow-deeps-hyjal). Для Лат бремени и Наручей разрушения босс пока не подтверждён.
+
+* [WoWSims Forever](https://wowsims.com/forever/) и [снимок профилей от 20 декабря 2026 года](https://github.com/wowsims/forever/tree/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/ui/specs). У каждой раскладки и каждого комплекта есть своя ссылка на исходный файл. Сводка [исправлений Blizzard](https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040).
 * [Источники карт и добычи](docs/skinning-sources.txt) включают EverlookDB, EG Link от Efficient Games, CMaNGOS, ForeverDB и ForeverCraft. Для редких материалов отдельно помечены случаи, когда есть только данные классической версии.
 * Для маршрутов использованы [точки GatherLite](https://github.com/Wuild/GatherLite/blob/master/plugins/database/data/forever.lua), [конелист](https://foreverbase.org/ru/db/object/566788/), [покрытые слизью жилы](https://www.foreverwiki.net/w/Ooze_Covered_Rich_Thorium_Vein/) и карты ForeverCraft. Линии обхода, направления и подсчёт точек у пути подготовлены для «Оплота».
-* Экипировка сверена с [WoWSims](https://github.com/wowsims/forever/blob/bb07b74db09963b093200d1ff209b241f0e48f84/assets/database/db.json), [EverlookDB](https://everlookdb.com/) и таблицами Method по [рейдовым вещам](https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair) и [жетонам Т1](https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests). В комплект подбираются варианты под роль и оружие. Приоритеты зависят от задачи. Рабочие переводы отмечены номером предмета.
+* Экипировка сверена с [WoWSims](https://github.com/wowsims/forever/blob/a7ab36f97602f194a3e91378d6ad7e82f8ed7527/assets/database/db.json), [EverlookDB](https://everlookdb.com/) и таблицами Method по [рейдовым вещам](https://www.method.gg/wow-forever/all-wow-forever-phase-1-raid-loot-hyjal-summit-the-barrow-deeps-and-onyxias-lair) и [жетонам Т1](https://www.method.gg/wow-forever/all-wow-forever-tier-one-raid-sets-sources-and-quests). В комплект подбираются варианты под роль и оружие. Приоритеты зависят от задачи. Рабочие переводы отмечены номером предмета.
 * Лицензии данных доступны в файлах [GatherLite](docs/GatherLite-LICENSE.txt) и [WoWSims](docs/WoWSims-LICENSE.txt).
 
 [Таланты и билды ForeverCraft](https://forevercraft.ru/builds/) · [База предметов](https://forevercraft.ru/database/) · [Комплекты ForeverMMO](https://forevermmo.ru/bis/) · [Маршруты ForeverStacks](https://foreverstacks.com/) · [Классовые иллюстрации Blizzard Entertainment](https://worldofwarcraft.blizzard.com/en-gb/game/classes)

@@ -1,4 +1,5 @@
 'use client'
+import {SourceNote} from './source-note'
 import {useEffect,useState} from 'react'
 import {Classes,ClassNav} from './class-shell'
 import {bios,classSections} from './class-model'
@@ -42,6 +43,7 @@ export default function Tracker(){
   <main className="wrap">
    {!saved&&<div className="warn" role="alert">Браузер не сохранил прогресс. Перед выходом скачай копию в меню «Мои данные». <button className="link" onClick={retry}>Повторить сохранение</button></div>}
    {alchemy?<Alchemy key={path} d={d} update={update} focus={path.split('/')[1]||''}/>:<Classes d={d} update={update} route={route}/>}
+   <SourceNote/>
    <footer><span>Оплот <i/> ВоВ Форевер</span>
     <a href="#classes">Все классы</a><a href="#alchemy">Алхимия и еда</a>
     <a href="https://forevercraft.ru/builds/" target="_blank" rel="noopener noreferrer">Гайды по классам</a>

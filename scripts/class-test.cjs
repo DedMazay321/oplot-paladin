@@ -4,7 +4,7 @@ const path=require('node:path')
 const fs=require('node:fs')
 
 module.exports=async function checkClasses(){
- const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','skin-data','skinning','gather-data','gather-path','trails','sim-profiles','sim-data','sim-procs','gear-io','gear-compare']
+ const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','skin-data','skinning','gather-data','gather-path','trails','sim-profiles','sim-data','sim-procs','gear-io','gear-compare','gear-quests']
  const {outputFiles}=esbuild.buildSync({
   stdin:{contents:modules.map(m=>"export * from './"+m+"'").join('\n')+"\nexport {destinations} from './quick-search'",resolveDir:path.resolve(__dirname,'../src')},
   platform:'node',bundle:true,format:'esm',write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}
@@ -143,6 +143,16 @@ module.exports=async function checkClasses(){
    select(saveRanks(readClass(all,hero),tree,b.id,b.ranks))
    assert.deepEqual(customRanks(readClass(all,hero),tree,b.id),b.ranks)
    const rows=outfit({},kit,classItems)
+   for(const row of rows)for(const [old,current] of Object.entries(data.dungeonVersions)){
+    const id=+old
+    if(!kit.items[row.slot]?.includes(id))continue
+    assert(!row.options.includes(id)&&row.options.includes(current))
+    for(const key of [hasKey(id),paidKey(id),chosenKey(kit.id,row.slot)]){
+     const historical=outfit({[key]:key===hasKey(id)?true:id},kit,classItems).find(x=>x.slot===row.slot)
+     assert(historical.options.includes(id)&&historical.options.includes(current))
+     if(key===chosenKey(kit.id,row.slot))assert.equal(historical.id,id)
+    }
+   }
    const plan=data.raidPlans[hero][b.id],base=classKits[hero].find(k=>k.id===b.id)
    const raid=Object.values(plan.items).flat()
    assert(raid.length>16&&plan.tip&&plan.first.length===3&&plan.first.every(i=>raid.includes(i)),id)
@@ -277,7 +287,20 @@ module.exports=async function checkClasses(){
  assert.equal(routes,183)
  for(const f of farms.slice(71,100))assert(classFarms.paladin.some(p=>p.slug===f.slug&&p.build==='solo'),f.slug)
  for(const hero of classList)assert(classFarms[hero].filter(p=>farms.slice(71,100).some(f=>f.slug===p.slug)).length>=4,hero)
- assert.equal(ids.size,Object.keys(classItems).length)
+ const archived=Object.keys(data.dungeonVersions).map(Number)
+ assert.deepEqual(Object.keys(classItems).map(Number).filter(n=>!ids.has(n)),archived)
+ for(const id of archived){
+  const before=classItems[id],now=classItems[data.dungeonVersions[id]]
+  assert.equal(now.name,before.name)
+  art(gearIcon(before))
+ }
+ for(const [id,x] of Object.entries(classItems))if(x.category==='Задание'){
+  const dest=data.questLink(+id,x.source)
+  assert(dest?.startsWith('https://'),x.name)
+  if(x.source.includes('Моквар'))assert(dest.includes('/230317/'))
+ }
+ assert(data.questLink(279910,classItems[279910].source).includes('95926/'))
+ assert(data.questLink(18421,classItems[18421].source).includes('7877/'))
  const copy=asCopy(all)
  assert.deepEqual(copy,all)
  assert(Object.keys(copy).every(k=>k.length<=70))
@@ -314,5 +337,5 @@ module.exports=async function checkClasses(){
  assert(destinations({},'Зелье').some(x=>x.href.startsWith('#alchemy/')))
  assert(destinations({},'Крак').some(x=>x.href.includes('/farm/mirefin')))
  console.log('OK •',classList.length,'классов •',branches,'веток •',count,'билд •',nodes,'талантов •',routes,'тактики •',steps.size,'этапов')
- console.log('OK •',slots,'слотов •',options,'вариантов •',ids.size,'предметов •',images.size,'файлов • раздельные журналы и резервное копирование')
+ console.log('OK •',slots,'слотов •',options,'вариантов •',ids.size,'актуальных предметов •',archived.length,'архивных •',images.size,'файлов • раздельные журналы и резервное копирование')
 }

@@ -162,6 +162,7 @@ function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering,cente
    </button>)}
    <div className="trail-shop-details" aria-live="polite">
     <span>{vendor.side} · {service.region}</span>
+    {vendor.id===243855&&<span>Если кузнеца нет у метки, проверь южную часть стоянки у 68,9 · 48,4. <a href="https://foreverbase.org/ru/db/npc/243855/" rel="noopener noreferrer" target="_blank">Запасная точка</a></span>}
     <code title="Вставь в чат с аддоном TomTom">{waypoint(vendor,service.map)}</code>
     <CopyPoint key={vendor.id} stop={vendor} map={service.map}/>
     <a className="link" href={'https://www.wowhead.com/forever/ru/npc='+vendor.id} target="_blank" rel="noopener">НПС в базе<ExternalLink size={13}/></a>

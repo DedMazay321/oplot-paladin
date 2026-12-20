@@ -1,4 +1,5 @@
 import {vendorPrices} from './market-rates'
+import {shopIds} from './market-watch'
 import {savedMarket} from './market-snapshot'
 
 // All amounts are copper per unit. Volumes are estimates, never guaranteed sales.
@@ -11,19 +12,21 @@ export const markets={
 export const marketFee=.05
 export const marketHour=3600000
 export const stale=(m:Market,now:number)=>now-m.at>100*60000
-export const marketKey='oplot.market.eu-pvp-horde.1'
+export const marketKey='oplot.market.eu-pvp-horde.3'
 export const fallbackMarket=savedMarket
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0
-const ids=Object.keys(vendorPrices).map(Number)
+const materials=Object.keys(vendorPrices).map(Number)
+const ids=new Set([...materials,...shopIds])
+export const buyout=(m:Market,id:number)=>m.quotes[id]?.[0]?m.quotes[id][0]/10000:undefined
 type Json=Record<string,unknown>
 const object=(o:unknown):o is Json=>!!o&&typeof o==='object'&&!Array.isArray(o)
 
 function checked(at:unknown,source:Market['source'],quotes:Record<number,Quote>,now:number):Market|undefined{
- if(!positive(at)||at<savedMarket.at||at>now+5*60000||Object.keys(quotes).length<ids.length*.7)return
+ if(!positive(at)||at<savedMarket.at||at>now+5*60000||materials.filter(id=>quotes[id]).length<materials.length*.7)return
  return {at,source,quotes}
 }
 function record(quotes:Market['quotes'],id:unknown,price:unknown,qty:unknown,daily:unknown){
- if(!positive(id)||!Object.hasOwn(vendorPrices,id)||!positive(price)||price>1e9||!positive(qty)||qty>1e9)return
+ if(!positive(id)||!ids.has(id)||!positive(price)||price>1e9||!positive(qty)||qty>1e9)return
  const volume=typeof daily==='number'&&Number.isFinite(daily)&&daily>=0&&daily<1e10?Math.round(daily):null
  quotes[id]=[price,qty,volume]
 }
@@ -72,7 +75,7 @@ async function request(source:Market['source']){
 }
 export async function fetchMarket(current:Market){
  const primary=await request('fg')
- if(primary&&primary.at>=current.at&&!stale(primary,Date.now()))return primary
+ if(primary&&primary.at>=current.at&&Date.now()-primary.at<marketHour)return primary
  const other=await request('tk')
  return [primary,other].filter((m):m is Market=>!!m&&m.at>=current.at).sort((a,b)=>b.at-a.at)[0]
 }

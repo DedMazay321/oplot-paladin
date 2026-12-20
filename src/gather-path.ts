@@ -23,10 +23,11 @@ export function nodeKind(slug:string,id:number):ResourceKind{
 export function pairedNode(slug:string,d:Data,ignoreSkill=false,kind=gatherFor[slug].kind){
  const k=opposite(kind),level=ignoreSkill?0:Number(d[gatherKey(k)]||0)
  let pick:GatherNode|undefined,best=0
+ const rare=(n:GatherNode)=>[1733,1734,2047,176589].includes(n.objectId)
  for(const n of zoneNodes(slug,k)){
   if(level&&n.skill>level)continue
   const {near}=coverage(slug,n.objectId)
-  if(near>best){best=near;pick=n}
+  if(near&&(!pick||Number(rare(n))<Number(rare(pick))||rare(n)===rare(pick)&&near>best)){best=near;pick=n}
  }
  return pick
 }

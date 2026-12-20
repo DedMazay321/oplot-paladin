@@ -124,7 +124,7 @@ export function skinIcons(f:Place,hideId=0,q='',d:Data={},choice?:OreFilter){
 }
 
 function Materials({ids,m,selected}:{ids:number[],m:SkinMob,selected:number}){
- return <div className="sk-mats">{ids.map(id=><a key={id} className={selected===id?'sk-selected':''} href={'https://forevercraft.ru/database/item/'+id+'/'} {...ext} title={skinNames[id]+' · Карточка предмета'}>
+ return <div className="sk-mats">{ids.map(id=><a key={id} className={selected===id?'sk-selected':''} href={'https://db.icy-veins.com/wow-forever/items/'+id} {...ext} title={skinNames[id]+' · Таблица снятия шкур'}>
   <img loading="lazy" src={pic(id)} alt="" width={27} height={27}/><span>{skinNames[id]}{m.classic?.includes(id)&&<small>Только по классической версии</small>}{m.skinLog?.includes(id)&&<small className="sk-recorded">Есть запись снятия шкуры</small>}</span>
  </a>)}</div>
 }
@@ -168,7 +168,7 @@ export function SkinPanel({f,d,hideId=0,q='',show,update,base,skinSelection,choi
     </article>
    })}
   </div>
-  <p className="sk-fine">Число целей — ориентир для пробного захода. Сначала обыщи тела. Материалы выпадают с разной частотой, часть чешуи встречается и в обычной добыче. Зелёная подпись означает, что игроки зафиксировали этот материал при снятии шкуры. Обычная таблица добычи не всегда отделяет снятие шкуры от обыска. <a className="link" href="./skinning-sources.txt" {...ext}>Источники</a></p>
+  <p className="sk-fine">Число целей — ориентир для пробного захода. Сначала обыщи тела. Материалы выпадают с разной частотой, часть чешуи встречается и в обычной добыче. Зелёная подпись означает, что игроки зафиксировали этот материал при снятии шкуры. Нажми на материал, чтобы открыть таблицу снятия шкур в базе Icy Veins. Редкие находки не включены в доход без данных о частоте. <a className="link" href="./skinning-sources.txt" {...ext}>Источники</a></p>
   {s.more&&<a href={s.more[1]} className="link sk-extra" {...ext}>{s.more[0]} <ExternalLink size={12}/></a>}
   {!!id&&loot.includes(id)&&<Count {...{id,d,update}}/>}
   <details className="sk-ah">

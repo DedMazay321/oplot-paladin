@@ -1,6 +1,7 @@
 import type {Data} from './game'
 import type {ClassKit,KitItem,Slot,TalentTree,TalentNode} from './class-model'
 import {slots} from './class-model'
+import {dungeonVersions} from './raid-data'
 
 export const classPoints=(ranks:number[])=>ranks.reduce((a,b)=>a+b,0)
 export function branchPoints(t:TalentTree,ranks:number[],branch:number,before=7){
@@ -84,9 +85,11 @@ export function outfit(d:Data,kit:ClassKit,items:Record<number,KitItem>,includeS
  const rows:OutfitRow[]=[]
  const preferred=(s:Slot)=>Number(d[chosenKey(kit.id,s)]||0)
  for(const slot of slots){
-  const options=kit.items[slot]
-  if(!options?.length||!includeSpare&&slot==='off'&&rows.some(r=>r.slot==='main'&&r.item.twoHanded))continue
   const choice=preferred(slot)
+  const variants=kit.items[slot]
+  if(!variants?.length||!includeSpare&&slot==='off'&&rows.some(r=>r.slot==='main'&&r.item.twoHanded))continue
+  // Keep archived item IDs only when a previous choice, a payment or an owned item still needs them.
+  const options=variants.filter(id=>!dungeonVersions[id]||!variants.includes(dungeonVersions[id])||id===choice||!!d[hasKey(id)]||d[paidKey(id)]!=null)
   const order=options.includes(choice)?[choice,...options]:options
   const id=order.find(k=>!rows.some(r=>incompatible(items,k,r.id)))
   if(id)rows.push({slot,options,id,item:items[id],have:!!d[hasKey(id)]})

@@ -5,6 +5,7 @@ import {procRates} from './sim-procs'
 const project='https://github.com/wowsims/forever/blob/'+simRevision+'/'
 const num=(n:number)=>String(n).replace('.',',')
 const modifiers:Record<number,string>={
+ 278461:'Тройной урон эффекта подтверждён в том числе на двух видах крылатых зверей. Один видимый признак, например наличие крыльев, ещё не гарантирует бонус.',
  11684:'Против орков шанс повышается до 6%.',
  11815:'Против дворфов шанс повышается до 3%.',
  14557:'В крепостях и городах шанс повышается до 10%.',
@@ -13,7 +14,8 @@ const modifiers:Record<number,string>={
  278304:'Проверка идёт отдельно по каждой поражённой цели. Потоковые заклинания по площади не вызывают этот эффект.',
 }
 const proofs:Record<number,string>={
- 13375:'docs/evidence/EV-0322-always-firing-equip-procs-checked-against-the-logs.md#L120',
+ 278461:'docs/evidence/EV-0323-winged-enemies-are-beasts.md',
+ 13375:'docs/evidence/EV-0322-always-firing-equip-procs-checked-against-the-logs.md#L116',
  276742:'sim/common/forever/stat_bonus_procs_auto_gen.go#L4468-L4473',
  278229:'docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md',
  278304:'docs/evidence/EV-0297-soulrip-staff-and-prism-of-duality-procs.md'

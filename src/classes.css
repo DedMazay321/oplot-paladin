@@ -619,3 +619,5 @@ footer{flex-wrap:wrap}
 @media(max-width:370px){
  .class-nav:not(.in-class) a svg,.class-nav:not(.in-class) a img{display:none}
 }
+
+.ct-trained{font-size:.925rem;line-height:1.55;margin:.8rem 0;color:#b8c9dd}.ct-trained .link{display:inline-flex;align-items:center;gap:.25rem}

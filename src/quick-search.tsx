@@ -12,7 +12,8 @@ import {profilesFor,simDigits,simSplit,setChoices} from './sim-profiles'
 import {simSets,simEnchants} from './sim-data'
 import {classFarms} from './class-places'
 import {classItems} from './class-items'
-import {raidEntries,gearSets} from './raid-data'
+import {raidEntries,gearSets,dungeonVersions} from './raid-data'
+const archivedIds:Record<number,string>=Object.fromEntries(Object.entries(dungeonVersions).map(([id,current])=>[current,id]))
 import {skinFor,skinIndex,lowSkill} from './skinning'
 import {gatherFor,gatherName,gatherKinds,gatherSlugs} from './gather-data'
 import {classList,bios,buildTags,classLink,classIcon,treeIcon,readClass,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
@@ -72,8 +73,9 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
      href:classLink(h,b.id,'gear','bis~'+id),keywords:[tags,'экипировка bis чары',...Object.values(set.ench).map(n=>simEnchants[n][0])].join(' ')})
    }
    for(const s of slots)for(const id of kit.items[s]||[]){
+    if(dungeonVersions[id])continue
     const x=classItems[id]
-    links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,x.category,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,bio.tag,buildTags[b.id]].join(' ')})
+    links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,archivedIds[id],x.source,x.kind,x.category,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,bio.tag,buildTags[b.id]].join(' ')})
    }
   }
   links.push({name:'Импорт экипировки · '+bio.name,hint:'Сравнить персонажа с WoWSims',image:classIcon(h),href:classLink(h,def.id,'gear','import'),keywords:'импорт шмот сравнение персонажа чары броня экипировка профиль симулятор wse exporter wowsims json '+info})

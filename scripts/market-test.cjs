@@ -4,11 +4,12 @@ module.exports=async function marketTest(m,gear){
   expectedLoot,estimateIncome,compareEstimate,priceLine,readAdjustments,earnKey,combatRates,skinRates,enemyRefs,
   vendorPrices,parseMarket,fromCache,stale,marketHour:hour,fallbackMarket:market}=m
  const {at,quotes}=market,entries=Object.entries(quotes)
- assert.equal(entries.length,116)
- assert.deepEqual(Object.keys(quotes),Object.keys(vendorPrices))
+ assert(Object.keys(vendorPrices).length>=116)
+ assert(Object.keys(vendorPrices).every(id=>quotes[id]),"Материалы в снимке")
+ assert(quotes[250341]&&quotes[13452]&&!quotes[10258],"Проверка ассортимента")
  for(const [id,[ask,qty]] of entries){
-  assert(ask>0&&qty>0&&material[id]&&vendorPrices[id]>=0,id)
-  gear(id)
+  assert(ask>0&&qty>0,id)
+  if(id in vendorPrices){assert(material[id]&&vendorPrices[id]>=0,id);gear(id)}
  }
  // Exercise each independent provider, including a non-standard column order.
  const fg={market:'forever.pvp.horde.eu',updated:at/1000,cut:.05,
@@ -148,6 +149,11 @@ module.exports=async function marketTest(m,gear){
   }
   assert.equal((await m.fetchMarket(market)).source,'fg')
   assert.equal(requests.length,1)
+  Date.now=()=>at+hour+60000
+  backup={...tk,t:at+hour,house:{...tk.house,snapshot:at+hour}}
+  assert.equal((await m.fetchMarket(market)).at,at+hour)
+  backup=tk
+  Date.now=()=>at+100
   primary={...fg,market:'forever.pvp.alliance.eu'}
   assert.equal((await m.fetchMarket(market)).source,'tk')
   primary=null

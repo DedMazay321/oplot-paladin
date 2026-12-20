@@ -25,7 +25,9 @@ module.exports=function testSkinning(data,find,gear){
  assert.equal(skinAreas.length,70)
  assert.equal(new Set(skinAreas.map(s=>s.slug)).size,70)
  assert.equal(new Set(skinAreas.flatMap(s=>s.mobs.map(m=>m.id))).size,133)
- assert.equal(Object.keys(skinNames).length,29)
+ assert.equal(Object.keys(skinNames).length,31)
+ assert.equal(skinAreas.flatMap(s=>s.mobs).reduce((n,m)=>n+m.base.length+m.extra.length,0),643)
+ assert.equal(skinAreas.flatMap(s=>s.mobs).filter(m=>m.skinLog?.length).length,27)
  assert.equal(skinAreas.filter(skinLarge).length,53)
  assert.equal(candidates({}, {ground:0}).length,9)
  assert.equal(candidates({}, {ground:1,bigOnly:true}).length,48)
@@ -34,7 +36,7 @@ module.exports=function testSkinning(data,find,gear){
  const rugged=candidates({},forPacks).sort((a,b)=>skinOrder(a,{},forPacks)-skinOrder(b,{},forPacks))
  assert.equal(rugged.length,17)
  assert.equal(rugged[0].slug,'shardtooth')
- assert.equal(skinAreas.filter(p=>p.mobs.some(m=>m.skinLog?.length)).length,14)
+ assert.equal(skinAreas.filter(p=>p.mobs.some(m=>m.skinLog?.length)).length,18)
  assert(skinTrails['skin-gorillas'][1].note.includes('карту зоны'))
  assert(candidates({[skinKey]:265},{...forPacks,wholePack:true}).some(f=>f.slug==='skin-gorillas'))
  assert(!candidates({[skinKey]:250},{...forPacks,wholePack:true}).some(f=>f.slug==='skin-gorillas'))
@@ -95,5 +97,5 @@ module.exports=function testSkinning(data,find,gear){
   assert(rows.length&&rows.every(f=>skinFor[f.slug].mobs.some(m=>skinHas(m,id))))
  }
  assert.equal(count,2779)
- console.log('OK • снятие шкур • 70 мест • 133 вида • 29 материалов • '+count+' точек • карта, этажи и навык')
+ console.log('OK • снятие шкур • 70 мест • 133 вида • 31 материал • '+count+' точек • карта, этажи и навык')
 }

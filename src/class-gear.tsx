@@ -9,6 +9,8 @@ import {raidPlans,raidEntries,gearSets} from './raid-data'
 import {RaidList,RaidInfo,SetProgress,OtherSets,SetChange,wowItem,changeOwned} from './class-raids'
 import {bios,classLink,gearIcon,itemPage,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot,type KitItem} from './class-model'
 import {kitFor,gearRegion,dungeonMap} from './class-guide'
+import {PriceStamp} from './price-stamp'
+import {questLink} from './gear-quests'
 import {hasKey,paidKey,choicePatch,outfitPatch,outdatedChoices,compareRows,classPrices,equipmentTotals,statView,outfit,type OutfitRow} from './class-tools'
 import {starter} from './class-starter'
 import {ProcNote} from './sim-effects'
@@ -108,8 +110,11 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
       <Stats item={diff?.newItem||x} other={diff?.oldItem}/>
       <ProcNote id={id}/>
       <div className="cs-source"><b>{x.category}</b><span>{x.source}</span>
+       {x.category==='Задание'&&questLink(id,x.source)&&<a className="link" target="_blank" rel="noopener noreferrer" href={questLink(id,x.source)}>{x.source.includes('Моквар')?'Моквар в Оргриммаре':'Открыть задание'} <ExternalLink size={13}/></a>}
        {dungeonMap(x)&&<a className="link" href={classLink(hero,build.id,'farm',dungeonMap(x))}><MapIcon size={14}/>Карта подземелья</a>}
        {x.bind===2&&<a className="link" href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener noreferrer">Аукцион <ExternalLink size={13}/></a>}</div>
+      {x.bind===2&&<PriceStamp id={id}/> }
+      {x.source.includes('Моквар')&&<p>Ищи Моквара в Крепости Громмаш, около 35 · 38. После сдачи задания проверь у него варианты этой части для других специализаций. <a className="link" href="https://www.method.gg/wow-forever/dungeon-tier-sets-and-full-tier-dungeon-set-quest-chain-guide-in-wow-forever" target="_blank" rel="noopener noreferrer">Этапы цепочки <ExternalLink size={12}/></a></p>}
       {raid&&<RaidInfo {...{id,hero,d,update,build,slot}}/>}
       {choice&&<SetChange rows={rows} after={choice.next}/>}
       <div className="cs-option-footer">

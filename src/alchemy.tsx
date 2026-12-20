@@ -4,6 +4,9 @@ import {detailUrl,type Props} from './game'
 import {Bar,Box,Coin,CopyName} from './ui'
 import {catalog,kinds,inventory,goalKey,priceKey,kits,setStock,shoppingList,type StockItem} from './consumables'
 import {names,recipes} from './recipes'
+import {PriceStamp} from './price-stamp'
+import {useMarket} from './market-state'
+import {buyout} from './market-price'
 
 const icons=[Backpack,Droplets,Shield,Flame]
 const tabs=['Все','В наборе',...kinds]
@@ -41,10 +44,15 @@ function Details({row:r,index,update}:{row:StockItem,index:number,update:Props['
     onChange={e=>{const v=e.target.value;if(!v||/^\d{1,5}([.,]\d{0,4})?$/.test(v)){write(v);update({[priceKey(r.id)]:v?Number(v.replace(',','.')):null})}}}/><Coin/></span></label>
    {r.goal>0&&<button className="link" onClick={()=>update({[goalKey(index,r.id)]:0})}>Убрать из набора</button>}
   </div>
+  {r.marketPrice!==undefined&&<p>{r.manual?<button className="link" onClick={()=>{write(null);update({[priceKey(r.id)]:null})}}>Вернуть цену аукциона · {String(r.marketPrice).replace('.',',')} з.</button>:'Подставлена минимальная цена выкупа за штуку. Можно указать свою.'}</p>}
   {recipe&&<div className="alc-recipe">
    <b>{recipe.craft} {recipe.estimate?'≈ ':''}{recipe.skill}</b>
    <span> · За раз — {recipe.amount} шт.{recipe.station?' · '+recipe.station:''}</span>
    {recipe.estimate&&<small>Требуемый навык указан ориентировочно.</small>}
+   {recipe.station==='рядом с железной печью'&&<p>Для блюда достаточно навыка 275. Чтобы установить <a className="link" target="_blank" rel="noopener" href="https://www.wow-professions.com/forever/iron-oven">железную печь</a>, нужен навык 300. Можно пользоваться чужой печью. Установленная печь работает 15 минут. Рецепт блюда можно передавать и покупать на аукционе.</p>}
+   {[250335,250341,250336].includes(r.id)&&<p>За Орду рецепт продаёт <a className="link" target="_blank" rel="noopener" href="https://foreverbase.org/ru/db/npc/248196/">аптекарь Дюрель</a> в Степях, к западу от Перекрёстка, 49,9 · 29,5. Нужно {r.id===250336?'уважение и 180':'дружелюбие и 120'} торговых обязательств.</p>}
+   {r.id===241650&&<p>В рецепте указан навык 250. Для обучения у аптекаря Ренферрела подготовь 270 и выполни задание <a className="link" href="https://www.wowhead.com/forever/ru/quest=91920" target="_blank" rel="noopener">«Дикие глаза»</a>. Гробница в Серебряном бору, 42,9 · 40,9.</p>}
+   {r.id===13446&&<p>На горе Хиджал пройди задание <a className="link" target="_blank" rel="noopener" href="https://everlookdb.com/ru/item/255729/manual-major-healing-potion">«Отдых без боли»</a>. Начало для Орды у 12,9 · 52,9.</p>}
    <div className="alc-parts">{r.missing?'На недостающие '+r.missing+' шт.':'На одно изготовление'}{batches>1?' · Изготовлений — '+batches:''}</div>
    <div className="alc-chips">{recipe.parts.map(([id,n])=><a target="_blank" rel="noopener" key={id} href={detailUrl(id)}><Picture id={id} size={24}/>{names[id]} <b>×{n*batches}</b></a>)}</div>
   </div>}
@@ -104,8 +112,8 @@ function Basket({plan,select}:{plan:Plan,select:(id:number)=>void}){
     <b>×{i.n}</b>
    </li>)}</ul>
    {!craft&&<div className="alc-sum">
-    {unpriced<wanted.length&&<div><b>{unpriced?'По указанным ценам':'Итого к покупке'}</b><Coin n={sum}/></div>}
-    <p>{unpriced?'Без цены — '+unpriced+'. Укажи цену за штуку в карточке.':'Цены введены вручную.'} Бюджет экипировки не меняется.</p>
+    {unpriced<wanted.length&&<div><b>{unpriced?'Итого без части цен':'Итого к покупке'}</b><Coin n={sum}/></div>}
+    <p>{unpriced?'Без цены — '+unpriced+'. Укажи цену за штуку в карточке.':'Цены аукциона с учётом ручных правок.'} Бюджет экипировки не меняется.</p>
    </div>}
    <button className="primary alc-copy" onClick={()=>void copy()}>{copied?<Check size={17}/>:<Copy size={17}/>}{copied?'Скопировано':craft?'Скопировать реагенты':'Скопировать список'}</button>
   </>}
@@ -113,7 +121,8 @@ function Basket({plan,select}:{plan:Plan,select:(id:number)=>void}){
 }
 
 export function Alchemy({d,update,focus}:Props&{focus:string}){
- const plan=inventory(d),{index,kit,all,planned,done}=plan
+ const {market}=useMarket()
+ const plan=inventory(d,id=>buyout(market,id)),{index,kit,all,planned,done}=plan
  const [category,choose]=useState(0),[query,type]=useState(''),[open,show]=useState(Number(focus)||0)
  const [missingOnly,limit]=useState(false)
  const [jump,move]=useState(Number(focus)||0)
@@ -130,7 +139,7 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
   if(missingOnly&&!i.missing)return false
   if(category===1&&!i.goal||category>1&&i.kind!==tabs[category])return false
   const recipe=recipes[i.id]
-  const terms=norm([i.name,i.effect,i.kind,recipe?.craft,...(recipe?.parts.map(([id])=>names[id])||[])].join(' '))
+  const terms=norm([i.name,i.effect,i.kind,i.use,recipe?.craft,recipe?.station,...(recipe?.parts.map(([id])=>names[id])||[])].join(' '))
   return norm(query).trim().split(/\s+/).every(w=>terms.includes(w))
  })
  const inKit=hits.filter(i=>i.goal),rest=hits.filter(i=>!i.goal)
@@ -148,6 +157,7 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
      return <button key={i} aria-pressed={i===index} onClick={()=>{update({kit:i});reset()}}><Sign size={16}/>{entry.title}</button>
     })}</div>
     <p>{kit.tip} Количество можно менять.</p>
+     <PriceStamp/>
    </div>
    <div className="alc-progress">
     <div>Собрано позиций <b>{done} из {planned.length}</b></div>
@@ -180,6 +190,7 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
      <div className="alc-title"><Utensils size={18}/><h2>Перед выходом</h2></div>
      <p>Галочка заполняет запас до цели. Снятие галочки обнуляет остаток. Для точного количества введи число или нажми «−» и «+».</p>
      <p>Нажми на название, чтобы открыть рецепт и изменить количество на час. Запас общий для всех наборов, цели сохраняются отдельно.</p>
+     {planned.some(r=>r.id===20004||r.id===20007)&&<p className="alc-risk">В наборе есть эликсир племени Зандалар. Доступность рецепта в текущей фазе не подтверждена. Проверь замену в карточке.</p>}
      {planned.filter(r=>r.kind==='Настои').length>1&&<p className="alc-risk">В наборе несколько настоев. Одновременно действует только один.</p>}
      {planned.filter(r=>r.kind==='Еда'&&r.id!==12217).length>1&&<p className="alc-risk">В наборе несколько блюд. Выбери один бонус сытости перед боем.</p>}
      {modified&&<details><summary>Вернуть исходный набор</summary>
@@ -189,7 +200,7 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
     </section>
    </div>
   </div>
-  <div className="alc-sources">Данные ВоВ Форевер
+  <div className="alc-sources">Данные ВоВ Форевер <a className="link" target="_blank" rel="noopener" href="https://news.blizzard.com/en-gb/article/24315281/wow-forever-hotfixes-december-18-2026">Исправления Blizzard</a>
    {['Алхимия','Кулинария','Первая помощь'].map((name,i)=><a key={name} className="link" target="_blank" rel="noopener" href={'https://forevercraft.ru/professions/'+['alchemy','cooking','first-aid'][i]+'/'}>{name}</a>)}
   </div>
  </section>

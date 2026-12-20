@@ -217,3 +217,17 @@
  .mp-board-filter select,.mp-board-filter .mp-mini{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.mp-refresh:disabled svg{animation:none}}
+
+.price-stamp{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem;font-size:.875rem;line-height:1.45;color:#acbdd2;margin:.75rem 0}.price-stamp strong{color:#f9d999}.price-stamp a,.price-stamp button{display:inline-flex;gap:.35rem;align-items:center;min-height:1.75rem;color:#97c7fc}.price-stamp .price-alert{color:#f2c07f}.price-stamp [role=status]:empty{display:none}.alc-kit .price-stamp{margin-bottom:0}.price-stamp a:hover,.price-stamp button:hover{text-decoration:underline}.price-stamp svg{flex:none}
+
+.source-note{margin-top:24px;color:#b9c9dc;line-height:1.55;font-size:.89rem}
+.source-note summary{width:fit-content;cursor:pointer;font-weight:600;color:#d4deed;padding:.55rem 0}
+.source-note summary:hover,.source-note summary:focus-visible{color:#ffd994}
+.source-note time{display:inline-block;font-size:.85rem;font-weight:450;margin-left:.6rem;color:#a6bad1}
+.source-note>div{padding:16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 34px;border-radius:12px;border:1px solid #293953;background:#131c29}
+.source-note h3{margin:0 0 7px;font-size:.99rem;font-weight:600;line-height:1.45;color:#f6dbac}
+.source-note p{font-size:.89rem;line-height:1.65;margin:.4em 0;overflow-wrap:anywhere}
+.source-note .link{display:inline;font-size:inherit;line-height:inherit}
+.source-note svg{vertical-align:middle}
+.source-note+footer{margin-top:.7rem}
+@media(max-width:725px){.source-note>div{grid-template-columns:1fr;padding:14px;gap:14px}.source-note time{margin-left:4px}}

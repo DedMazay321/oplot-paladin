@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {SurveyLink} from './survey-link'
 import {ArrowLeft,ChevronLeft,ChevronRight,Layers,MapPin,Search,X} from 'lucide-react'
 import type {Data} from './game'
 import {material} from './farm-data'
@@ -71,6 +72,7 @@ export function ProfitBoard({d,base,enter}:{d:Data,base:string,enter:(e:React.Mo
   <a className="mp-back" href={base} onClick={()=>window.scrollTo(0,0)}><ArrowLeft size={16}/>К местам фарма</a>
   <h2>Прибыль маршрутов</h2>
   <p>Все классы и сочетания профессий. Нажми на название, чтобы открыть карту, или на сумму для разбора добычи и расходов.</p>
+  <SurveyLink base={base}/>
   <MarketBar order={order} change={value=>change({order:value})}/>
   <div className="mp-board-list" ref={section}>
    <div className="mp-board-filter">

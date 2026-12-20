@@ -14,7 +14,7 @@ async function test(){
   const globalStyles=fs.readFileSync(path.resolve(__dirname,'../src/globals.css'),'utf8')
   assert(!/(^|[,{}])\s*nav(?!:where\()(?=[\s,{:>])/m.test(globalStyles),'Стили шапки затрагивают другие разделы')
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','farm-data','skin-data','skinning','duo','duo-data','harvest','harvest-data','harvest-notes','paired-steps','market-rates','market-estimate','market-price','rank-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
+    stdin:{contents:['game','farm-data','skin-data','skinning','duo','duo-data','harvest','harvest-data','harvest-notes','paired-steps','market-rates','market-estimate','market-price','rank-data','gather-data','gather-yields','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -62,6 +62,7 @@ async function test(){
   require('./harvest-test.cjs')(data,gear)
   await require('./market-test.cjs')(data,gear)
   require('./rank-test.cjs')(data)
+  require('./sources-test.cjs')(data,folder)
   assert.equal(data.gatheredPlaces.length,59)
   assert.equal(Object.keys(data.gatherFor).length,60)
   assert.equal(find('',10).length,30)
@@ -340,7 +341,13 @@ async function test(){
     gear(id)
     assert.equal(fs.readFileSync(path.join(folder,'gear',id+'.png')).readUInt32BE(),0x89504e47)
   }
-  assert.equal(new Set(catalog.map(r=>r.id)).size,30)
+  assert.equal(new Set(catalog.map(r=>r.id)).size,32)
+  assert(kits.every(k=>!k.need[20007]&&!k.need[20004]))
+  assert.equal(kits[2].need[250335],1)
+  assert.equal(kits[0].need[250341],1)
+  assert.equal(inventory({[goalKey(0,20007)]:2}).wanted.some(i=>i.id===250341),false)
+  assert.equal(catalog.find(i=>i.id===13452).dose,1)
+  assert.equal(recipes[241650].skill,270)
   for(const r of catalog){
     if(r.kind==='Напитки')continue
     const recipe=recipes[r.id]

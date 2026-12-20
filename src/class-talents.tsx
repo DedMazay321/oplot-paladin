@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {Check,Copy,ExternalLink,Flag,Minus,MousePointer2,Plus,RotateCcw,Swords,Undo2,X,Compass,Lightbulb,Network} from 'lucide-react'
 import type {Props} from './game'
+import {Training} from './skill-rank'
 import {classTrees} from './class-trees'
 import {SimTalents} from './sim-panel'
 import {profilesFor,simDigits,sameBuild} from './sim-profiles'
@@ -33,6 +34,7 @@ function TalentDialog({t,a,i,close,change,frozen}:{close:()=>void,change:(next:n
   <section>
    <button className="cs-x" onClick={close} aria-label="Закрыть талант"><X size={19}/></button>
    <TalentText t={t} a={a} i={i}/>
+   <Training spell={n.spell}/>
    {!frozen&&<div className="ct-adjust">
     <button className="cs-btn" aria-label="Убрать очко" title={down||'Убрать очко'} disabled={!!down} onClick={()=>adjust(-1)}><Minus size={19}/></button>
     <strong aria-live="polite">{a[i]} / {n.max}</strong>
