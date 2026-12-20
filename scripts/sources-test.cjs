@@ -20,6 +20,7 @@ module.exports=function sources(data,folder){
  assert(data.nodeExtras(324,0,false).includes('Массивный камень'))
  const html=fs.readFileSync(path.join(folder,'razvedka.html'),'utf8')
  assert(!/\/api\/progress|\.chatgpt\.site|actions\+?=|\bAPL\b|Мой паладин/i.test(html))
+ assert(html.includes('← К маршрутам')&&!html.includes('.openSite{display:none}'),'На телефоне должен быть виден возврат к маршрутам')
  const start=html.lastIndexOf('})({"routes":')
  const end=html.indexOf(');\n</script>',start)
  assert(start>0&&end>start)
