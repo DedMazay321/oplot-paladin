@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Crown,Check,ChevronDown,ExternalLink,Copy,X,Coins,PackageCheck,SlidersHorizontal,Undo2,ShieldCheck,Map as MapIcon,MapPin,Layers} from 'lucide-react'
+import {Crown,Gem,Check,ChevronDown,ExternalLink,Copy,X,Coins,PackageCheck,SlidersHorizontal,Undo2,ShieldCheck,Map as MapIcon,MapPin,Layers} from 'lucide-react'
 import {gold,type Data,type Props} from './game'
 import {Box,Coin} from './ui'
 import {classItems} from './class-items'
@@ -7,8 +7,11 @@ import {raidPlans,raidEntries,gearSets} from './raid-data'
 import {RaidList,RaidInfo,SetProgress,OtherSets,SetChange,wowItem,changeOwned} from './class-raids'
 import {bios,classLink,gearIcon,itemPage,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot,type KitItem} from './class-model'
 import {kitFor,gearRegion,dungeonMap} from './class-guide'
-import {hasKey,paidKey,chosenKey,classPrices,equipmentTotals,statView,outfit,type OutfitRow} from './class-tools'
+import {hasKey,paidKey,choicePatch,outfitPatch,outdatedChoices,compareRows,classPrices,equipmentTotals,statView,outfit,type OutfitRow} from './class-tools'
 import {starter} from './class-starter'
+import {ProcNote} from './sim-effects'
+import {SimGear,GearOrigin} from './sim-panel'
+import {setChoices} from './sim-profiles'
 import {SearchField} from './class-routes'
 
 const nameClass=(i:KitItem)=>'cs-item-name quality-'+i.quality
@@ -46,6 +49,7 @@ function Payment({d,update,id}:Props&{id:number}){
 type GearProps=Props&{hero:Hero,build:ClassBuild}
 function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:OutfitRow,rows:OutfitRow[],close:()=>void,match?:number,raidView:boolean}&GearProps){
  const {id:current,options,slot,item}=row
+ const kit=kitFor(hero,build.id),inactive=!rows.some(r=>r.slot===slot)
  const ref=useRef<HTMLDialogElement>(null)
  const [compare,toggle]=useState(true)
  const [filter,show]=useState(raidView?'raid':'all')
@@ -59,7 +63,9 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
  },[])
  const own=(id:number)=>!!d[hasKey(id)]
  const choose=(id:number,take=false)=>{
-  update({[chosenKey(build.id,slot)]:id===options[0]?null:id,...(take?changeOwned(d,id,true):{})})
+  const choice=choicePatch(d,kit,classItems,slot,id)
+  if(!choice)return
+  update({...choice.patch,...(take?changeOwned(d,id,true):{})})
   set((take?'Получено · ':'Выбрано · ')+classItems[id].name)
  }
  return <dialog className="cs-compare" ref={ref} aria-label={'Замены · '+slotLabel(hero,slot)}
@@ -71,7 +77,8 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
     <button className="cs-x" aria-label="Закрыть замены" onClick={close}><X size={20}/></button>
    </div>
    <div className="cs-modal-content">
-    <p className="cs-note">В комплекте <strong className={nameClass(item)}>{item.name}</strong>. {compare?'Цветные числа показывают изменение характеристик при замене.':''}</p>
+    {inactive?<p className="cs-note">Обе руки заняты двуручным оружием. Для выбора предмета в левую руку сначала <a className="link" href={classLink(hero,build.id,'gear','main')}>выбери одноручное оружие</a>.</p>:
+    <p className="cs-note">В комплекте <strong className={nameClass(item)}>{item.name}</strong>. {compare?'Цветные числа показывают изменение характеристик при замене.':''}</p>}
     {hasRaid&&<div className="cs-chips rd-compare-tabs" role="group" aria-label="Источники замен">
      <button aria-pressed={filter==='all'} onClick={()=>show('all')}>Все · {options.length}</button>
      <button aria-pressed={filter==='pre'} onClick={()=>show('pre')}>До рейдов</button>
@@ -80,7 +87,9 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
     <small className="rd-units">Меткость, критический удар, скорость, мастерство, парирование, уклонение и шанс блока указаны в единицах рейтинга. Показатель блокирования — поглощаемый урон.</small>
     {ordered.filter(i=>filter==='all'||(filter==='raid'?!!raidEntries[i]:!raidEntries[i]&&classItems[i].category!=='Другая фаза')).map(id=>{
      const raid=raidEntries[id]
-     const x=classItems[id],chosen=current===id,have=own(id)
+     const x=classItems[id],chosen=!inactive&&current===id,have=own(id)
+     const choice=choicePatch(d,kit,classItems,slot,id)
+     const diff=choice&&!chosen&&compare?compareRows(rows,choice.next,slot,choice.affected):undefined
      return <article className={'cs-option'+(chosen?' chosen':'')+(match===id?' matched':'')} key={id} data-item={id}>
       <div className="cs-option-top">
        <img alt="" width={49} height={49} src={gearIcon(x)}/>
@@ -89,18 +98,24 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
         <small>{x.kind} · Ур. предмета {x.level} · {x.bind===1?'Персональный при получении':'Персональный при надевании'}</small>
        </div>
       </div>
-      <Stats item={x} other={!chosen&&compare?item:undefined}/>
+      {choice?.affected.map(s=>{
+       const after=choice.next.find(r=>r.slot===s)
+       return <p className="ws-alert" key={s}>{after?slotLabel(hero,s)+' · будет выбрано «'+after.item.name+'».':'Двуручное оружие займёт обе руки.'} {compare?'Показана сумма для изменённых слотов. Урон в секунду указан для самого оружия.':''}</p>
+      })}
+      {!inactive&&!choice&&<p className="ws-alert">Нельзя надеть две такие вещи одновременно. Сначала замени парный предмет.</p>}
+      <Stats item={diff?.newItem||x} other={diff?.oldItem}/>
+      <ProcNote id={id}/>
       <div className="cs-source"><b>{x.category}</b><span>{x.source}</span>
        {dungeonMap(x)&&<a className="link" href={classLink(hero,build.id,'farm',dungeonMap(x))}><MapIcon size={14}/>Карта подземелья</a>}
        {x.bind===2&&<a className="link" href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener noreferrer">Аукцион <ExternalLink size={13}/></a>}</div>
       {raid&&<RaidInfo {...{id,hero,d,update,build,slot}}/>}
-      <SetChange {...{id,rows,slot}}/>
+      {choice&&<SetChange rows={rows} after={choice.next}/>}
       <div className="cs-option-footer">
-       {!chosen&&<button className="cs-btn" onClick={()=>choose(id)}>{have?'Выбрать полученную':'Выбрать'}</button>}
+       {!chosen&&choice&&<button className="cs-btn" onClick={()=>choose(id)}>{have?'Выбрать полученную':'Выбрать'}</button>}
        <button className="cs-btn" aria-pressed={have} onClick={()=>{
-        if(!have)choose(id,true)
-        else{update({[hasKey(id)]:null});set('Отметка снята · '+x.name)}
-       }}>{have?<><Check size={16}/>Получено</>:chosen?'Отметить полученным':'Выбрать и отметить'}</button>
+        if(!have&&choice)choose(id,true)
+        else{update(changeOwned(d,id,!have));set((have?'Отметка снята · ':'Получено · ')+x.name)}
+       }}>{have?<><Check size={16}/>Получено</>:chosen||!choice?'Отметить полученным':'Выбрать и отметить'}</button>
        {have&&<Payment d={d} update={update} id={id}/>}
       </div>
      </article>
@@ -114,11 +129,13 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
 
 export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  const b=bios[hero],kit=kitFor(hero,build.id),entry=starter[hero][build.id]
- const rows=outfit(d,kit,classItems)
+ const rows=outfit(d,kit,classItems),previous=outdatedChoices(d,kit,classItems)
  const parts=focus.split('~'),raidView=parts[0]==='raids'
- const [slot,idText]=raidView?parts.slice(1):parts
+ const hasSim=setChoices(hero,build.id).length>0,bis=hasSim&&parts[0]==='bis'
+ const index=parts[1]&&/^\d+$/.test(parts[1])?Number(parts[1]):-1
+ const [slot,idText]=raidView?parts.slice(1):bis?parts.slice(2):parts
  const plan=raidPlans[hero][build.id]
- const open=rows.find(row=>row.slot===slot)
+ const open=slot?outfit(d,kit,classItems,true).find(row=>row.slot===slot):undefined
  const [q,setQ]=useState(''),[source,setSource]=useState(''),[missing,limit]=useState(false)
  const [confirm,ask]=useState<''|'base'|'drop'>(''),[undo,revert]=useState<Data>(),[notice,setNotice]=useState('')
  const [copied,mark]=useState(false),fromList=useRef(false)
@@ -146,14 +163,7 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  const isDrop=rows.every(r=>r.id===entry[r.slot])
  function swap(){
   if(!confirm)return
-  const patch:Data={},save:Data={}
-  for(const r of rows){
-   const key=chosenKey(kit.id,r.slot)
-   const id=confirm==='drop'?entry[r.slot]:undefined
-   if(id&&!r.options.includes(id))continue
-   const next=id&&r.options[0]!==id?id:null
-   if((d[key]??null)!==next){save[key]=d[key]??null;patch[key]=next}
-  }
+  const {patch,save}=outfitPatch(d,kit,confirm==='drop'?entry:{})
   update(patch);ask('');revert(save)
   setNotice(confirm==='drop'?'Выбраны вещи из добычи и заданий.':'Возвращены основные варианты.')
  }
@@ -162,13 +172,19 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
   const s=[b.name+' · '+build.name,...missingRows.map(r=>slotLabel(hero,r.slot)+' — '+r.item.name+' · '+r.item.source)].join('\n')
   try{await navigator.clipboard.writeText(s);mark(true)}catch{window.prompt('Скопируй список',s)}
  }
- function close(){if(fromList.current)window.history.back();else window.location.replace(classLink(hero,kit.id,'gear',raidView?'raids':''))}
+ function close(){if(fromList.current)window.history.back();else window.location.replace(classLink(hero,kit.id,'gear',raidView?'raids':bis?parts.slice(0,2).join('~'):''))}
  return <div className="cs-gear">
   <nav className="rd-nav" aria-label="Разделы экипировки">
-   <a aria-current={!raidView?'page':undefined} href={classLink(hero,build.id)}><ShieldCheck size={18}/>Мой комплект</a>
+   <a aria-current={!raidView&&!bis?'page':undefined} href={classLink(hero,build.id)}><ShieldCheck size={18}/>Мой комплект</a>
+   {hasSim&&<a aria-current={bis?'page':undefined} href={classLink(hero,build.id,'gear','bis')}><Gem size={18}/>Бис · WoWSims</a>}
    <a aria-current={raidView?'page':undefined} href={classLink(hero,build.id,'gear','raids')}><Crown size={18}/>Рейдовые замены <span>{Object.values(plan.items).flat().length}</span></a>
   </nav>
-  {raidView?<RaidList {...{hero,d,update,build,rows}} onOpen={()=>{fromList.current=true}}/>:<>
+  {previous.length>0&&<div className="ct-shared">
+   <div><b>Подбор для «{build.name}» обновлён</b>
+    <p>{previous.map(r=>slotLabel(hero,r.slot)+' · '+classItems[r.id].name).join(', ')}. Старый выбор больше не подходит этому билду. В списке показана замена. Цена и отметка о получении сохранены.</p></div>
+   <button className="cs-btn" onClick={()=>update(Object.fromEntries(previous.map(r=>[r.key,null])))}>Принять замену</button>
+  </div>}
+  {bis?<SimGear {...{hero,build,d,update,rows,index}} onOpen={()=>{fromList.current=true}}/>:raidView?<RaidList {...{hero,d,update,build,rows}} onOpen={()=>{fromList.current=true}}/>:<>
   <div className="cs-block-title">
    <h2>{rows.some(r=>raidEntries[r.id])?'Выбранная экипировка':'Экипировка до рейдов'}</h2>
    <button className="link" onClick={()=>void copy()} disabled={!todo.length}>{copied?<Check size={16}/>:<Copy size={16}/>}{copied?'Список скопирован':todo.length?'Скопировать недостающее':'Всё собрано'}</button>
@@ -212,7 +228,7 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
     </div>)}
      {!list.length&&<div className="panel cs-empty"><PackageCheck size={21}/><p>{missing&&!todo.length?'Комплект собран.':'В комплекте и заменах совпадений нет.'}</p>
       <button className="link" onClick={()=>{limit(false);setQ('');setSource('')}}>Показать все вещи</button></div>}
-    {!kit.items.off?.length&&<p className="cs-note cs-under">Двуручное оружие занимает обе руки. Отдельная вещь для левой руки не нужна.</p>}
+    {rows.some(r=>r.item.twoHanded)&&<p className="cs-note cs-under">Двуручное оружие занимает обе руки. Отдельная вещь для левой руки не нужна.</p>}
    </div>
    <div className="cs-side">
     <section className="panel cs-panel cs-kit-summary">
@@ -228,12 +244,14 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
      undo?<div className="cs-confirm" role="status"><p>{notice}</p><button className="link" onClick={()=>{update(undo);revert(undefined)}}><Undo2 size={15}/>Отменить выбор</button></div>:
      <p>Открой строку, чтобы сравнить замены и указать цену. Вариант «Без покупок» состоит из добычи и наград за задания. Для части вещей нужна группа.</p>}
     </section>
+    <GearOrigin {...{hero,build}}/>
     <section className="panel cs-panel">
      <h3><Crown size={17}/>Рейдовые замены</h3>
      <p>{plan.tip}</p>
      <a className="link" href={classLink(hero,build.id,'gear','raids')}>Вещи по боссам и жетоны Т1</a>
     </section>
     {rows.some(r=>raidEntries[r.id]?.set===plan.tier)&&<SetProgress id={plan.tier} {...{d,rows}}/>}
+    {plan.tier===2103&&<SetProgress id={2102} {...{rows,d}}/>}
     {plan.tier===2108&&<SetProgress id={2135} {...{d,rows}}/>}
     <OtherSets {...{rows,d}}/>
     <section className="panel cs-panel">
@@ -251,6 +269,6 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
    </div>
   </div>
   </>}
-  {open&&<Compare key={open.slot} row={open} {...{d,update,hero,build,close,rows,raidView}} match={Number(idText)||undefined}/>}
+  {open&&<Compare key={focus} row={open} {...{d,update,hero,build,close,rows,raidView}} match={Number(idText)||undefined}/>}
  </div>
 }

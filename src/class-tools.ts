@@ -51,6 +51,19 @@ export function customRanks(d:Data,t:TalentTree,s:string){
  const a=t.nodes.map(n=>Number(d[talentKey(s,n)]||0))
  return validRanks(t,a)?a:undefined
 }
+// Recover the usable portion of an older custom tree without writing it back automatically.
+export function earlierRanks(d:Data,t:TalentTree,s:string){
+ if(!d[rankFlag(s)]||customRanks(d,t,s))return
+ const before=t.nodes.map(n=>Number(d[talentKey(s,n)]||0)),ranks=t.nodes.map(()=>0)
+ let left=classCap
+ for(const [i,n]of t.nodes.entries()){
+  if(!Number.isInteger(before[i])||before[i]<=0||classRequirement(t,ranks,n))continue
+  ranks[i]=Math.min(before[i],left,n.max)
+  left-=ranks[i]
+ }
+ const removed=t.nodes.flatMap((n,i)=>before[i]!==ranks[i]?[n.name+' '+before[i]+' → '+ranks[i]]:[])
+ return {ranks,removed,left}
+}
 export function saveRanks(d:Data,t:TalentTree,s:string,ranks:number[]|null){
  if(ranks&&!validRanks(t,ranks))throw Error('Некорректный набор талантов')
  const patch:Data={[rankFlag(s)]:ranks?true:null}
@@ -66,14 +79,53 @@ export const paidKey=(id:number)=>'paid-'+id
 export const chosenKey=(s:string,slot:Slot)=>'choice-'+s+'-'+slot
 export const classSpent=(d:Data)=>Math.round(Object.keys(d).reduce((sum,k)=>k.startsWith('paid-')&&d[hasKey(Number(k.slice(5)))]?sum+Number(d[k]||0):sum,0)*10000)/10000
 export type OutfitRow={slot:Slot,id:number,options:number[],item:KitItem,have:boolean}
-export function outfit(d:Data,kit:ClassKit,items:Record<number,KitItem>):OutfitRow[]{
- return slots.flatMap(slot=>{
+export const incompatible=(items:Record<number,KitItem>,id:number,other:number)=>id===other||!!items[id].group&&items[id].group===items[other].group
+export function outfit(d:Data,kit:ClassKit,items:Record<number,KitItem>,includeSpare=false):OutfitRow[]{
+ const rows:OutfitRow[]=[]
+ const preferred=(s:Slot)=>Number(d[chosenKey(kit.id,s)]||0)
+ for(const slot of slots){
   const options=kit.items[slot]
-  if(!options?.length)return []
-  const choice=Number(d[chosenKey(kit.id,slot)])
-  const id=options.includes(choice)?choice:options[0]
-  return [{slot,options,id,item:items[id],have:!!d[hasKey(id)]}]
+  if(!options?.length||!includeSpare&&slot==='off'&&rows.some(r=>r.slot==='main'&&r.item.twoHanded))continue
+  const choice=preferred(slot)
+  const order=options.includes(choice)?[choice,...options]:options
+  const id=order.find(k=>!rows.some(r=>incompatible(items,k,r.id)))
+  if(id)rows.push({slot,options,id,item:items[id],have:!!d[hasKey(id)]})
+ }
+ return rows
+}
+// A preset can use the same weapon in a different hand or exchange ring positions.
+export function choicePatch(d:Data,kit:ClassKit,items:Record<number,KitItem>,slot:Slot,id:number){
+ if(!kit.items[slot]?.includes(id))return
+ const before=outfit(d,kit,items),curr=before.find(r=>r.slot===slot)
+ if(!curr)return
+ const patch:Data={[chosenKey(kit.id,slot)]:id===kit.items[slot]?.[0]?null:id}
+ for(const row of before){
+  if(row.slot===slot||!incompatible(items,id,row.id))continue
+  const other=[curr.id,...row.options].find(n=>row.options.includes(n)&&!incompatible(items,n,id)&&
+   !before.some(r=>r.slot!==row.slot&&r.slot!==slot&&incompatible(items,n,r.id)))
+  if(!other)return
+  patch[chosenKey(kit.id,row.slot)]=other===row.options[0]?null:other
+ }
+ const next=outfit({...d,...patch},kit,items)
+ if(!next.some(r=>r.slot===slot&&r.id===id))return
+ const affected=slots.filter(s=>s!==slot&&before.find(r=>r.slot===s)?.id!==next.find(r=>r.slot===s)?.id)
+ return {patch,affected,next}
+}
+export function outdatedChoices(d:Data,kit:ClassKit,items:Record<number,KitItem>){
+ return slots.flatMap(slot=>{
+  const key=chosenKey(kit.id,slot),id=Number(d[key])
+  return id&&items[id]&&!kit.items[slot]?.includes(id)?[{slot,key,id}]:[]
  })
+}
+export function outfitPatch(d:Data,kit:ClassKit,target:Partial<Record<Slot,number>>){
+ const patch:Data={},save:Data={}
+ for(const s of slots){
+  const key=chosenKey(kit.id,s),options=kit.items[s],n=target[s]
+  if(n&&!options?.includes(n))throw Error('Предмет не подходит для слота '+s)
+  const v=n&&n!==options?.[0]?n:null
+  if((d[key]??null)!==v){patch[key]=v;save[key]=d[key]??null}
+ }
+ return {patch,save}
 }
 // Split shared bonuses only when the comparison also includes a specialist stat.
 export function statView(stats:Record<string,number>,others:Record<string,number>[]){
@@ -110,5 +162,17 @@ export function equipmentTotals(rows:OutfitRow[]){
   if(k!=='Урон в секунду')dict[k]=(dict[k]||0)+v
  }
  return statView(dict,[dict])
+}
+// Include every slot affected by the swap. Weapon DPS belongs to the individual weapon.
+export function compareRows(before:OutfitRow[],after:OutfitRow[],slot:Slot,affected:Slot[]){
+ const involved=(r:OutfitRow)=>r.slot===slot||affected.includes(r.slot)
+ const view=(rows:OutfitRow[])=>{
+  const main=rows.find(r=>r.slot===slot)!.item
+  if(!affected.length)return main
+  const stats=equipmentTotals(rows.filter(involved))
+  if(main.stats['Урон в секунду'])stats['Урон в секунду']=main.stats['Урон в секунду']
+  return {...main,stats}
+ }
+ return {oldItem:view(before),newItem:view(after)}
 }
 export const classPrices=(s:string)=>/^(?:\d{1,6})(?:[,.]\d{1,4})?$/.test(s)?Number(s.replace(',','.')):undefined

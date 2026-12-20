@@ -3,8 +3,9 @@ import {Check,ChevronDown,ChevronRight,Copy,Crown,ExternalLink,PackageCheck,Star
 import {gold,type Data,type Props} from './game'
 import {Box} from './ui'
 import {classItems} from './class-items'
-import {classLink,gearIcon,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot} from './class-model'
-import {hasKey,changeForStat,type OutfitRow} from './class-tools'
+import {classLink,slots,gearIcon,slotLabel,matchesWords,wordsFor,type Hero,type ClassBuild,type Slot} from './class-model'
+import {kitFor} from './class-guide'
+import {hasKey,changeForStat,compareRows,choicePatch,type OutfitRow} from './class-tools'
 import {bosses,gearSets,raidPlans,raidEntries,raids,raidSizes,raidSource,bonusSource,tierSource,tierQuest,setFor,palNotes} from './raid-data'
 import {SearchField} from './class-routes'
 
@@ -13,7 +14,7 @@ const tokenKey=(id:number)=>'raid-token-'+id
 const headRewards=[18403,18404,18406]
 const headUsed=(d:Data,id:number)=>headRewards.find(i=>i!==id&&d[hasKey(i)])
 export const wowItem=(id:number)=>'https://www.wowhead.com/forever/ru/item='+id
-const src=(boss:number)=>raidSource+'#'+bosses[boss].fragment
+const src=(boss:number)=>bosses[boss].fragment.startsWith('https://')?bosses[boss].fragment:raidSource+'#'+bosses[boss].fragment
 const external={target:'_blank',rel:'noopener noreferrer'}
 type RaidProps=Props&{hero:Hero,build:ClassBuild,rows:OutfitRow[]}
 
@@ -28,12 +29,11 @@ function setLoss(rows:OutfitRow[],current:number,target:number){
  const count=setCount(rows,group)
  if(gearSets[group].bonuses[count])return 'Без бонуса за '+count+' ч. · '+gearSets[group].name
 }
-export function SetChange({id,rows,slot}:{id:number,rows:OutfitRow[],slot:Slot}){
- const oldId=rows.find(r=>r.slot===slot)!.id
- const before=setFor[oldId],after=setFor[id]
- if(before===after)return null
- return <>{[before,after].filter(Boolean).map(set=>{
-  const x=gearSets[set],count=setCount(rows,set),next=count+(set===after?1:-1)
+export function SetChange({rows,after}:{rows:OutfitRow[],after:OutfitRow[]}){
+ const groups=[...new Set([...rows,...after].map(r=>setFor[r.id]).filter(Boolean))]
+ return <>{groups.map(set=>{
+  const x=gearSets[set],count=setCount(rows,set),next=setCount(after,set)
+  if(count===next)return null
   const bonus=x.bonuses[Math.max(next,count)]
   return <div key={set} className={'rd-set-change'+(bonus?next<count?' loss':' gain':'')}>
    <b>{x.name} · {count} → {next}</b>
@@ -77,10 +77,10 @@ export function RaidInfo({hero,build,id,d,update,slot}:Omit<RaidProps,'rows'>&{i
 }
 
 export function SetProgress({rows,id,d}:{rows:OutfitRow[],id:number,d:Data}){
- const options=rows.flatMap(r=>r.options).filter(i=>setFor[i]===id)
+ const options=[...new Set(rows.flatMap(r=>r.options).filter(i=>setFor[i]===id))]
  const plan=setCount(rows,id)
  const relevant=rows.filter(r=>r.options.some(i=>setFor[i]===id))
- const got=relevant.filter(r=>r.options.some(i=>setFor[i]===id&&!!d[hasKey(i)])).length
+ const got=Math.min(options.filter(i=>!!d[hasKey(i)]).length,relevant.filter(r=>r.options.some(i=>setFor[i]===id&&!!d[hasKey(i)])).length)
  const have=rows.filter(r=>setFor[r.id]===id&&r.have).length
  const set=gearSets[id]
  if(!set||!options.length)return null
@@ -99,7 +99,7 @@ export function OtherSets({rows,d}:{rows:OutfitRow[],d:Data}){
  const used=Array.from(new Set(rows.map(r=>setFor[r.id]))).filter(id=>id&&id<2098&&setCount(rows,id)>=2)
  return <>{used.map(id=><SetProgress key={id} {...{rows,id,d}}/>)}</>
 }
-type Target={id:number,slot:Slot,current:number,boss:number}
+type Target={id:number,slot:Slot,current:number,boss:number,change?:ReturnType<typeof compareRows>,affected:Slot[]}
 export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=>void}){
  const [group,change]=useState(-1),[q,setQ]=useState(''),[slot,pick]=useState('')
  const [stat,chooseStat]=useState('')
@@ -107,7 +107,14 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
  const [copied,mark]=useState(false)
  useEffect(()=>{if(copied){const timer=setTimeout(()=>mark(false),2200);return ()=>clearTimeout(timer)}},[copied])
  const plan=raidPlans[hero][build.id]
- const list:Target[]=rows.flatMap(r=>(plan.items[r.slot]||[]).map(id=>({id,slot:r.slot,current:r.id,boss:raidEntries[id].boss})))
+ const kit=kitFor(hero,build.id)
+ const possible=slots.filter(s=>kit.items[s]?.some(n=>raidEntries[n]))
+ const list:Target[]=slots.flatMap(base=>(plan.items[base]||[]).map(id=>{
+  const s=possible.find(s=>s===slot&&kit.items[s]?.includes(id))||rows.find(r=>r.id===id)?.slot||base
+  const choice=choicePatch(d,kit,classItems,s,id),current=rows.find(r=>r.slot===s)?.id||0
+  const change=choice?compareRows(rows,choice.next,s,choice.affected):undefined
+  return {id,slot:s,current,boss:raidEntries[id].boss,change,affected:choice?.affected||[]}
+ }))
  const all=list.filter(x=>d[hasKey(x.id)]).length
  const fields=new Set(list.flatMap(x=>Object.keys(classItems[x.id].stats)))
  if(fields.has('Сила заклинаний')){
@@ -115,7 +122,7 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
   fields.add('Урон от заклинаний')
  }
  if(build.role==='ranged')fields.add('Сила атаки дальнего боя')
- const gain=(x:Target,key=stat)=>changeForStat(classItems[x.current],classItems[x.id],key)
+ const gain=(x:Target,key=stat)=>x.change?changeForStat(x.change.oldItem,x.change.newItem,key):{before:0,after:0,gain:0}
  const useful=[...fields].filter(k=>list.some(x=>gain(x,k).gain>0)).sort((a,b)=>a.localeCompare(b,'ru'))
  const wanted=list.filter(x=>d[wantKey(x.id)]).length
  const link=(x:Target)=>classLink(hero,build.id,'gear','raids~'+x.slot+'~'+x.id)
@@ -154,7 +161,7 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
     <SearchField value={q} label="Вещь, босс, жетон или характеристика" change={setQ}/>
     <label className="cs-select"><select aria-label="Слот для рейдовой замены" value={slot} onChange={e=>pick(e.target.value)}>
      <option value="">Все слоты</option>
-     {rows.filter(r=>plan.items[r.slot]?.length).map(r=><option key={r.slot} value={r.slot}>{slotLabel(hero,r.slot)}</option>)}
+     {possible.map(s=><option key={s} value={s}>{slotLabel(hero,s)}</option>)}
     </select><ChevronDown size={16}/></label>
     <label className="cs-select rd-sort"><select aria-label="Что повысить" title={stat||'Что повысить'} value={stat} onChange={e=>chooseStat(e.target.value)}>
      <option value="">Что повысить</option>
@@ -174,7 +181,7 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
      <img src={gearIcon(classItems[top.id])} width={34} height={34} alt=""/>
      <span>Наибольшая прибавка · <strong className="success">+{gold(gain(top).gain)}</strong><br/>{classItems[top.id].name} вместо «{classItems[top.current].name}»</span><ChevronRight size={16}/>
     </a>}
-    <small>Сравнение с выбранной вещью в том же слоте. Учитываются постоянные характеристики, включая общие бонусы к выбранной школе магии. Эффекты при срабатывании и комплекты оцени отдельно.</small>
+    <small>Если замена затрагивает вторую руку или парный слот, его характеристики тоже входят в сравнение. Учитываются постоянные характеристики, включая общие бонусы к выбранной школе магии. Эффекты при срабатывании и комплекты оцени отдельно.</small>
    </div>}
    {!visible.length&&<div className="panel cs-empty"><PackageCheck size={22}/><p>{stars&&!wanted?'Поставь звезду рядом с нужной вещью. Она появится в твоих целях.':'По таким условиям предметов нет.'}</p><button className="link" onClick={reset}>Сбросить фильтры</button></div>}
    {raids.map((r,n)=>{
@@ -196,6 +203,9 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
           {e.token&&<small className={d[tokenKey(e.token)]?'success':'rd-gold'}>{d[tokenKey(e.token)]?'Жетон в сумке · ':''}Т1 · {e.tokenName}</small>}
           {e.quest&&<small className={used?'negative':'rd-gold'}>{used?'Уже выбрана другая награда':'За голову Ониксии · одна награда на выбор'}</small>}
           {e.translated&&<small>Рабочий перевод · № {id}</small>}
+          {!current&&<small className="rd-gold">Сначала выбери одноручное оружие</small>}
+          {!!x.affected.length&&<small className="rd-gold">Также изменится · {x.affected.map(slot=>slotLabel(hero,slot)).join(', ')}</small>}
+          {[278487,278440,278990].includes(id)&&<small>{i.effect}</small>}
           {delta&&<small className="rd-rise">{stat} · <b>{gold(delta.before)} → {gold(delta.after)} (+{gold(delta.gain)})</b></small>}
           {loss&&<small className="rd-loss">{loss}</small>}
          </span>
@@ -217,6 +227,7 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
     <p>Звезда добавляет цель. Галочка отмечает добычу и сохраняет текущий комплект.</p>
    </section>
    <SetProgress id={plan.tier} {...{rows,d}}/>
+   {plan.tier===2103&&<SetProgress id={2102} {...{rows,d}}/>}
    {plan.tier===2108&&<SetProgress id={2135} {...{rows,d}}/>}
    <OtherSets {...{rows,d}}/>
    <div className="panel cs-panel rd-refs">

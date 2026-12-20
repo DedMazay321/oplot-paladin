@@ -8,10 +8,11 @@ import {withRaid} from './raid-data'
 import {classFarms} from './class-places'
 import {bios,classList,classSections,isHero,classLink,readClass,type Hero,type ClassFarm,type ClassLocation,type ClassBuild,type KitItem} from './class-model'
 import {classSpent} from './class-tools'
+import {withPresets,profileLabels,logChoice} from './sim-profiles'
 
 export const sectionTitles=['Экипировка','Билды','Фарм','Журнал']
 export const buildFor=(hero:Hero,spec:string)=>classBuilds[hero].find(k=>k.id===spec)
-export const kitFor=(hero:Hero,spec:string)=>withRaid(hero,classKits[hero].find(k=>k.id===spec)!)
+export const kitFor=(hero:Hero,spec:string)=>withPresets(hero,withRaid(hero,classKits[hero].find(k=>k.id===spec)!))
 export function preferredBuild(hero:Hero,d:Data){
  return classBuilds[hero][Number(d['main-build']||0)-1]||buildFor(hero,bios[hero].start)!
 }
@@ -27,7 +28,7 @@ export function publicPath(hash:string){
  if(area==='alchemy')return key&&/^\d+$/.test(key)?'alchemy/'+key:'alchemy'
  if(area==='farm'||area==='route'||area==='journal'){
   const view=area==='journal'?'journal':'farm'
-  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining'].includes(key))?key:''
+  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining','skinning'].includes(key))?key:''
   return classLink('paladin',bios.paladin.start,view,focus).slice(1)
  }
  return 'classes'
@@ -44,10 +45,8 @@ export function forSpec(hero:Hero,spec:string){
  return classFarms[hero].slice().sort((x,y)=>Number(fitsPlan(y,spec))-Number(fitsPlan(x,spec))||Number(y.build===spec)-Number(x.build===spec)||x.level-y.level)
 }
 export function logProfile(hero:Hero,b:ClassBuild,d:Data):LogProfile{
- const all=classBuilds[hero],index=all.indexOf(b)
- const labels=hero==='paladin'?builds:['Не отмечена',...all.map(k=>k.name+' · '+k.totals.join('/'))]
- // Keep the IDs of all previously saved paladin builds, including 12/31/8.
- const spec=hero==='paladin'?b.id==='solo'?4:5+index:1+index
+ const labels=hero==='paladin'?builds:profileLabels(hero)
+ const spec=logChoice(hero,b,d)
  return {hero,name:bios[hero].name,spec,labels,mana:!['rogue','warrior'].includes(hero),
   farm:classLink(hero,b.id,'farm'),journal:classLink(hero,b.id,'journal'),buildLink:classLink(hero,b.id,'build'),
   preferred:forSpec(hero,b.id).map(p=>logName(farmBySlug(p.slug)!)),spent:classSpent(d)}

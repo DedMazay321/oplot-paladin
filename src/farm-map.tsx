@@ -4,6 +4,8 @@ import {repairFor,repairMap,waypoint} from './farm-repair'
 import type {Props} from './game'
 import {mapKey} from './run-data'
 import {gatherFor,nodePoints} from './gather-data'
+import {skinFor,skinHas,skinLayers,skinNeed,skinSkill} from './skinning'
+import {skinNames} from './skin-data'
 import {LayerSelect,nodeFor} from './gather'
 import {zoneNodes,nodeKind,pairedNode,opposite} from './gather-path'
 import type {Place} from './farm-data'
@@ -31,7 +33,7 @@ function CopyPoint({stop,map}:{stop:Stop,map?:number}){
 }
 
 type Target={x:number,y:number}
-function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering}:{second?:[number,number][],gathering?:boolean,t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,spawns?:[number,number][],service?:ReturnType<typeof repairFor>}){
+function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering,centerSpawns}:{centerSpawns?:boolean,second?:[number,number][],gathering?:boolean,t:Trail,title:string,point:number,pick:(n:number)=>void,hidden:boolean,spawns?:[number,number][],service?:ReturnType<typeof repairFor>}){
  const vendor=service?.shops[point]
  const box=useRef<HTMLDivElement>(null)
  const [size,resize]=useState({w:480,h:320})
@@ -46,6 +48,18 @@ function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering}:{sec
   observer.observe(el)
   return ()=>observer.disconnect()
  },[])
+ // Off-path targets can be on a lower dungeon level or a nearby side trail.
+ // Fit their plotted positions once. Keep the existing manual pan and zoom controls.
+ useLayoutEffect(()=>{
+  if(!centerSpawns||!spawns?.length)return
+  const x=spawns.map(p=>p[0]),y=spawns.map(p=>p[1])
+  const w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y)
+  const measured=box.current
+  const cw=measured?.clientWidth||480,ch=measured?.clientHeight||320
+  const fit=Math.min((cw-36)/t.width,(ch-36)/t.height)
+  const zoom=clamp(Math.min((cw-64)*100/(t.width*fit*w||1),(ch-64)*100/(t.height*fit*h||1)),1,t.local?16:4)
+  setView({x:Math.min(...x)+w/2,y:Math.min(...y)+h/2,zoom})
+ },[t,centerSpawns,spawns])
  const cam=project(t,size.w,size.h,view)
  const maxZoom=maxMapZoom(t)
  const label=labelPosition(cam,size.w,size.h,point,t.stops[point].name)
@@ -147,14 +161,16 @@ function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering}:{sec
 }
 function kind(t:Trail,i:number){return i===0?'start':i===t.stops.length-1?'end':'turn'}
 
-export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=false}:{f:Place,pair?:boolean,ignoreSkill?:boolean,preferred?:number,openMap?:Ref<(repair:boolean,object?:number)=>void>}&Partial<Props>){
+export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=false,skinMode=false,hideId=0}:{skinMode?:boolean,hideId?:number,f:Place,pair?:boolean,ignoreSkill?:boolean,preferred?:number,openMap?:Ref<(repair:boolean,object?:number)=>void>}&Partial<Props>){
  // Opening the shop never advances or resets the saved route.
  const [shop,selectShop]=useState<number|null>(null)
  const service=shop===null?undefined:repairFor(f.slug)
  const repairTab=useRef<HTMLButtonElement>(null)
  function showRepair(){selectShop(0);hide(false)}
  function back(){selectShop(null);hide(false)}
- const gather=gatherFor[f.slug]
+ const gather=gatherFor[f.slug],skin=skinFor[f.slug]
+ const level=skinSkill(d||{})
+ const initialMob=skin?.mobs.find(m=>skinHas(m,hideId)&&(!level||level>=skinNeed(m.lo)))||skin?.mobs.find(m=>skinHas(m,hideId))||skin?.mobs[0]
  const [resource,setResource]=useState<{slug:string,id:number}>()
  const object=gather?(resource?.slug===f.slug?resource.id:nodeFor(gather,d||{},preferred).objectId):0
  const [secondary,setSecondary]=useState<{slug:string,id:number,kind:number}>()
@@ -169,7 +185,12 @@ export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=fal
   setResource({slug:f.slug,id});hide(false)
  }
  useImperativeHandle(openMap,()=>(repair:boolean,id?:number)=>{
-  if(id)setObject(id)
+  if(id&&gather)setObject(id)
+  const mob=id&&skin?.mobs.find(m=>m.id===id)
+  if(mob){
+   choose({slug:f.slug,name:mob.name,center:true})
+   switchMap(...mob.step)
+  }
   if(repair){
    showRepair()
    repairTab.current?.focus({preventScroll:true})
@@ -181,15 +202,30 @@ export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=fal
  })
  const maps=itineraries[f.slug]
  const [local,remember]=useState(0),[wide,expand]=useState(false),[hidden,hide]=useState(false)
- const key=mapKey(f.slug),cursor=Number(d&&update?d[key]||0:local)
+ const key=mapKey(f.slug)
+ const entry=skinMode&&initialMob?initialMob.step[0]*100:0
+ const cursor=Number(d&&update?d[key]??entry:local)
  const desired=Math.floor(cursor/100)
  const page=maps[desired]?desired:0,point=shop??(maps[page].stops[cursor%100]?cursor%100:0)
  const modal=useRef<HTMLDialogElement>(null)
  const button=useRef<HTMLButtonElement>(null)
  const t=service?repairMap(f):maps[page],s=t.stops[point],title=t.title||f.zone
- const [selection,choose]=useState<{slug:string,name:string}>()
+ const [selection,choose]=useState<{slug:string,name:string,center?:boolean}>()
  const names=Object.keys(t.spawns??{})
- const active=selection?.slug===f.slug?selection.name:names[0]
+ const layers=skin&&!service?skinLayers(skin,page):[]
+ const all=layers.length>1
+ const chosen=selection?.slug===f.slug?selection:undefined
+ const initial=skinMode&&hideId&&initialMob&&names.includes(initialMob.name)?initialMob.name:
+  skinMode&&all?'*':skinMode&&layers[0]?layers[0].name:names[0]
+ const active=chosen&&(chosen.name===''||chosen.name==='*'&&all||names.includes(chosen.name))?chosen.name:initial
+ const mob=layers.find(m=>m.name===active)
+ const dots=active==='*'?Array.from(new Map(layers.flatMap(m=>t.spawns?.[m.name]||[]).map(p=>[p.join(','),p])).values()):t.spawns?.[active]
+ const center=!!mob&&!!(chosen?.center||!chosen&&hideId)
+ function chooseMob(name:string){
+  choose({slug:f.slug,name,center:true});hide(false)
+  const next=layers.find(m=>m.name===name)
+  if(next&&next.step[0]===page)pick(next.step[1])
+ }
  useEffect(()=>{
   if(!wide)return
   const el=modal.current!
@@ -197,7 +233,7 @@ export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=fal
   return ()=>{el.close();button.current?.focus({preventScroll:true})}
  },[wide])
  function switchMap(n:number,step=0){
-  if(service){back();if(n===page)return}
+  if(service)back()
   const value=n*100+step
   if(d&&update)update({[key]:value})
   else remember(value)
@@ -220,12 +256,17 @@ export function FarmMap({f,d,update,openMap,preferred,pair=false,ignoreSkill=fal
   {gather&&!service&&<LayerSelect slug={f.slug} object={object} choose={setObject} other={additional?.objectId||0} chooseOther={setOther} pick={pick} d={d||{}}/>}
   {t.spawns&&<label className="trail-spawns">
    <span>Места появления</span>
-   <select aria-label="Моб на карте" value={active} onChange={e=>{choose({slug:f.slug,name:e.target.value});hide(false)}}>
+   <select aria-label="Моб на карте" value={active} onChange={e=>chooseMob(e.target.value)}>
+    {all&&<option value="*">Все цели для снятия шкур</option>}
     {names.map(name=><option key={name}>{name}</option>)}
     <option value="">Только маршрут</option>
    </select>
   </label>}
-  <Canvas key={f.slug+t.tab} {...{t,title,point,pick,hidden,service}} gathering={!!gather} second={!service&&additional?nodePoints(gather,additional):undefined} spawns={service?undefined:resourceNode?nodePoints(gather,resourceNode):t.spawns?.[active]}/>
+  {layers.length>0&&active!==''&&<div className="sk-map-note">
+   <i/><span>{mob?<><b>{mob.name}</b> · {mob.base.map(i=>skinNames[i]).join(' ' + '·' + ' ')}</>:'Бирюзовые точки показывают возможные места появления. Один участок могут делить разные виды.'}</span>
+   {mob&&all&&<button type="button" className="link" onClick={()=>chooseMob('*')}>Все звери</button>}
+  </div>}
+  <Canvas key={f.slug+t.tab+(skin?active||'-':'')} centerSpawns={center} {...{t,title,point,pick,hidden,service}} gathering={!!gather} second={!service&&additional?nodePoints(gather,additional):undefined} spawns={service?undefined:resourceNode?nodePoints(gather,resourceNode):dots}/>
   {service?<div className="trail-instruction trail-shop-tip">
    <button type="button" className="link" onClick={back}><ChevronLeft size={16}/>К маршруту</button>
    <p>{s.tip}</p>

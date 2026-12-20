@@ -1,4 +1,6 @@
 import {additions} from './farm-expansion'
+import {skinAreas} from './skin-data'
+import {mobLevel,skinPlaces} from './skinning'
 // Имена и добыча по русским карточкам ВоВ Форевер. Порядок на карточке — совет для соло.
 type Role='Основная цель'|'В первую очередь'|'По пути'|'Босс'|'Опасен'
 export type FarmMob={
@@ -387,6 +389,18 @@ export const camps:Partial<Record<string,Camp>>={
 for(const {place,camp,mobs:list} of additions){
  mobs[place.slug]=list
  camps[place.slug]=camp
+}
+for(const s of skinAreas){
+ const list=mobs[s.slug]??=[]
+ for(const m of s.mobs){
+  if(list.some(x=>x.name===m.name))continue
+  list.push({name:m.name,level:mobLevel(m),role:s.route?'Основная цель':'По пути',
+   tip:'Снятие шкур. '+s.tactic,url:m.source})
+ }
+}
+for(const f of skinPlaces){
+ const s=skinAreas.find(r=>r.slug===f.slug)!
+ camps[f.slug]={pack:String(s.first),ah:f.loot}
 }
 // Серебряные за исходную выборку / число убийств = золотые на 100 мобов.
 export const goldPerHundred=(c:Camp)=>c.kills?(c.coin+c.vendor)/c.kills:null

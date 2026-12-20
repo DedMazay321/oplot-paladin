@@ -1,5 +1,6 @@
 import {additions} from './farm-expansion'
 import {gatheredPlaces,gatherFor} from './gather-data'
+import {skinAreas} from './skin-data'
 import type {Place} from './farm-data'
 import {zone,type Stop} from './trails'
 
@@ -168,6 +169,15 @@ for(const place of gatheredPlaces){
  if(map===1422)shops.push(brill)
  if(map===2482)shops.push({...area.shops[0],tip:'Если продлил маршрут на запад к Обители Скорби, возвращайся в западный лагерь Орды.'})
  services[place.slug]={...area,shops}
+}
+for(const {slug,route} of skinAreas){
+ if(!route)continue
+ const [base,index,tip]=route.service
+ const {map,region,shops}=services[base]
+ const first={...shops[index],tip}
+ const points:Service['shops']=[first]
+ if(map===1420&&first.id!==brill.id)points.push(brill)
+ services[slug]={map,region,shops:points}
 }
 export const repairFor=(slug:string)=>services[slug]
 export function repairMap(f:Place){

@@ -2,7 +2,7 @@ import type {Trail} from './trails'
 
 export type Camera={x:number,y:number,zoom:number}
 export const whole:Camera={x:50,y:50,zoom:1}
-export const maxMapZoom=(t:Trail)=>t.local?32:8
+export const maxMapZoom=(t:Trail)=>t.local?32:t.world&&t.stops.length===2?16:8
 export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 
 // Project the native map without stretching it. Markers stay the same size

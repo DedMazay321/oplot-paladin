@@ -1,4 +1,6 @@
 import {additions,newMaterials} from './farm-expansion'
+import {skinNames} from './skin-data'
+import {skinFor,skinPlaces,skinIndex,skinRewards} from './skinning'
 import {gatherFor,gatheredPlaces,gatherTitles,isGatherKind} from './gather-data'
 import type {Data,Run} from './game'
 import {repairFor} from './farm-repair'
@@ -463,7 +465,10 @@ export const farms:Place[]=[
  ...additions.map(r=>r.place),
  // 101 and 102 are reserved for old timers and journal entries.
  ...gatheredPlaces,
+ ...skinPlaces,
 ]
+
+for(const f of farms)if(skinFor[f.slug]&&!f.goals.includes(7))f.goals.push(7)
 
 // Keep old values in storage, including combined runs, without double counting them.
 export const logName=(f:Place)=>f.log??f.name
@@ -482,6 +487,7 @@ export const timerLocation=(d:Data)=>{
 export const material:Record<number,string>={
  ...newMaterials,
  ...gatherTitles,
+ ...skinNames,
   4234:'Толстая кожа',
   12037:'Таинственное мясо',
   12208:'Нежная волчатина',
@@ -567,10 +573,10 @@ const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я
 export const latestFarms=['northridge','dabyrie','felpaw','felstone','woodpaw','gordunni','northfold','gahrron','frostsaber','tyr','keltheril','spellbinders']
 export const packFarms=additions.map(r=>r.place.slug)
 const previousFarms=farms.filter(f=>f.id>=61&&f.id<=71).map(f=>f.slug)
-export const newFarms=[...packFarms,...previousFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest']
+export const newFarms=[...packFarms,...previousFarms,...latestFarms,'deserters','mirefin','yeti','sunny','webwood','eastsea','ooze','reed','darkmist','tarantula','scar','hatecrest',...skinPlaces.map(f=>f.slug)]
 const aliases:Record<string,string>={bfd:'НП пучина',uldaman:'ульда черный ход',mastiffs:'ЗГ север ДМ собаки',kraul:'ЛИ РФК РФКраул',azuremine:'шахта',terrace:'Унгоро ящеры',stockade:'тюрьма шторм',felstone:'ЗЧЗ',northridge:'ЗЧЗ дрова',spellbinders:'ЗЧЗ крусейдер',gahrron:'ЗЧЗ',tyr:'ВЧЗ',northfold:'Нортфолд',keltheril:'Келтерил',armory:'МАО',cathedral:'МАО',shadowfang:'КТК',zul:'ЗФ',stratholme:'Страт ВЧЗ',dalson:'ЗЧЗ',weeping:'ЗЧЗ',hearthglen:'ЗЧЗ',webwood:'ЗЧЗ',darkmist:'классика форум',deserters:'Орда'}
 for(const r of additions)aliases[r.place.slug]=r.aliases
-const index=new Map(farms.map(f=>[f.id,normalize([f.name,gatherFor[f.slug]?.kind===10?'трава травник сбор трав гербализм':gatherFor[f.slug]?'горняк горник шахтер майнинг добыча руды':undefined,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author+(c.short?' шортс shorts':'')),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' '))] as const))
+const index=new Map(farms.map(f=>[f.id,normalize([f.name,skinFor[f.slug]&&skinIndex(skinFor[f.slug]),gatherFor[f.slug]?.kind===10?'трава травник сбор трав гербализм':gatherFor[f.slug]?'горняк горник шахтер майнинг добыча руды':undefined,f.zone,...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub]),f.targets,f.subtitle,aliases[f.slug],largePulls[f.slug]&&'большие паки аое '+largePulls[f.slug]?.size,...(clips[f.slug]??[]).map(c=>c.author+(c.short?' шортс shorts':'')),...farmMobs(f.slug).map(mobTerms),...f.loot.map(id=>material[id]),...f.goals.map(i=>purposes[i])].join(' '))] as const))
 export const difficulty=(f:Place,kind:number)=>kind===6?largePulls[f.slug]?.level??f.level:f.level
 function matchesKind(kind:number,f:Place,fav:boolean){
  switch(kind){
@@ -583,6 +589,7 @@ function matchesKind(kind:number,f:Place,fav:boolean){
   case 8:return packFarms.includes(f.slug)
   case 9:return !!clips[f.slug]?.some(c=>c.short)
   case 10:case 11:return gatherFor[f.slug]?.kind===kind
+  case 12:return !!skinFor[f.slug]
   default:return f.type===kind
  }
 }
@@ -595,7 +602,7 @@ export function results(d:Data,runs:Run[],filter:{kind:number,level:number,goal:
  const places=farms.map(f=>{
   const stats=allRuns(runs,logName(f)),fav=!!d[favKey(f)],tried=!!d[tryKey(f)]||!!stats.count
   return {f,stats,fav,tried}
- }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||difficulty(f,kind)===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?f.loot.includes(Number(exact)):species?farmMobs(f.slug).some(m=>normalize(m.name)===query.join('')):query.every(w=>index.get(f.id)?.includes(w))))
+ }).filter(({f,fav,tried})=>matchesKind(kind,f,fav)&&(level===-1||difficulty(f,kind)===level)&&(goal===-1||f.goals.includes(goal))&&(!untested||!tried)&&(exact?(f.loot.includes(Number(exact))||!!skinFor[f.slug]&&skinRewards(skinFor[f.slug]).includes(Number(exact))):species?farmMobs(f.slug).some(m=>normalize(m.name)===query.join('')):query.every(w=>index.get(f.id)?.includes(w))))
  if(isGatherKind(kind))places.sort((a,b)=>gatherFor[a.f.slug].skill-gatherFor[b.f.slug].skill)
  if(kind===5)places.sort((a,b)=>videoOrder.indexOf(a.f.slug)-videoOrder.indexOf(b.f.slug))
  if(kind===6)places.sort((a,b)=>pullOrder.indexOf(a.f.slug)-pullOrder.indexOf(b.f.slug))

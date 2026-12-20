@@ -14,7 +14,7 @@ async function test(){
   const globalStyles=fs.readFileSync(path.resolve(__dirname,'../src/globals.css'),'utf8')
   assert(!/(^|[,{}])\s*nav(?!:where\()(?=[\s,{:>])/m.test(globalStyles),'Стили шапки затрагивают другие разделы')
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','farm-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
+    stdin:{contents:['game','farm-data','skin-data','skinning','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -31,8 +31,9 @@ async function test(){
     const shot=shots[f.slug]
     assert(shot.caption&&shot.credit&&new URL(shot.source).protocol==='https:',f.slug)
     assert(shot.focus>=0&&shot.focus<=100)
-    if(data.gatherTrails[f.slug]){
-     const file='maps/'+data.gatherTrails[f.slug].image
+    const cover=data.gatherTrails[f.slug]||data.skinTrails[f.slug]?.[1]
+    if(cover){
+     const file='maps/'+cover.image
      assert.equal(data.shotPath(f.slug),'./'+file)
      check(file)
      const bytes=fs.readFileSync(path.join(folder,file))
@@ -55,7 +56,8 @@ async function test(){
   }
   console.log('OK • проверены отдельные игровые кадры с источниками · '+seen.size+'')
   assert.equal(seen.size,100)
-  assert.equal(farms.length,159)
+  assert.equal(farms.length,204)
+  require('./skinning-test.cjs')(data,find,gear)
   assert.equal(data.gatheredPlaces.length,59)
   assert.equal(Object.keys(data.gatherFor).length,60)
   assert.equal(find('',10).length,30)
@@ -66,7 +68,7 @@ async function test(){
   assert(find('Остров Зефрис',11).includes('copper-zephras'))
   assert.equal(data.farmBySlug('iron').id,15)
   assert.equal(data.farmBySlug('herb-tirisfal').id,103)
-  assert.equal(new Set(farms.map(f=>f.id)).size,159)
+  assert.equal(new Set(farms.map(f=>f.id)).size,204)
   let marks=0
   const checkedMarkers=new Set()
   for(const [slug,info] of Object.entries(data.gatherFor)){
@@ -108,8 +110,8 @@ async function test(){
   for(const id of [101,102])assert.equal(data.farmByTimer({timer:Date.now(),timerFarm:id}),undefined)
   const batch=farms.slice(71,100).map(f=>f.slug)
   assert.equal(batch.length,29)
-  assert.equal(new Set(farms.map(logName)).size,159)
-  assert.equal(new Set(farms.map(f=>f.slug)).size,159)
+  assert.equal(new Set(farms.map(logName)).size,204)
+  assert.equal(new Set(farms.map(f=>f.slug)).size,204)
   assert.equal(timerId('Оружейная и Собор'),101)
   assert.equal(timerId('Другое'),102)
   assert.deepEqual(find('',8),batch)
@@ -139,13 +141,13 @@ async function test(){
   assert(!find('',6).includes('tyr'))
   assert(!find('',4).includes('spellbinders'))
   assert.deepEqual(find('',7),data.newFarms)
-  assert.equal(new Set(data.newFarms).size,64)
-  assert.deepEqual(find('Крак',7),['whelps','deserters','mirefin'])
+  assert.equal(new Set(data.newFarms).size,109)
+  assert.deepEqual(find('Крак',7),['whelps','deserters','mirefin','skin-bloodfen','skin-lashers','skin-mudrock'])
   assert.deepEqual(find('Золотая жемчужина',7),['spitelash','reed','hatecrest'])
-  assert.deepEqual(find('Пылевые топи',7),['whelps','deserters','mirefin','darkmist'])
+  assert.deepEqual(find('Пылевые топи',7),['whelps','deserters','mirefin','darkmist','skin-bloodfen','skin-lashers','skin-mudrock'])
   assert.deepEqual(find('тераморский',7),['deserters'])
   assert.deepEqual(find('форум',7),['darkmist'])
-  assert.equal(results({'farm-test-deserters':true},[],{kind:7,goal:-1,level:-1,q:'',rank:false,untested:true}).length,63)
+  assert.equal(results({'farm-test-deserters':true},[],{kind:7,goal:-1,level:-1,q:'',rank:false,untested:true}).length,108)
   const {repairMap,repairFor,waypoint}=data
   for(const farm of farms){
     const {map,region,shops}=repairFor(farm.slug)
@@ -186,7 +188,7 @@ async function test(){
   assert.deepEqual(find('мурлок-волнобег',6),['shore'])
   assert.deepEqual(find('Лесоречье',6),['shore','kroldok','sunny','farholde'])
   assert.deepEqual(find('Зимние Ключи',6),['shardtooth','yeti'])
-  assert.deepEqual(find('снятие шкур',6),['shardtooth','yeti','uldaman','mastiffs','angerclaw','hyenas','terrace','sunken','hyjal','wailing','ravasaur'])
+  assert.deepEqual(find('снятие шкур',6),['shardtooth','yeti','bfd','uldaman','mastiffs','angerclaw','hyenas','terrace','sunken','hyjal','wailing','ravasaur'])
   assert.deepEqual(find('всепожирающий слизнюк',6),['weeping'])
   assert.deepEqual(find('мозгоед',6),[])
   assert.equal(itineraries.cathedral.find(t=>t.tab==='Весь двор').stops.length,5)
@@ -203,8 +205,8 @@ async function test(){
   assert.equal(find('мозгоед',4)[0],'ravenhill')
   assert.equal(find('Ларвальная кислота',5)[0],'grubs')
   assert.deepEqual(find('рыбалка',5),[])
-  assert.equal(videoOrder.filter(k=>!data.gatherClips[k]).length,74)
-  assert.equal(videoOrder.length,74+Object.keys(data.gatherClips).length)
+  assert.equal(videoOrder.filter(k=>!data.gatherClips[k]).length,75)
+  assert.equal(videoOrder.length,75+Object.keys(data.gatherClips).length)
   assert.equal(Object.values(data.gatherClips).flat().length,25)
   assert.deepEqual(find('',9),['fungal','hyenas','sunken','caveyeti','incendo','gnomeregan','silvermane','wailing','deadmines','gordok'])
   assert.equal(new Set(Object.values(clips).flat().filter(c=>c.short).map(c=>c.id)).size,10)
@@ -284,7 +286,7 @@ async function test(){
   assert.equal(goldPerHundred(camps.pirates),3.95)
   for(const farm of farms){
     const list=farmMobs(farm.slug)
-    assert.equal(farm.id,farms.indexOf(farm)+(data.gatherTrails[farm.slug]?3:1))
+    assert.equal(farm.id,farms.indexOf(farm)+(data.gatherTrails[farm.slug]||data.skinTrails[farm.slug]?3:1))
     assert.equal(timerLocation({timer:1,timerFarm:timerId(logName(farm))}),logName(farm))
     assert.equal(list.length===0,farm.type===2)
     for(const mob of list){
@@ -318,8 +320,10 @@ async function test(){
         if(farm.slug==='darkmist')assert(farm.links.some(([,url])=>url.includes('reddit.com/')))
       }
       if(camps[farm.slug].source)assert(goldPerHundred(camps[farm.slug])>0)
-      for(const path of itineraries[farm.slug]){
-        assert(path.stops.length>=3&&path.stops.every(stop=>stop.at.every(n=>n>0&&n<100)))
+      for(const [page,path] of itineraries[farm.slug].entries()){
+        // Some new spots begin just outside the settlement. A short approach has two ends.
+        const minStops=data.skinTrails[farm.slug]&&page===0?2:3
+        assert(path.stops.length>=minStops&&path.stops.every(stop=>stop.at.every(n=>n>0&&n<100)),farm.slug)
       }
     }
     farm.loot.forEach(gear)
@@ -372,7 +376,7 @@ async function test(){
   const restored=backup.parse(JSON.parse(copyOf(example))).data
   const damageRun={...example['run-test'],build:4}
   assert.deepEqual(backup.parse(JSON.parse(copyOf({'run-damage':damageRun}))).data['run-damage'],damageRun)
-  assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:8}}))))
+  assert.throws(()=>backup.parse(JSON.parse(copyOf({'run-damage':{...damageRun,build:21}}))))
   assert.deepEqual(restored,example)
   const legacy={...example['run-test'],apl:45}
   const parsed=backup.parse(JSON.parse(copyOf({'run-old':legacy}))).data['run-old']

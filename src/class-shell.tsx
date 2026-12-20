@@ -5,6 +5,9 @@ import {classBuilds} from './class-builds'
 import {farms} from './farm-data'
 import {classItems} from './class-items'
 import {classTrees} from './class-trees'
+import {SimDirectory} from './sim-panel'
+import {profilesFor,setChoices,selectedPreset} from './sim-profiles'
+import {earlierRanks} from './class-tools'
 import {classList,bios,classArtSource,roleNames,readClass,writeClass,classIcon,classLink,treeIcon,classSections,type ClassLocation,type Role,type Hero} from './class-model'
 import {sectionTitles,preferredBuild,mainClass,kitFor,buildFor,classImage,logProfile} from './class-guide'
 import {outfit,distribution,customRanks} from './class-tools'
@@ -48,7 +51,7 @@ function Directory({d,update}:Props){
   <div className="cs-heading">
    <div><div className="server">ВоВ Форевер<i/>60 уровень<i/>Орда</div>
     <h1>Выбери класс</h1></div>
-   <div className="cs-count"><b>{classList.length}</b> классов <i/> <b>{count}</b> билд <i/> <b>{farms.length}</b> мест фарма</div>
+   <div className="cs-count"><b>{classList.length}</b> классов <i/> <b>{count}</b> профиль <i/> <b>{farms.length}</b> места фарма</div>
   </div>
   <div className="cs-filterbar">
    <div className="cs-chips" role="group" aria-label="Роль">
@@ -60,6 +63,7 @@ function Directory({d,update}:Props){
     {['Ткань','Кожа','Кольчуга','Латы'].map(t=><option key={t}>{t}</option>)}
    </select><ChevronDown size={16}/></label>
   </div>
+  <SimDirectory {...{shown,role}}/>
   <div className="cs-grid">
    {shown.map(hero=>{
     const b=bios[hero],data=readClass(d,hero)
@@ -72,7 +76,7 @@ function Directory({d,update}:Props){
      <a className="cs-portrait" href={classLink(hero,build.id)} aria-label={b.name+' · '+build.name+' · экипировка'}>
       <Artwork hero={hero}/>
       <div className="cs-cardtitle">
-       <div className="cs-armor">{b.gear}<i/>{list.length} билда</div>
+       <div className="cs-armor">{b.gear}<i/>{list.length} профиля</div>
        <h2>{b.name}</h2>
        <span>{role?build.name:b.label}</span>
        {(have>0||data.timer||data.timed)&&<small>{data.timer||data.timed?<><Timer size={14}/> {data.timer?'Идёт заход':'Есть замер'}</>:<><Check size={14}/>Вещей собрано · {have}</>}</small>}
@@ -120,16 +124,18 @@ function ClassProfile({d:all,update:save,route}:{route:ClassLocation}&Props){
   </div>
   <div className={'cs-specs n'+list.length} role="navigation" aria-label="Специализации">
    {list.map(k=>{
-    const ranks=customRanks(d,tree,k.id)
-    return <a key={k.id} aria-current={k===build?'page':undefined} href={classLink(hero,k.id,section)}>
+    const old=earlierRanks(d,tree,k.id),ranks=customRanks(d,tree,k.id)||old?.ranks
+    const variant=selectedPreset(hero,k,d),more=profilesFor(hero,k.id).choices.length>1
+    const view=section==='gear'&&focus.split('~')[0]==='bis'&&setChoices(hero,k.id).length?'bis':section==='gear'&&focus.split('~')[0]==='raids'?'raids':''
+    return <a key={k.id} aria-current={k===build?'page':undefined} href={classLink(hero,k.id,section,view)}>
      <img src={treeIcon(tree.treeIcons[k.tree])} alt="" width={38} height={38}/>
-     <span><b>{k.name}</b><small>{(ranks?distribution(tree,ranks):k.totals).join('/')} · {ranks?'Свой билд':k.id==='tank'?'Пробный':roleNames[k.role]}</small></span>
+     <span><b>{k.name}</b><small>{(ranks?distribution(tree,ranks):k.totals).join('/')} · {old?'Проверь ранги':variant?(more?variant.label:roleNames[k.role]):ranks?'Свой билд':k.id==='tank'?'Пробный':roleNames[k.role]}</small></span>
     </a>
    })}
   </div>
   {section!=='journal'&&<RunStatus {...props} scope={scope}/>}
   {section==='gear'&&<ClassGear {...props} hero={hero} build={build} focus={focus} key={spec}/>}
-  {section==='build'&&<ClassTalents {...props} hero={hero} build={build} focus={focus} key={spec+'/'+focus}/>}
+  {section==='build'&&<ClassTalents {...props} hero={hero} build={build} focus={focus} key={spec+(focus.startsWith('t-')?'/'+focus:'')}/>}
   {section==='farm'&&<ClassRoutes {...props} hero={hero} build={build} focus={focus} scope={scope} key={spec}/>}
   {section==='journal'&&<div className="cs-journal"><Journal {...props} focus={focus} scope={scope} key={spec+'/'+focus}/></div>}
   <div className="cs-credits">Иллюстрации и значки · <a href={classArtSource(hero)} target="_blank" rel="noopener noreferrer">Blizzard Entertainment</a> · <a href={tree.source} rel="noopener noreferrer" target="_blank">ForeverCraft</a></div>

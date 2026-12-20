@@ -8,9 +8,12 @@ import {repairFor} from './farm-repair'
 import {farmMobs,mobTerms} from './farm-mobs'
 import {classBuilds} from './class-builds'
 import {classTrees} from './class-trees'
+import {profilesFor,simDigits,simSplit,setChoices} from './sim-profiles'
+import {simSets,simEnchants} from './sim-data'
 import {classFarms} from './class-places'
 import {classItems} from './class-items'
 import {raidEntries,gearSets} from './raid-data'
+import {skinFor,skinIndex,lowSkill} from './skinning'
 import {gatherFor,gatherName,gatherKinds,gatherSlugs} from './gather-data'
 import {classList,bios,buildTags,classLink,classIcon,treeIcon,readClass,gearIcon,roleNames,slots,slotLabel,type ClassLocation} from './class-model'
 import {buildFor,kitFor,sectionTitles,mainClass,preferredBuild} from './class-guide'
@@ -30,6 +33,11 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
   links.push({name:bio.name,hint:bio.gear+' · '+bio.label,image:classIcon(h),href:'#classes/'+h,keywords:info+' броня'})
   if(h===(pinned||'paladin')){
    for(const k of gatherKinds)links.push({name:gatherName(k),hint:'Карты сбора · '+bio.name,href:classLink(h,def.id,'farm',gatherSlugs[k]),icon:MapPin,keywords:k===10?'фарм травы травник гербализм':'фарм горник горняк руды жилы'})
+   links.push({name:'Снятие шкур',hint:'Звери, кожа и большие паки',icon:MapPin,keywords:'фарм свежевание шкура шкуры скиннинг кожа кожевник skinning',href:classLink(h,def.id,'farm','skinning')})
+   if(!quick)for(const f of farms.filter(f=>skinFor[f.slug])){
+    const skin=skinFor[f.slug]
+    links.push({name:f.name,hint:f.zone+' · Снятие шкур от '+lowSkill(skin),image:'./gear/'+skin.mobs[0].base[0]+'.png',href:classLink(h,def.id,'farm',f.slug),keywords:[skinIndex(skin),...skin.mobs.map(m=>m.name),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub])].join(' ')})
+   }
    if(!quick)for(const f of farms.filter(f=>gatherFor[f.slug])){
     const g=gatherFor[f.slug]
     links.push({name:f.name,hint:f.zone+' · '+gatherName(g.kind)+' '+g.skill,image:'./gear/'+g.items[0].itemId+'.png',href:classLink(h,def.id,'farm',f.slug),keywords:[f.targets,...f.loot.map(k=>material[k]),...repairFor(f.slug).shops.flatMap(v=>[v.name,v.hub])].join(' ')})
@@ -49,6 +57,17 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
    links.push({name:'Рейдовые замены · '+hint,hint:'Добыча, жетоны и комплекты Т1',image,href:classLink(h,b.id,'gear','raids'),keywords:'рейды рейд хиджал обитель ониксия т1 t1 '+keywords})
    links.push({name:'Фарм · '+hint,hint:'Маршруты и мобы',image,href:classLink(h,b.id,'farm'),keywords:'места данжи '+keywords})
    const kit=kitFor(h,b.id)
+   const sim=profilesFor(h,b.id),tags='WoWSims Forever вовсимс симкрафт симулятор '+bio.name+' '+b.name+' '+bio.tag
+   for(const c of sim.choices){
+    const digits=simDigits(t,c.code)
+    links.push({name:'WoWSims · '+c.label,hint:hint+' · '+simSplit(c.code),image,
+     href:classLink(h,b.id,'build','v1-'+digits.join('')),keywords:[tags,'билд таланты',c.code,simSplit(c.code)].join(' ')})
+   }
+   for(const id of setChoices(h,b.id)){
+    const set=simSets[id]
+    links.push({name:'Бис · '+hint+' · '+set.label,hint:'WoWSims · 60 ур. · вещи и чары',image,
+     href:classLink(h,b.id,'gear','bis~'+id),keywords:[tags,'экипировка bis чары',...Object.values(set.ench).map(n=>simEnchants[n][0])].join(' ')})
+   }
    for(const s of slots)for(const id of kit.items[s]||[]){
     const x=classItems[id]
     links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,x.category,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,bio.tag,buildTags[b.id]].join(' ')})

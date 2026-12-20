@@ -32,7 +32,7 @@ export type Slot=keyof typeof slotNames
 export const slots=Object.keys(slotNames) as Slot[]
 export const slotLabel=(hero:Hero,s:Slot)=>s==='ranged'&&['paladin','shaman','druid'].includes(hero)?'Реликвия':slotNames[s]
 export type ClassKit={id:string,name:string,items:Partial<Record<Slot,number[]>>,source:string,sourceTitle:string,priorities:string[],note?:string}
-export type KitItem={name:string,icon:number,level:number,quality:number,kind:string,source:string,category:string,stats:Record<string,number>,effect?:string,bind:number,speed?:number,hits?:[number,number]}
+export type KitItem={name:string,icon:number,level:number,quality:number,kind:string,source:string,category:string,stats:Record<string,number>,effect?:string,bind:number,speed?:number,hits?:[number,number],twoHanded?:boolean,group?:number}
 export type ClassFarm={
  slug:string,level:0|1|2,pack:string,title:string,steps:string[],risk:string,source:string,sourceTitle:string,evidence:'route'|'class'|'adapted',build:string,also?:string[]
 }

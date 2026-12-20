@@ -68,7 +68,7 @@ export function Journal({d,update,focus,scope}:{focus?:string,scope:LogProfile}&
  </div>
  <div className="trip-logfields">
  <label>Сборка<span className="select"><select value={build} onChange={e=>set({...form,build:e.target.value})}>
-  {labels.map((b,i)=>scope.hero==='paladin'&&i>0&&i<4&&i!==build?null:<option key={i} value={i}>{b}</option>)}
+  {labels.map((b,i)=>b.startsWith('Архив · ')&&i!==build?null:<option key={i} value={i}>{b}</option>)}
  </select><ChevronDown size={16}/></span></label>
  {hasMana&&<label>Мана в конце, %<input type="text" inputMode="numeric" maxLength={3} placeholder="0–100" value={form.mana} onChange={e=>set({...form,mana:e.target.value})}/></label>}
  </div>

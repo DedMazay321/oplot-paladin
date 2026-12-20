@@ -1,3 +1,7 @@
+WoWSims Forever
+https://github.com/wowsims/forever/tree/f0ed6aae9cda6829e9401c74bb2fc18e52c29de9
+https://wowsims.com/forever/
+
 MIT License
 
 Copyright (c) 2022 wowsims team

@@ -1,0 +1,90 @@
+import type {Data} from './game'
+import type {Place} from './farm-data'
+import type {Stop,Trail} from './trails'
+import {skinAreas,skinNames,skinPriority} from './skin-data'
+
+type XY=[number,number]
+type Entry={
+ id:number,name:string,map:number,zone:string,level:0|1|2
+ way:Stop[],stops:Stop[],arrival?:XY[],returnPath?:XY[],service:[string,number,string]
+}
+export type SkinMob={
+ id:number,name:string,lo:number,hi:number,base:number[],extra:number[],elite?:boolean
+ source:string,report:string,classic?:number[],skinLog?:number[]
+ step:[number,number],pages:[number,XY[]][]
+}
+export type SkinPlace={
+ slug:string,route?:Entry,tactic:string,risk:string,first:number,group:number,mobs:SkinMob[],more?:[string,string]
+}
+export const skinFor:Record<string,SkinPlace>=Object.fromEntries(skinAreas.map(s=>[s.slug,s]))
+export const skinKey='skill-skinning'
+export const skinSkill=(d:Data)=>Number(d[skinKey]||0)
+export const skinNeed=(level:number)=>level<=10?1:level<20?(level-10)*10:level*5
+export const skinMax=(skill:number)=>skill<1?0:skill<100?10+Math.floor(skill/10):Math.min(60,Math.floor(skill/5))
+export const lowSkill=(s:SkinPlace)=>Math.min(...s.mobs.map(m=>skinNeed(m.lo)))
+export const fullSkill=(s:SkinPlace)=>Math.max(...s.mobs.map(m=>skinNeed(m.hi)))
+export const skinRange=(a:number,b:number)=>a===b?String(a):a+'–'+b
+export const mobLevel=(m:SkinMob)=>skinRange(m.lo,m.hi)
+export const skinLarge=(s:SkinPlace)=>s.group>=5
+export const skinBase=[2934,2318,2319,4234,4304,8170,248825]
+export const skinRewards=(s:SkinPlace)=>[...new Set(s.mobs.flatMap(m=>m.base).concat(s.mobs.flatMap(m=>m.extra)))]
+export const skinHas=(m:SkinMob,id:number)=>!id||m.base.includes(id)||m.extra.includes(id)
+export const skinDefaults={hideId:0,bigOnly:false,wholePack:false,ground:-1,bySkill:false}
+export type SkinChoice=typeof skinDefaults&{ignoreSkill:boolean}
+const clean=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,'')
+export const skinPreferred=(s:SkinPlace,id:number,q='')=>{
+ if(id)return id
+ const word=clean(q)
+ if(word.length<4)return 0
+ return skinRewards(s).find(i=>clean(skinNames[i])===word)||0
+}
+export function skinAllows(f:Place,d:Data,x:SkinChoice){
+ const s=skinFor[f.slug],n=x.ignoreSkill?0:skinSkill(d)
+ return !!s&&(!x.bigOnly||skinLarge(s))&&(x.ground<0||x.ground===f.type)
+  &&(!n||!x.wholePack||fullSkill(s)<=n)&&s.mobs.some(m=>skinHas(m,x.hideId)&&(!n||skinNeed(m.lo)<=n))
+}
+export function skinOrder(f:Place,d:Data,x:SkinChoice){
+ const s=skinFor[f.slug]
+ if(x.bySkill)return lowSkill(s)*1000+fullSkill(s)
+ const n=x.ignoreSkill?0:skinSkill(d)
+ const priority=skinPriority.indexOf(f.slug)
+ const usable=s.mobs.filter(m=>!n||skinNeed(m.lo)<=n)
+ const rare=x.hideId&&usable.every(m=>!skinHas(m,x.hideId)||m.classic?.includes(x.hideId))
+ const secondary=x.hideId&&skinBase.includes(x.hideId)&&!usable.some(m=>m.base[0]===x.hideId)
+ const large=x.bigOnly?(10-s.group)*250:0
+ return (n&&fullSkill(s)>n?20000:0)+(rare?10000:0)+(secondary?5000:0)+large+(priority<0?200-s.group*10:priority)
+}
+export const skinIndex=(s:SkinPlace)=>['снятие шкур свежевание кожевник звери скиннинг skinning',s.group>=5?'большие паки':'',...skinRewards(s).map(i=>skinNames[i])].join(' ')
+export const skinGuide='https://www.wow-professions.com/forever/skinning-leveling-guide'
+const anchor=(i:number)=>'https://forevercraft.ru/maps/?map='+i
+export const skinPlaces:Place[]=[]
+export const skinTrails:Record<string,Trail[]>={}
+for(const s of skinAreas){
+ const r=s.route
+ if(!r)continue
+ const {name,id,map,zone,level,stops}=r,slug=s.slug
+ const reward=skinRewards(s)
+ const loot=reward.filter(i=>i!==249428).slice(0,5)
+ const tags=reward.filter(i=>skinBase.includes(i)).map(v=>skinNames[v])
+ const links:Place['links']=[['Карта зверей',s.mobs[0].source],s.more||['Таблица навыка',skinGuide]]
+ skinPlaces.push({id,slug,name,type:1,level,zone,pin:stops[0].at.join(' '),
+  targets:s.mobs.map(m=>m.name).join(' · '),subtitle:tags.join(' · '),goals:[7],loot,
+  access:r.way[0].tip,steps:stops.map(p=>p.tip),risk:s.risk,
+  sell:'Обыщи каждую тушу перед снятием шкуры. Сравни цены материалов на аукционе и запиши выручку в журнал после продажи.',links})
+ const base={image:map+'.webp',title:zone,width:1002,height:668,world:true,source:anchor(map)}
+ skinTrails[slug]=[
+  {...base,tab:'Как добраться',stops:r.way.concat({...stops[0],via:r.arrival||[]}),note:'Линия соединяет ориентиры. На склонах держись тропы, реки переходи по мосту или вброд.'},
+  {...base,tab:'Где фармить',title:name,stops,returnPath:r.returnPath,local:true,reference:s.mobs[0].source,
+   ...(/пещер|тоннел|туннел|грот/.test(stops.map(p=>p.name+' '+p.tip).join(' ').toLowerCase())?{note:'Точки нанесены на карту зоны. В пещере сверяй повороты с названиями этапов, проходы могут быть на разной высоте.'}:{})}
+ ]
+}
+export const skinLayers=(s:SkinPlace,page:number)=>s.mobs.filter(m=>m.pages.some(([p])=>p===page))
+export function applySkinSpawns(trails:Record<string,Trail[]>){
+ for(const s of skinAreas){
+  for(const m of s.mobs)for(const [page,points] of m.pages){
+   const t=trails[s.slug][page]
+   const layers=t.spawns??={}
+   layers[m.name]??=points
+  }
+ }
+}

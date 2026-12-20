@@ -2,10 +2,12 @@ import {useEffect,useRef,useState,type CSSProperties} from 'react'
 import {Check,Copy,ExternalLink,Flag,Minus,MousePointer2,Plus,RotateCcw,Swords,Undo2,X,Compass,Lightbulb,Network} from 'lucide-react'
 import type {Props} from './game'
 import {classTrees} from './class-trees'
+import {SimTalents} from './sim-panel'
+import {profilesFor,simDigits,sameBuild} from './sim-profiles'
 import {classLink,treeIcon,type ClassBuild,type Hero,type TalentTree} from './class-model'
 import {classImage,forSpec,fitsPlan} from './class-guide'
 import {farmBySlug} from './farm-data'
-import {classCap,classPoints,distribution,rankError,summaries,parseBuildCode,saveRanks,customRanks,calcLink,classRequirement} from './class-tools'
+import {classCap,classPoints,distribution,rankError,summaries,parseBuildCode,saveRanks,customRanks,earlierRanks,calcLink,classRequirement} from './class-tools'
 
 type NodeInfo={t:TalentTree,a:number[],i:number}
 function TalentText({t,a,i}:NodeInfo){
@@ -82,7 +84,7 @@ function Popover({t,a,peek}:{t:TalentTree,a:number[],peek:Hover}){
 export function ClassTalents({hero,build,d,update,focus}:{hero:Hero,build:ClassBuild,focus:string}&Props){
  const t=classTrees[hero],preset=build.ranks
  const shared=parseBuildCode(t,focus)
- const saved=customRanks(d,t,build.id),current=saved||preset
+ const saved=customRanks(d,t,build.id),legacy=earlierRanks(d,t,build.id),current=saved||legacy?.ranks||preset
  const a=shared||current,points=distribution(t,a)
  const [selected,select]=useState(focus.startsWith('t-')?t.nodes.findIndex(n=>n.spell===Number(focus.slice(2))):-1)
  const [peek,hover]=useState<Hover>(),[pasted,notify]=useState(false)
@@ -90,6 +92,8 @@ export function ClassTalents({hero,build,d,update,focus}:{hero:Hero,build:ClassB
  const [page,show]=useState(selected>=0?t.nodes[selected].tree:build.tree)
  const [err,report]=useState('')
  const total=classPoints(a)
+ const match=profilesFor(hero,build.id).choices.find(c=>sameBuild(simDigits(t,c.code),a))
+ useEffect(()=>{ask('');report('');hover(undefined);notify(false)},[focus])
  useEffect(()=>{
   const hide=()=>hover(undefined)
   window.addEventListener('scroll',hide,true)
@@ -121,20 +125,24 @@ export function ClassTalents({hero,build,d,update,focus}:{hero:Hero,build:ClassB
    <h2>{build.name} <span>{points.join(' / ')}</span></h2>
    <a className="link" target="_blank" rel="noopener noreferrer" href={calcLink(t,a)}>Калькулятор ForeverCraft<ExternalLink size={15}/></a>
   </div>
-  <p className="cs-note">{build.focus}</p>
+  <SimTalents {...{hero,build,a,current}} preview={!!shared}/>
+  {legacy&&!shared&&<div className="ct-shared">
+   <div><b>Дерево изменилось · свободно {legacy.left}</b><p>{legacy.removed.join(' · ')}. Старые очки сохранены до первого изменения или подтверждения.</p></div>
+   <button className="cs-btn" onClick={()=>change(current)}>Сохранить исправление</button>
+  </div>}
   {wrong&&<div className="cs-risk" role="alert">Ссылка на таланты повреждена. Показана твоя сборка без изменений.</div>}
   {shared&&<div className="ct-shared">
-   <div><b>Просмотр билда по ссылке</b><p>Чтобы заменить сохранённые таланты «{build.name}», прими эту раскладку.</p></div>
-   <button className="cs-btn" onClick={()=>{change(shared);dismiss()}}>Принять билд</button>
+   <div><b>{match?'Просмотр · '+match.label:'Просмотр билда по ссылке'}</b><p>{sameBuild(a,current)?'У тебя уже выбраны эти таланты.':'При выборе изменятся только таланты «'+build.name+'». Экипировка останется прежней.'}</p></div>
+   {!sameBuild(a,current)&&<button className="cs-btn" onClick={()=>{change(shared);dismiss()}}>Принять билд</button>}
    <button className="link" onClick={dismiss}>Мой вариант</button>
   </div>}
   <div className="ct-controls">
    <div className="ct-counter"><Network size={20}/><span><b>{total} из {classCap}</b> {total===classCap?'очков':'· свободно '+(classCap-total)}</span>
-    <small>{shared?'По ссылке':saved?'Своя сборка':build.adapted?'Адаптация':'Рекомендация'}</small></div>
+    <small>{shared?'Просмотр':legacy?'После правок':match?'WoWSims':saved?'Своя сборка':build.adapted?'Адаптация':'Рекомендация'}</small></div>
    {!shared&&<>
     <button className="cs-btn" disabled={!history.length} onClick={()=>change(history[history.length-1],true)} title="Отменить последнее изменение"><Undo2 size={16}/>Назад</button>
     <button className="cs-btn" disabled={!total} onClick={()=>ask('zero')}>С нуля</button>
-    <button className="cs-btn" disabled={!saved} onClick={()=>ask('reset')}><RotateCcw size={15}/>Вернуть билд</button>
+    <button className="cs-btn" disabled={!saved&&!legacy} onClick={()=>ask('reset')}><RotateCcw size={15}/>Вернуть билд</button>
    </>}
    <button className="cs-btn" onClick={()=>void share()}>{pasted?<Check size={16}/>:<Copy size={16}/>}{pasted?'Ссылка скопирована':'Поделиться'}</button>
   </div>
@@ -170,7 +178,7 @@ export function ClassTalents({hero,build,d,update,focus}:{hero:Hero,build:ClassB
   {peek&&selected<0&&<Popover {...{peek,t,a}}/>}
   {selected>=0&&<TalentDialog i={selected} t={t} a={a} change={change} frozen={!!shared} close={()=>{select(-1);if(focus.startsWith('t-'))dismiss()}}/>}
   <p className="ct-legend"><Flag size={15}/> Числа слева показывают, сколько очков нужно вложить выше. Стрелка требует полного ранга предыдущего таланта. Точка отмечает отличие от рекомендации.</p>
-  {(saved||shared)&&<p className="cs-note">Тактика и экипировка подобраны под исходную раскладку {build.totals.join('/')}. Изменение очков не меняет готовые советы.</p>}
+  {!sameBuild(a,preset)&&<p className="cs-note">Советы ниже относятся к базовой раскладке {build.totals.join('/')}. Для других вариантов смотри подсказку над деревом.</p>}
   <Tactics {...{hero,build}}/>
  </div>
 }

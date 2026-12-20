@@ -1,5 +1,6 @@
 import {additions} from './farm-expansion'
 import {gatherTrails} from './gather-data'
+import {skinTrails,applySkinSpawns} from './skinning'
 // Positions on the zone maps are game coordinates. Dungeon floor plans
 // have independent coordinate systems, so we never export those to TomTom.
 type Point=[number,number]
@@ -873,3 +874,5 @@ export const itineraries:Record<string,Trail[]>={
 for(const r of additions)itineraries[r.place.slug]=r.trails
 for(const [slug,trail] of Object.entries(gatherTrails))itineraries[slug]=[trail]
 itineraries.iron[0].returnPath=[[70,40],itineraries.iron[0].stops[0].at]
+Object.assign(itineraries,skinTrails)
+applySkinSpawns(itineraries)

@@ -4,12 +4,13 @@ const path=require('node:path')
 const fs=require('node:fs')
 
 module.exports=async function checkClasses(){
- const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','gather-data','gather-path','trails']
+ const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','skin-data','skinning','gather-data','gather-path','trails','sim-profiles','sim-data','sim-procs']
  const {outputFiles}=esbuild.buildSync({
   stdin:{contents:modules.map(m=>"export * from './"+m+"'").join('\n')+"\nexport {destinations} from './quick-search'",resolveDir:path.resolve(__dirname,'../src')},
   platform:'node',bundle:true,format:'esm',write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}
  })
  const data=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+ require('./sim-test.cjs')(data)
  const {classList,bios,classBuilds,classTrees,classKits,classItems,classFarms,starter,classLink,readClass,writeClass,forPaladin,
   customRanks,saveRanks,classPoints,distribution,calcLink,classRequirement,validRanks,parseBuildCode,parseClassRoute,rankError,summaries,
   buildFor,preferredBuild,kitFor,gearIcon,treeIcon,classIcon,classImage,chosenKey,hasKey,paidKey,classPrices,slotLabel,outfit,dungeonMap,
@@ -149,7 +150,7 @@ module.exports=async function checkClasses(){
     const e=data.raidEntries[i],boss=data.bosses[e.boss],it=classItems[i]
     assert(boss.name&&boss.fragment&&it.source.includes(data.raids[boss.raid]),id+' '+i)
     if(e.token){
-     assert(e.tokenName&&e.tokenIcon&&data.gearSets[e.set]&&e.set===plan.tier)
+     assert(e.tokenName&&e.tokenIcon&&data.gearSets[e.set]&&Object.values(data.raidPlans[hero]).some(k=>k.tier===e.set))
      art('./classes/items/'+e.tokenIcon+'.png')
     }
    }
@@ -157,14 +158,24 @@ module.exports=async function checkClasses(){
     assert.equal(base.items[r.slot][0],r.id)
     for(const n of plan.items[r.slot]||[]){
      assert(r.options.includes(n)&&!base.items[r.slot].includes(n))
-     const d=asCopy({[chosenKey(kit.id,r.slot)]:n,[hasKey(n)]:true,['raid-want-'+n]:true})
+     const swap=data.choicePatch({},kit,classItems,r.slot,n)
+     assert(swap,id+' · замена '+n)
+     const d=asCopy({...swap.patch,[hasKey(n)]:true,['raid-want-'+n]:true})
      const restored=outfit(d,kit,classItems).find(t=>t.slot===r.slot)
      assert.equal(restored.id,n)
      assert.equal(restored.have,true)
     }
    }
-   assert.equal(rows.length,kit.items.off.length?17:16)
-   assert.equal(new Set(rows.flatMap(r=>r.options)).size,rows.flatMap(r=>r.options).length,id+' · повтор предмета в двух слотах')
+   assert.equal(rows.length,kit.items.off.length&&!rows.find(r=>r.slot==='main').item.twoHanded?17:16)
+   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length,id+' · повтор надетого предмета')
+   const used={}
+   for(const r of rows){
+    assert.equal(new Set(r.options).size,r.options.length,id+' · повтор замены в слоте')
+    for(const n of r.options){
+     if(used[n])assert(['main-off','trinket1-trinket2','ring1-ring2'].includes(used[n]+'-'+r.slot),id+' · неподходящий слот '+n)
+     used[n]=r.slot
+    }
+   }
    assert(kit.priorities.length>=3&&kit.source)
    const patch={}
    for(const row of rows){
@@ -181,7 +192,7 @@ module.exports=async function checkClasses(){
      assert(gear?.name&&gear.kind&&gear.source&&gear.category&&gear.icon&&gear.level&&gear.quality,n)
      assert(Object.keys(gear.stats).length||gear.effect,n)
      assert(!armor[gear.kind]||armor[gear.kind]<=caps[hero],id+' · '+gear.kind)
-     if(row.slot==='main')assert.equal(noOff.test(gear.kind),!kit.items.off.length,id+' · '+n)
+     if(row.slot==='main')assert.equal(noOff.test(gear.kind),!!gear.twoHanded,id+' · '+n)
      if(dungeonMap(gear))assert(farmBySlug(dungeonMap(gear)))
      art(gearIcon(gear))
     }
@@ -202,9 +213,9 @@ module.exports=async function checkClasses(){
   select({[favKey(farmBySlug(trips[0].slug))]:true,[routeStage(trips[0].slug,0)]:true,[hasKey(17713)]:true,[paidKey(17713)]:classList.indexOf(hero)+0.25})
  }
  assert.equal(places.size,100)
- for(const f of farms)assert(places.has(f.slug)||data.gatherFor[f.slug],f.slug)
- assert.equal(places.size+data.gatheredPlaces.length,farms.length)
- assert.equal(Object.keys(data.raidEntries).length,383)
+ for(const f of farms)assert(places.has(f.slug)||data.gatherFor[f.slug]||data.skinFor[f.slug]?.route,f.slug)
+ assert.equal(places.size+data.gatheredPlaces.length+data.skinPlaces.length,farms.length)
+ assert.equal(Object.keys(data.raidEntries).length,401)
  assert.equal(Object.keys(data.gearSets).length,39)
  assert.equal(Object.keys(data.gearSets).filter(i=>+i>=2098&&+i<=2115).length,18)
  assert.equal(data.setFor[226989],1673)

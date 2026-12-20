@@ -2,7 +2,8 @@ import type {Data,Run} from './game'
 import {timerId} from './farm-data'
 
 // IDs 1–3 are retained only to label historical runs in older backups.
-export const builds=['Не отмечена','Архив · 13/33/5','Архив · 13/31/7','Архив · Своя сборка','Защита · соло · 12/31/8','Свет · 32/7/12','Защита · 12/39/0','Воздаяние · 12/8/31']
+import {profileLabels} from './sim-profiles'
+export const builds=profileLabels('paladin',['Не отмечена','Архив · 13/33/5','Архив · 13/31/7','Архив · Своя сборка','Защита · соло · 12/31/8','Архив · Свет · 32/7/12','Архив · Защита · 12/39/0','Архив · Воздаяние · 12/8/31'])
 export type LogProfile={hero:string,name:string,labels:string[],spec:number,farm:string,journal:string,buildLink:string,mana:boolean,preferred:string[],spent:number}
 export const farmLink=(scope:LogProfile,slug:string)=>scope.farm+'/'+slug
 export const journalLink=(scope:LogProfile,slug?:string)=>scope.journal+(slug?'/'+slug:'')
