@@ -7,11 +7,12 @@ export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n
 
 // Project the native map without stretching it. Markers stay the same size
 // when panning or zooming so a point remains selectable at either scale.
-export function project(t:Trail,width:number,height:number,view:Camera|null){
+export function project(t:Trail,width:number,height:number,view:Camera|null,extra:[number,number][]=[]){
  const gutter=18
  const fit=Math.min((width-2*gutter)/t.width,(height-2*gutter)/t.height)
  const points=t.stops.flatMap(s=>[...s.via,s.at]).concat(t.returnPath||[])
- const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+ const bounds=points.concat(extra)
+ const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1])
  const xMin=Math.min(...xs),xMax=Math.max(...xs),yMin=Math.min(...ys),yMax=Math.max(...ys)
  const bw=t.width*fit,bh=t.height*fit
  // On short loops around a building, leave room for every numbered button.

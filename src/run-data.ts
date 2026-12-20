@@ -15,9 +15,9 @@ export function runSettings(d:Data,scope:LogProfile){
 }
 export function startRun(location:string,now:number,scope:LogProfile):Data{
  const id=timerId(location)
- return {timer:now,timed:null,timerFarm:id||null,timerBuild:scope.spec}
+ return {timer:now,timed:null,timerOre:null,timerFarm:id||null,timerBuild:scope.spec}
 }
-export const clearTimer:Data={timer:null,timed:null,timerFarm:null,timerBuild:null}
+export const clearTimer:Data={timer:null,timerOre:null,timed:null,timerFarm:null,timerBuild:null}
 export const shortStats=(r:Pick<Run,'build'>,labels=builds)=>r.build?labels[r.build]||'':''
 export function experiments(list:Run[],where:string){
  const sets=new Map<string,Run[]>()
@@ -41,7 +41,7 @@ export function exportRuns(list:Run[],labels=builds){
   const literal=/^\s*[=+@-]/.test(s)?"'"+s:s
   return '"'+literal.replaceAll('"','""')+'"'
  }
- const rows:(string|number)[][]=[['Дата','Место','Минуты','Добыча','Расходы','Чистыми','Золото в час','Сборка','Мана в конце, %','Заметка']]
- for(const r of list)rows.push([r.date,r.location,r.minutes,r.loot,r.cost,Math.round((r.loot-r.cost)*10000)/10000,Math.round((r.loot-r.cost)*6000/r.minutes)/100,r.build?labels[r.build]:'',r.mana??'',r.note])
+ const rows:(string|number)[][]=[['Дата','Место','Минуты','Добыча','Расходы','Чистыми','Золото в час','Сборка','Мана в конце, %','Шкуры + руда','Заметка']]
+ for(const r of list)rows.push([r.date,r.location,r.minutes,r.loot,r.cost,Math.round((r.loot-r.cost)*10000)/10000,Math.round((r.loot-r.cost)*6000/r.minutes)/100,r.build?labels[r.build]:'',r.mana??'',r.ore?'Да':'',r.note])
  return '\uFEFF'+rows.map(row=>row.map(field).join(';')).join('\r\n')
 }

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Layers,Play,Clapperboard,BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
+import {Layers,Play,Clapperboard,Trophy,BookOpen,Check,Compass,ExternalLink,Map,MapPin,RotateCcw,Search,Star,TrendingUp,ChevronDown,X,Flag,AlertTriangle} from 'lucide-react'
 import {gold,totals,type Props} from './game'
 import type {LogProfile} from './run-data'
 import {farms,packFarms,results,types,stages,farmBySlug,farmByTimer,favKey,material,type Place} from './farm-data'
@@ -126,8 +126,9 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
  const fav=farms.filter(f=>d[favKey(f)]).length
  const words=wordsFor(q)
  const filter={kind:skin?12:gather||kind,level:-1,goal:-1,q,rank:false,untested:false}
- const named=new Set(results(d,runs,filter).map(it=>it.f.slug))
- const list=results(d,runs,{...filter,q:''}).map(r=>{
+ const measured=skin&&filters.ore?runs.filter(r=>r.ore):runs
+ const named=new Set(results(d,measured,filter).map(it=>it.f.slug))
+ const list=results(d,measured,{...filter,q:''}).map(r=>{
   const plan=classFarms[hero].find(p=>p.slug===r.f.slug)
   return {...r,plan,match:plan&&fitsPlan(plan,build.id),order:skin?skinOrder(r.f,d,filters):gather?gatherFor[r.f.slug].skill:plan?plans.indexOf(plan):999}
  }).filter(r=>(mode==='class'?!!r.plan:mode==='spec'?r.match:mode==='fav'?r.fav:mode==='fresh'?packFarms.includes(r.f.slug):true)
@@ -142,8 +143,8 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
   if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey){map.current=useMap;inside.current=true}
  }
  return <div className="cs-routes">
-  <div className="cs-block-title"><h2>Соло-фарм</h2><a className="link" href={scope.journal}><BookOpen size={16}/>Журнал заходов</a></div>
-  <GatherSwitch base={scope.farm} active={skin?12:gather} select={k=>choose({...empty,mode:k===12?'skinning':k===10?'herbs':'mining'})}/>
+  <div className="cs-block-title"><h2>Соло-фарм</h2><div className="rn-links"><a className="link" href={scope.journal+(skin&&filters.ore?'/ranking-ore':'/ranking')}><Trophy size={16}/>Рейтинг мест</a><a className="link" href={scope.journal}><BookOpen size={16}/>Журнал заходов</a></div></div>
+  <GatherSwitch base={scope.farm} active={skin?filters.ore?13:12:gather} select={k=>choose({...empty,ore:k===13,mode:k>=12?'skinning':k===10?'herbs':'mining'})}/>
   {skin?<SkinFilters d={d} update={update} base={scope.farm} focus={selection} choice={filters} change={v=>choose({...v,...(v.bySkill||v.bigOnly?{rank:false}:{})})}/>:gather?<GatherFilters k={gather} d={d} update={update} choice={filters} change={v=>set(x=>({...x,...v}))}/>:<p className="cs-note">{mode==='fresh'?'У каждого места есть путь от ориентира, карта целей и точка ремонта. ':mode==='atlas'?'В атласе собраны места для всех классов. ':'Сначала идут места для «'+build.name+'». '}
    {feature==='shorts'?'Нажми на красную метку, чтобы открыть короткий ролик на YouTube.':feature==='video'?'Метка на картинке открывает видео. Внутри карточки собраны главы и авторы.':feature==='packs'?'Начни с указанной группы. Объединяй соседние, когда хватает здоровья и маны.':'Размер первой группы ориентировочный. Доход в час берём из твоего журнала.'}</p>}
   <div className="cs-rfilters">
@@ -156,7 +157,7 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
     </div>
    </div>
    <div className="cs-filterbar">
-    <SearchField value={q} label={skin?'Зона, зверь, кожа или торговец':gather?'Зона, ресурс или торговец':'Место, моб, добыча или НПС'} change={v=>set(x=>({...x,q:v}))}/>
+    <SearchField value={q} label={skin?filters.ore?'Зона, зверь, кожа или руда':'Зона, зверь, кожа или торговец':gather?'Зона, ресурс или торговец':'Место, моб, добыча или НПС'} change={v=>set(x=>({...x,q:v}))}/>
     {!gather&&!skin&&<label className="cs-select"><select aria-label="Тип места" value={kind} onChange={e=>{const k=+e.target.value;choose({kind:k,...(k===2?{mode:'atlas',feature:''}:{})})}}>
      <option value={-1}>Все места</option>{types.map((s,i)=><option value={i} key={i}>{s}</option>)}</select><ChevronDown size={16}/></label>}
     <label className="cs-select"><select aria-label="Сложность" value={level} onChange={e=>{const n=+e.target.value;if(skin)choose({level:n});else set(x=>({...x,level:n}))}}>
@@ -164,9 +165,9 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
     <button className="cs-btn" aria-pressed={rank} onClick={()=>set(x=>({...x,rank:!x.rank,bySkill:false}))}><TrendingUp size={15}/>По доходу</button>
    </div>
   </div>
-  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||feature||q||rank||mode!=='class')&&<button className="link" onClick={()=>choose(gather||skin?{...empty,mode,ignoreSkill:true}:empty)}>Сбросить фильтры</button>}</div>
+  <div className="cs-results" role="status"><span>Найдено {list.length} · Опробовано {tried}</span>{(kind>=0||level>=0||feature||q||rank||mode!=='class')&&<button className="link" onClick={()=>choose(gather||skin?{...empty,mode,ore:skin&&filters.ore,ignoreSkill:true}:empty)}>Сбросить фильтры</button>}</div>
   {!list.length?<div className="cs-empty"><Compass size={23}/><b>{mode==='fav'&&!fav?'Отмечай места звёздочкой на карточке':'Подходящих мест в подборке нет'}</b>
-   {gather||skin?<button className="link" onClick={()=>choose({...empty,mode,ignoreSkill:true})}>Показать все маршруты профессии</button>:mode==='atlas'?<button className="link" onClick={()=>choose({...empty,mode:'atlas'})}>Показать весь атлас</button>:
+   {gather||skin?<button className="link" onClick={()=>choose({...empty,mode,ore:skin&&filters.ore,ignoreSkill:true})}>Показать все маршруты профессии</button>:mode==='atlas'?<button className="link" onClick={()=>choose({...empty,mode:'atlas'})}>Показать весь атлас</button>:
     <button className="link" onClick={()=>choose({...empty,mode:'atlas',q,feature})}>Поискать во всём атласе</button>}</div>:
   <div className="farm-grid">{list.map(({f,stats,tried,plan,match})=>{
    const href=scope.farm+'/'+(skin?selection+'~':'')+f.slug
@@ -179,12 +180,12 @@ export function ClassRoutes({d,update,hero,build,focus,scope}:ClassProps&{focus:
       <h2>{f.name}</h2></div></div>
      <div className="farm-body">
       <small><MapPin size={14}/>{f.zone} · {['Данж','Мир','Профессия'][f.type]}</small>
-      {skinCard?<SkinPreview {...{f,d,hideId,q}}/>:gatherFor[f.slug]?<GatherPreview f={f} d={d} pair={!!gather&&filters.pair} ignoreSkill={filters.ignoreSkill} preferred={preferredNode(f.slug,gather?filters.node:0,q)}/>:<>
+      {skinCard?<SkinPreview {...{f,d,hideId,q}} choice={skin?filters:undefined}/>:gatherFor[f.slug]?<GatherPreview f={f} d={d} pair={!!gather&&filters.pair} ignoreSkill={filters.ignoreSkill} preferred={preferredNode(f.slug,gather?filters.node:0,q)}/>:<>
       {plan?<div className={'cs-pack'+(match?' fits':'')}>
        <b>{match?build.name:buildFor(hero,plan.build)?.name}</b><span>{packCaption(plan.pack)}</span></div>:<span className="cs-other">Без классовой тактики</span>}
       <p>{plan?.title||f.targets}</p>
       <MobPreview f={f} q={q}/></>}
-      <div className="farm-loot">{(skinCard?skinIcons(f,hideId,q):gatherFor[f.slug]?f.loot.slice(0,5):f.loot).map(id=><img key={id} src={'./gear/'+id+'.png'} loading="lazy" width={32} height={32} title={material[id]} alt={material[id]}/>)}
+      <div className="farm-loot">{(skinCard?skinIcons(f,hideId,q,d,skin?filters:undefined):gatherFor[f.slug]?f.loot.slice(0,5):f.loot).map(id=><img key={id} src={'./gear/'+id+'.png'} loading="lazy" width={32} height={32} title={material[id]} alt={material[id]}/>)}
        <span>{stats.rate!==null?<b className={stats.rate<0?'negative':'success'}>{gold(stats.rate)} з./ч</b>:tried?<b className="success"><Check size={14}/> Пробовал</b>:null}</span>
       </div>
      </div>

@@ -11,6 +11,7 @@ const run=z.object({
   minutes:z.number().int().min(1).max(1440),
   loot:amount,cost:amount,created:z.number().int().positive(),
   note:z.string().max(200),build:z.number().int().min(0).max(20).optional(),
+  ore:z.boolean().optional(),
   mana:z.number().int().min(0).max(100).optional()
 }).strip() // Older backups may contain extra fields on a run.
 const field=z.string().regex(/^[a-zA-Z0-9_-]{1,70}$/).refine(k=>!(k in Object.prototype)&&k!=='prototype')

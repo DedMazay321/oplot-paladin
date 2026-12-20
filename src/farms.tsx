@@ -1,3 +1,4 @@
+import {duoLink,knownDuo} from './duo'
 import {useEffect,useRef,useState} from 'react'
 import {Camera,Star,Compass,Map,BookOpen,MapPin,Copy,Check,X,PackageOpen,Footprints,Wrench,ChevronRight,ExternalLink} from 'lucide-react'
 import {itineraries} from './trails'
@@ -8,7 +9,7 @@ import {type Props,totals,gold,detailUrl} from './game'
 import {FarmMap} from './farm-map'
 import {repairFor} from './farm-repair'
 import {MobGuide} from './farm-mob-guide'
-import {skinFor} from './skinning'
+import {skinFor,readSkinPath} from './skinning'
 import {SkinBadge,SkinPanel} from './skinning-panel'
 import {clips} from './farm-videos'
 import {VideoLinks} from './farm-clips'
@@ -60,8 +61,11 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
  const dialog=useRef<HTMLDialogElement>(null)
  const openMap=useRef<(repair:boolean,object?:number)=>void>(null)
  const gather=gatherFor[f.slug],skin=skinFor[f.slug]
+ const combo=readSkinPath(skinSelection||'')?.choice
+ const ore=!!combo?.ore&&knownDuo(f.slug)
+ const oreChoice={ore,vein:combo?.vein||0,ignoreSkill:!!ignoreSkill}
  const skinFirst=!!skin&&(skinMode||!!skin.route)
- const panel=skin&&<SkinPanel base={scope?.farm} {...{f,d,update,hideId,q,skinSelection}} show={id=>openMap.current?.(false,id)}/>
+ const panel=skin&&<SkinPanel base={scope?.farm} choice={oreChoice} {...{f,d,update,hideId,q,skinSelection}} show={id=>openMap.current?.(false,id)}/>
  function jump(selector:string){
   const node=dialog.current?.querySelector<HTMLElement>(selector)
   if(!node)return
@@ -71,7 +75,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
  }
  const {region,shops:[vendor]}=repairFor(f.slug)
  const {runs}=totals(d)
- const {rate,count,minutes,net}=allRuns(runs,logName(f)),tried=!!d[tryKey(f)]||!!count
+ const {rate,count,minutes,net}=allRuns(ore?runs.filter(r=>r.ore):runs,logName(f)),tried=!!d[tryKey(f)]||!!count
  const timed=!!(d.timer||d.timed)
  useEffect(()=>{
   const el=dialog.current!
@@ -121,7 +125,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
     {!gather&&!!clips[f.slug]?.length&&<p className="fine">Видео показывает местность. Класс и размер группы в ролике могут отличаться.</p>}
     <VideoLinks f={f}/>
     {skinFirst?null:gather?<ResourceList f={f} d={d} base={scope?.farm||'#farm'} show={id=>openMap.current?.(false,id)}/>:<MobGuide f={f} q={q} shared/>}
-    <div id="farm-guide-map"><FarmMap f={f} d={d} update={update} skinMode={skinFirst} hideId={hideId} openMap={openMap} preferred={preferred} pair={pair} ignoreSkill={ignoreSkill}/></div>
+    <div id="farm-guide-map"><FarmMap mixed={oreChoice} f={f} d={d} update={update} skinMode={skinFirst} hideId={hideId} openMap={openMap} preferred={preferred} pair={pair} ignoreSkill={ignoreSkill}/></div>
     <Way f={f}/>
     <p>{mapAccess(f)}</p>
     <div className="farm-toolstrip">
@@ -143,8 +147,8 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
     <small>{f.pin&&'Координаты приблизительные. С аддоном TomTom вставь метку в чат, когда будешь в этой зоне. '}Добыча зависит от удачи. Часть карт и таблиц основана на данных классической версии.</small>
    </div>
    <div className="farm-dfoot">
-    <RunClock scope={scope} d={d} update={update} route farm={f}/>
-    {!timed&&<a className="link" href={journalLink(scope,f.slug)}><BookOpen size={16}/>Внести вручную</a>}
+    <RunClock ore={ore} scope={scope} d={d} update={update} route farm={f}/>
+    {!timed&&<a className="link" href={journalLink(scope,duoLink(f.slug,ore))}><BookOpen size={16}/>Внести вручную</a>}
    </div>
   </article>
  </dialog>

@@ -33,6 +33,7 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
   links.push({name:bio.name,hint:bio.gear+' · '+bio.label,image:classIcon(h),href:'#classes/'+h,keywords:info+' броня'})
   if(h===(pinned||'paladin')){
    for(const k of gatherKinds)links.push({name:gatherName(k),hint:'Карты сбора · '+bio.name,href:classLink(h,def.id,'farm',gatherSlugs[k]),icon:MapPin,keywords:k===10?'фарм травы травник гербализм':'фарм горник горняк руды жилы'})
+   links.push({name:'Шкуры + руда',hint:'Снятие шкур и горное дело за круг',icon:MapPin,keywords:'фарм свежевание шкура шкуры скиннинг кожа рыть руда горняк жила совмещённые маршруты',href:classLink(h,def.id,'farm','skinning-ore')})
    links.push({name:'Снятие шкур',hint:'Звери, кожа и большие паки',icon:MapPin,keywords:'фарм свежевание шкура шкуры скиннинг кожа кожевник skinning',href:classLink(h,def.id,'farm','skinning')})
    if(!quick)for(const f of farms.filter(f=>skinFor[f.slug])){
     const skin=skinFor[f.slug]
@@ -73,6 +74,8 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
     links.push({name:x.name,hint:hint+' · '+slotLabel(h,s),image:gearIcon(x),href:classLink(h,b.id,'gear',s+'~'+id),keywords:[id,x.source,x.kind,x.category,raidEntries[id]?.tokenName,gearSets[raidEntries[id]?.set||0]?.name,bio.tag,buildTags[b.id]].join(' ')})
    }
   }
+  links.push({name:'Импорт экипировки · '+bio.name,hint:'Сравнить персонажа с WoWSims',image:classIcon(h),href:classLink(h,def.id,'gear','import'),keywords:'импорт шмот сравнение персонажа чары броня экипировка профиль симулятор wse exporter wowsims json '+info})
+  links.push({name:'Рейтинг мест · '+bio.name,hint:'Чистая прибыль за час',image:classIcon(h),href:classLink(h,def.id,'journal','ranking'),keywords:'золото доход зч журнал голд в час прибыль '+info})
   links.push({name:'Журнал · '+bio.name,hint:'Заходы и доходы',image:classIcon(h),href:classLink(h,def.id,'journal'),keywords:'золото '+info})
   for(const n of t.nodes){
    links.push({name:n.name,hint:bio.name+' · '+t.branches[n.tree],image:treeIcon(n.icon),href:classLink(h,def.id,'build','t-'+n.spell),keywords:'талант '+bio.tag+' '+n.spell})

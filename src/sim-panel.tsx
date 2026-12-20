@@ -147,6 +147,7 @@ export function SimGear({hero,build,rows,d,update,index,onOpen}:BisProps){
    <nav className="ws-choices" aria-label="Комплекты WoWSims">
     {ids.map(n=><a key={n} href={gear(hero,build.id,n)} aria-current={id===n?'true':undefined}>{simSets[n].label}</a>)}
    </nav>
+   <div className="ws-links"><a className="link" href={classLink(hero,build.id,'gear','import~'+id)}><PackageCheck size={16}/>Сравнить с персонажем</a></div>
    <div className="ws-links"><span>Таланты</span>{active.map(c=><a className="link" key={c.code} href={c===me?classLink(hero,build.id,'build'):talents(hero,build.id,c.code)}>
     {c===me&&<Check size={14}/>}{c.label} · {simSplit(c.code)}</a>)}</div>
    {preset.tip&&<p>{preset.tip}</p>}

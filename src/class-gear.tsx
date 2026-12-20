@@ -1,3 +1,5 @@
+import {GearImport} from './gear-import'
+import {FileUp} from 'lucide-react'
 import {useEffect,useRef,useState} from 'react'
 import {Crown,Gem,Check,ChevronDown,ExternalLink,Copy,X,Coins,PackageCheck,SlidersHorizontal,Undo2,ShieldCheck,Map as MapIcon,MapPin,Layers} from 'lucide-react'
 import {gold,type Data,type Props} from './game'
@@ -130,7 +132,7 @@ function Compare({hero,d,update,build,row,rows,close,match,raidView}:{row:Outfit
 export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  const b=bios[hero],kit=kitFor(hero,build.id),entry=starter[hero][build.id]
  const rows=outfit(d,kit,classItems),previous=outdatedChoices(d,kit,classItems)
- const parts=focus.split('~'),raidView=parts[0]==='raids'
+ const parts=focus.split('~'),importing=parts[0]==='import',raidView=parts[0]==='raids'
  const hasSim=setChoices(hero,build.id).length>0,bis=hasSim&&parts[0]==='bis'
  const index=parts[1]&&/^\d+$/.test(parts[1])?Number(parts[1]):-1
  const [slot,idText]=raidView?parts.slice(1):bis?parts.slice(2):parts
@@ -175,16 +177,17 @@ export function ClassGear({d,update,hero,build,focus}:GearProps&{focus:string}){
  function close(){if(fromList.current)window.history.back();else window.location.replace(classLink(hero,kit.id,'gear',raidView?'raids':bis?parts.slice(0,2).join('~'):''))}
  return <div className="cs-gear">
   <nav className="rd-nav" aria-label="Разделы экипировки">
-   <a aria-current={!raidView&&!bis?'page':undefined} href={classLink(hero,build.id)}><ShieldCheck size={18}/>Мой комплект</a>
+   <a aria-current={!raidView&&!bis&&!importing?'page':undefined} href={classLink(hero,build.id)}><ShieldCheck size={18}/>Мой комплект</a>
    {hasSim&&<a aria-current={bis?'page':undefined} href={classLink(hero,build.id,'gear','bis')}><Gem size={18}/>Бис · WoWSims</a>}
+   <a aria-current={importing?'page':undefined} href={classLink(hero,build.id,'gear','import')}><FileUp size={18}/>Импорт и сравнение</a>
    <a aria-current={raidView?'page':undefined} href={classLink(hero,build.id,'gear','raids')}><Crown size={18}/>Рейдовые замены <span>{Object.values(plan.items).flat().length}</span></a>
   </nav>
-  {previous.length>0&&<div className="ct-shared">
+  {!importing&&previous.length>0&&<div className="ct-shared">
    <div><b>Подбор для «{build.name}» обновлён</b>
     <p>{previous.map(r=>slotLabel(hero,r.slot)+' · '+classItems[r.id].name).join(', ')}. Старый выбор больше не подходит этому билду. В списке показана замена. Цена и отметка о получении сохранены.</p></div>
    <button className="cs-btn" onClick={()=>update(Object.fromEntries(previous.map(r=>[r.key,null])))}>Принять замену</button>
   </div>}
-  {bis?<SimGear {...{hero,build,d,update,rows,index}} onOpen={()=>{fromList.current=true}}/>:raidView?<RaidList {...{hero,d,update,build,rows}} onOpen={()=>{fromList.current=true}}/>:<>
+  {importing?<GearImport {...{d,update,hero,build,index,rows}}/>:bis?<SimGear {...{hero,build,d,update,rows,index}} onOpen={()=>{fromList.current=true}}/>:raidView?<RaidList {...{hero,d,update,build,rows}} onOpen={()=>{fromList.current=true}}/>:<>
   <div className="cs-block-title">
    <h2>{rows.some(r=>raidEntries[r.id])?'Выбранная экипировка':'Экипировка до рейдов'}</h2>
    <button className="link" onClick={()=>void copy()} disabled={!todo.length}>{copied?<Check size={16}/>:<Copy size={16}/>}{copied?'Список скопирован':todo.length?'Скопировать недостающее':'Всё собрано'}</button>

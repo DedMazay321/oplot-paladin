@@ -1,5 +1,5 @@
 export const supplies=['Сильный эликсир ловкости','Сильный эликсир защиты','Сочный стейк из волчатины','Мясо в соусе «Дыхание дракона»','Динамит «Pro-100-брос II»','Воспламеняющая смесь','Сильнейшее бесцветное лечебное зелье','Зелье свободы действий','Славная утренняя роса']
-export type Run={date:string,location:string,minutes:number,loot:number,cost:number,note:string,created:number,build?:number,mana?:number}
+export type Run={date:string,location:string,minutes:number,loot:number,cost:number,note:string,created:number,build?:number,mana?:number,ore?:boolean}
 export type Data=Record<string,boolean|number|Run|null>
 export type Change=(d:Data)=>void
 export type Props={d:Data,update:Change}

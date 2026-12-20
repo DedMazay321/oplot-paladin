@@ -1,5 +1,5 @@
 WoWSims Forever
-https://github.com/wowsims/forever/tree/f0ed6aae9cda6829e9401c74bb2fc18e52c29de9
+https://github.com/wowsims/forever/tree/bb07b74db09963b093200d1ff209b241f0e48f84
 https://wowsims.com/forever/
 
 MIT License

@@ -3,7 +3,7 @@ import type {Hero,Slot} from './class-model'
 export type SimChoice={label:string,tip:string,code:string,p:string,items:number[]}
 export type SimSpec={choices:SimChoice[],sim?:string,note?:string,testing?:boolean}
 export type SimSet={label:string,p:string,tip?:string,items:number[],ench:Partial<Record<Slot,number>>,extra?:Partial<Record<Slot,string>>,changed?:Partial<Record<Slot,number>>,swap?:{id:number,p:string,enchant:number}}
-export const simRevision="f0ed6aae9cda6829e9401c74bb2fc18e52c29de9"
+export const simRevision="bb07b74db09963b093200d1ff209b241f0e48f84"
 export const simDate="20 декабря 2026"
 export const simSource=(path:string)=>"https://github.com/wowsims/forever/blob/"+simRevision+"/ui/specs/"+path
 export const simHome="https://wowsims.com/forever/"

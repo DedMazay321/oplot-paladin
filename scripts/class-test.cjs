@@ -4,13 +4,14 @@ const path=require('node:path')
 const fs=require('node:fs')
 
 module.exports=async function checkClasses(){
- const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','skin-data','skinning','gather-data','gather-path','trails','sim-profiles','sim-data','sim-procs']
+ const modules=['game','store','run-data','farm-data','class-model','class-tools','class-guide','class-builds','class-trees','class-kits','class-items','class-starter','class-places','raid-data','skin-data','skinning','gather-data','gather-path','trails','sim-profiles','sim-data','sim-procs','gear-io','gear-compare']
  const {outputFiles}=esbuild.buildSync({
   stdin:{contents:modules.map(m=>"export * from './"+m+"'").join('\n')+"\nexport {destinations} from './quick-search'",resolveDir:path.resolve(__dirname,'../src')},
   platform:'node',bundle:true,format:'esm',write:false,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}
  })
  const data=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
  require('./sim-test.cjs')(data)
+ await require('./import-test.cjs')(data)
  const {classList,bios,classBuilds,classTrees,classKits,classItems,classFarms,starter,classLink,readClass,writeClass,forPaladin,
   customRanks,saveRanks,classPoints,distribution,calcLink,classRequirement,validRanks,parseBuildCode,parseClassRoute,rankError,summaries,
   buildFor,preferredBuild,kitFor,gearIcon,treeIcon,classIcon,classImage,chosenKey,hasKey,paidKey,classPrices,slotLabel,outfit,dungeonMap,
@@ -52,6 +53,7 @@ module.exports=async function checkClasses(){
  assert.equal(publicPath('#journal'),'classes/paladin/solo/journal')
  assert.equal(publicPath('#farm/armory'),'classes/paladin/solo/farm/armory')
  for(const focus of ['fresh','packs','video','shorts','skinning','skinning-packs-8170','skinning-8170~shardtooth','skinning-world-medium-video'])assert.equal(publicPath('#farm/'+focus),'classes/paladin/solo/farm/'+focus)
+ for(const path of ['farm/skinning-ore-v324-packs-8170~skin-gorillas','journal/skinning-ore~skin-gorillas','journal/ranking','journal/ranking-ore'])assert.equal(publicPath('#'+path),'classes/paladin/solo/'+path)
  assert.equal(publicPath('#farm/skinning-8170-unknown~invalid'),'classes/paladin/solo/farm/skinning-8170')
  assert.equal(publicPath('#route/stratholme'),'classes/paladin/solo/farm/stratholme')
  assert.equal(classPrices('12,3456'),12.3456)
@@ -203,7 +205,7 @@ module.exports=async function checkClasses(){
    for(const row of changed)assert.equal(row.id,starter[hero][b.id][row.slot])
    const timer=startRun(scope.preferred[0],now,scope)
    assert.equal(timer.timerBuild,scope.spec)
-   assert.deepEqual(Object.keys(timer).sort(),['timed','timer','timerBuild','timerFarm'])
+   assert.deepEqual(Object.keys(timer).sort(),['timed','timer','timerBuild','timerFarm','timerOre'])
    assert.equal(logName(farmByTimer(timer)),scope.preferred[0])
    assert.equal(runSettings(timer,scope).build,scope.spec)
    const record={date:'2026-12-01',location:scope.preferred[0],created:now,build:scope.spec,minutes:12,loot:15.5,cost:1.5,note:id}

@@ -427,7 +427,7 @@ export const raidEntries:Record<number,RaidEntry>={
 "278408":{"boss":10},
 "278409":{"boss":10},
 "278410":{"boss":9},
-"278411":{"boss":9},
+"278411":{"boss":10},
 "278412":{"boss":9},
 "278413":{"boss":4},
 "278414":{"boss":4},

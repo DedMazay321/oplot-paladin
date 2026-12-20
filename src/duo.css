@@ -1,0 +1,94 @@
+.gh-13{--accent:#f6aff2;--rgb:218,119,215}
+.gh-switch{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gh-switch .gh-mode{gap:9px;padding:13px 12px;font-size:.98rem}
+.gh-switch .gh-mode>svg{display:none}
+.gh-switch .gh-mode>span small{font-size:.79rem}
+.gh-switch .gh-mode>.duo-icons{position:relative;display:block;flex:0 0 42px;height:42px}
+.duo-icons img{position:absolute;top:0;left:0;box-shadow:0 1px 5px #0f131a}
+.duo-icons img+img{top:auto;left:auto;bottom:0;right:0}
+.duo-quick,.duo-quick button,.duo-quick button>span{display:flex;align-items:center;gap:8px}
+.duo-quick{flex-wrap:wrap;margin-bottom:6px}
+.duo-quick strong{font-size:.87rem;color:#c5d0df;margin-right:4px}
+.duo-quick button{padding:7px 10px;background:#1a2030;min-height:42px;border-radius:8px;border:1px solid #474259;color:#dfe4ef;font-size:.86rem;text-align:left;line-height:1.35}
+.duo-quick button:is(:hover,[aria-pressed=true]){border-color:var(--accent);background:#352941;color:#f8ccf5}
+.duo-quick button>span{flex:none;gap:0}
+.duo-quick img{border:1px solid #756086;border-radius:5px}
+.duo-quick img+img{margin-left:-7px}
+@media(max-width:1020px){
+ .duo-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .duo-quick strong{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .duo-quick button{padding:8px;font-size:.8rem;flex-direction:column;justify-content:center;text-align:center;gap:4px}
+ .duo-quick img{width:20px;height:20px}
+}
+.duo-fields{display:grid;gap:8px;padding-bottom:13px;border-bottom:1px solid #364154}
+.duo-fields p,.duo-plan p{margin:0;color:#c0ccda;line-height:1.55}
+.duo-fields p{font-size:.88rem}
+.duo-fields .gh-target{max-width:510px}
+.sk-preview .duo-preview{display:grid;gap:3px;align-items:start;justify-content:start;padding-top:7px;border-top:1px solid #344051;line-height:1.4;font-size:.85rem}
+.duo-preview strong,.duo-plan h4,.duo-plan header,.duo-jump,.duo-steps button,.duo-types a,.duo-map,.duo-map label,.duo-point{display:flex;align-items:center;gap:7px}
+.sk-preview .duo-preview strong,.duo-plan h4,.duo-jump,.duo-pin,.duo-map label{color:#f6aff2}
+.sk-preview .duo-preview span{color:#c6d3e2;font-size:.88rem}
+.duo-jump,.duo-plan{background:linear-gradient(115deg,#33233988,#181d2b88);border:1px solid #5f4465;border-radius:10px;padding:12px 14px}
+.duo-jump{font-weight:550;font-size:.92rem}
+.duo-jump:hover{background:#33243b}
+.duo-jump svg:last-child{margin-left:auto}
+.duo-plan{display:grid;gap:12px}
+.duo-plan header{justify-content:space-between;flex-wrap:wrap}
+.duo-plan h4{margin:0;font:650 1.04rem/1.35 Inter,Arial,sans-serif}
+.duo-plan .link{font-size:.88rem}
+.duo-types,.duo-steps{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))}
+.duo-types a,.duo-steps button{border:1px solid #474056;padding:8px 10px;background:#111822;color:#efeaf7;border-radius:8px;text-align:left;font-size:.89rem;line-height:1.42;gap:10px}
+.duo-types a:hover,.duo-steps button:hover{border-color:var(--accent)}
+.duo-types small,.duo-plan>small{display:block;color:#b1c1d3;line-height:1.5;font-size:.83rem}
+.duo-types img{flex:none;border-radius:5px;border:1px solid #667}
+.duo-steps button b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:#ffde86;color:#181e29}
+.duo-steps button small{margin-left:auto;font-size:.84rem;white-space:nowrap;color:var(--accent)}
+.duo-steps button svg{flex:none;color:var(--accent)}
+.duo-pin{position:absolute;width:20px;height:20px;transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;cursor:pointer;background:transparent}
+.duo-map label i,.duo-pin i{display:block;width:11px;height:11px;background:#f38cdc;border:1.6px solid #381734;transform:rotate(45deg);border-radius:1.5px;flex:none;box-shadow:0 1px 3px #1a0d19}
+.duo-pin[data-near=true] i{background:#ffb5fc;outline:1px solid #fff9}
+.duo-pin:is([aria-pressed=true],:hover,:focus-visible){z-index:3}
+.duo-pin:is([aria-pressed=true],:hover,:focus-visible) i{width:15px;height:15px;outline:2px solid #fff;box-shadow:0 0 0 5px #501b48c9}
+.duo-map{padding:10px 14px;gap:10px 16px;flex-wrap:wrap;background:#251f30;border-bottom:1px solid #493750;font-size:.875rem;line-height:1.5}
+.duo-map label{min-width:0;flex-wrap:wrap;gap:9px}
+.duo-map select{font:inherit;min-width:0;max-width:100%;border-radius:7px;border:1px solid #534760;background:#0f1721;color:#ede9f4;padding:7px;cursor:pointer;text-overflow:ellipsis}
+.duo-map label.duo-unlock{color:#bdcbdc;cursor:pointer}
+.duo-map input{accent-color:#eaa5e2}
+.farm-dialog .duo-map,.farm-dialog .trail-spawns{scroll-margin-top:100px}
+.duo-map label:first-child{flex:1 1 345px}
+.duo-map select{margin-top:0;width:auto;flex:1 1 210px;appearance:auto}
+.duo-map>select{flex:1 1 252px}
+.duo-map .duo-unlock{order:2;font-size:.81rem}
+.duo-point{order:3}
+.duo-map .duo-point .trail-copy input{margin-top:4px;width:min(320px,100%);max-width:100%}
+@media(min-width:691px){
+ .duo-map label:first-child select{width:205px}
+ .duo-map>select{width:265px}
+}
+.duo-point{flex-basis:100%;flex-wrap:wrap;justify-content:space-between}
+.duo-point strong{color:#f8caf3;font-weight:550;font-variant-numeric:tabular-nums}
+@media(max-width:1110px){
+ .gh-switch{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gh-switch .gh-mode{gap:10px;padding:12px}
+ .gh-switch .gh-mode>span small{display:block}
+}
+@media(max-width:690px){
+ .gh-switch{gap:8px}
+ .gh-switch .gh-mode,.gh-switch .gh-12{display:flex;gap:7px;padding:10px;font-size:.88rem;grid-column:auto}
+ .gh-switch .gh-mode>span small{display:none}
+ .gh-switch .gh-mode>img,.gh-switch .gh-mode>.duo-icons{width:30px;height:30px;flex-basis:30px}
+ .duo-icons img,.duo-icons img+img{width:22px;height:22px}
+ .gh-switch .gh-mode>b{font-size:.78rem;padding:3px 6px}
+ .duo-fields .gh-target{max-width:none;flex-basis:100%}
+ .duo-map select{width:100%}
+ .duo-map label{flex:1 1 100%}
+}
+@media(max-width:445px){
+ .gh-switch .gh-mode,.gh-switch .gh-12{display:grid;grid-template-columns:auto 1fr;padding:9px;gap:6px}
+ .gh-switch .gh-mode>.duo-icons{grid-column:1;grid-row:1}
+ .gh-switch .gh-mode>span:not(.duo-icons){grid-row:2;grid-column:1/-1}
+ .gh-switch .gh-mode>b{justify-self:end}
+ .duo-plan{padding:10px}
+}

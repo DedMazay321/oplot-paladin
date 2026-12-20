@@ -4,6 +4,7 @@ import {Check,ChevronDown,ChevronRight,Copy,ExternalLink,Leaf,MapPin,Pickaxe,Rou
 import type {Data,Props} from './game'
 import {farmBySlug,type Place} from './farm-data'
 import {itineraries} from './trails'
+import {combinedCount} from './duo'
 import {skinAreas} from './skin-data'
 import {skinFor} from './skinning'
 import {gatherFor,gatherName,gatherKey,gatherKinds,gatherSlugs,gatherSourceFor,gatherTitles,herbUpdate,type GatherNode,type ResourceKind,type GatherRoute} from './gather-data'
@@ -27,7 +28,7 @@ export function allows(f:Place,d:Data,choice:GatherChoice){
 export function nodeFor(g:GatherRoute,d:Data,preferred=0){
  return g.items.find(i=>i.objectId===preferred)||g.items.find(i=>matches(i,skill(d,g.kind)))||g.items[0]
 }
-export function GatherSwitch({base,active,select}:{base:string,active:number,select:(k:ResourceKind|12)=>void}){
+export function GatherSwitch({base,active,select}:{base:string,active:number,select:(k:ResourceKind|12|13)=>void}){
  return <nav className="gh-switch" aria-label="Маршруты сбора">
   {gatherKinds.map(k=><a key={k} className={'gh-mode gh-'+k} href={base+'/'+gatherSlugs[k]} aria-current={active===k?'page':undefined} onClick={e=>{
     if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();select(k)}
@@ -43,9 +44,16 @@ export function GatherSwitch({base,active,select}:{base:string,active:number,sel
    <span><strong>Снятие шкур</strong><small>Паки зверей, кожа и чешуя</small></span>
    <b>{skinAreas.length}</b><ChevronRight size={17}/>
   </a>
+  <a className="gh-mode gh-13" href={base+'/skinning-ore'} aria-current={active===13?'page':undefined} onClick={e=>{
+    if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();select(13)}
+   }}>
+   <span className="duo-icons" aria-hidden="true"><img src={pic(8170)} alt="" width={32} height={32}/><img src={pic(10620)} alt="" width={27} height={27}/></span>
+   <span><strong>Шкуры + руда</strong><small>Две профессии за круг</small></span>
+   <b>{combinedCount}</b><ChevronRight size={17}/>
+  </a>
  </nav>
 }
-function SkillPicker({d,update,k,paired}:{k:ResourceKind,paired?:boolean}&Props){
+export function SkillPicker({d,update,k,paired}:{k:ResourceKind,paired?:boolean}&Props){
  const n=skill(d,k)
  const [raw,set]=useState<string>()
  const save=(value:string)=>{

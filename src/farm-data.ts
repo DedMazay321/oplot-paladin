@@ -1,3 +1,4 @@
+import {income,hour} from './profit'
 import {additions,newMaterials} from './farm-expansion'
 import {skinNames} from './skin-data'
 import {skinFor,skinPlaces,skinIndex,skinRewards} from './skinning'
@@ -564,10 +565,8 @@ export const material:Record<number,string>={
 export const favKey=(p:Place)=>'farm-star-'+p.slug
 export const tryKey=(p:Place)=>'farm-test-'+p.slug
 export const allRuns=(runs:Run[],where:string)=>{
- const rows=runs.filter(r=>r.location===where)
- const net=rows.reduce((v,r)=>v+r.loot-r.cost,0)
- const minutes=rows.reduce((v,r)=>v+r.minutes,0)
- return {count:rows.length,net,minutes,rate:minutes?Math.round(net*6000/minutes)/100:null}
+ const {count,minutes,net,rate}=income(runs.filter(r=>r.location===where))
+ return {count,net,minutes,rate:minutes?hour(rate):null}
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-я0-9a-z]/g,'')
 export const latestFarms=['northridge','dabyrie','felpaw','felstone','woodpaw','gordunni','northfold','gahrron','frostsaber','tyr','keltheril','spellbinders']
