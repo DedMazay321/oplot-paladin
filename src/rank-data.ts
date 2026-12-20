@@ -1,3 +1,4 @@
+import {pairNames,pairKey,pairKeys} from './harvest'
 import {income,hour} from './profit'
 export {income,hour} from './profit'
 import type {Run} from './game'
@@ -5,7 +6,7 @@ import {farmByLog} from './farm-data'
 import {skinFor} from './skinning'
 import {gatherFor} from './gather-data'
 
-export const rankGroups={all:'Все места',duo:'Шкуры + руда',plain:'Без этой отметки',hide:'Места снятия шкур',mine:'Круги горняков',herb:'Круги травников',dungeon:'Подземелья',world:'Открытый мир'}
+export const rankGroups={all:'Все места',...pairNames,plain:'Без совмещённого сбора',hide:'Места снятия шкур',mine:'Круги горняков',herb:'Круги травников',dungeon:'Подземелья',world:'Открытый мир'}
 export type RankGroup=keyof typeof rankGroups
 export const rankDefaults={group:'all' as RankGroup,days:0,build:-1,min:1,term:''}
 export type RankFilter=typeof rankDefaults
@@ -13,8 +14,7 @@ export type RankFilter=typeof rankDefaults
 export const rankDate=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 function match(row:Run,group:RankGroup){
  if(group==='all')return true
- if(group==='duo')return !!row.ore
- if(group==='plain')return !row.ore
+ if(group==='duo'||group==='skinHerbs'||group==='herbOre'||group==='plain')return pairKey(row)===group
  const f=farmByLog(row.location)
  if(!f)return group==='dungeon'&&row.location==='Оружейная и Собор'
  if(group==='dungeon')return f.type===0
@@ -48,7 +48,7 @@ export function ranking(runs:Run[],opt:RankFilter,now=new Date()){
 export type RankedPlace=ReturnType<typeof ranking>['rows'][number]
 export function exportRanking(rows:RankedPlace[]){
  const clean=(v:string|number)=>typeof v==='number'?String(v).replace('.',','):'"'+(/^\s*[=+@-]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'
- const cells:(string|number)[][]=[['Место в рейтинге','Маршрут','Зона','Золото в час','Заходов','Минуты','Выручка','Расходы','Чистая прибыль','Последний заход','С отметкой «Шкуры + руда»']]
- rows.forEach((s,i)=>cells.push([i+1,s.name,s.f?.zone||'',hour(s.rate),s.count,s.minutes,s.loot,s.cost,s.net,s.latest,s.list.filter(r=>r.ore).length]))
+ const cells:(string|number)[][]=[['Место в рейтинге','Маршрут','Зона','Золото в час','Заходов','Минуты','Выручка','Расходы','Чистая прибыль','Последний заход',...pairKeys.map(k=>'Заходы «'+pairNames[k]+'»')]]
+ rows.forEach((s,i)=>cells.push([i+1,s.name,s.f?.zone||'',hour(s.rate),s.count,s.minutes,s.loot,s.cost,s.net,s.latest,...pairKeys.map(k=>s.list.filter(r=>pairKey(r)===k).length)]))
  return '\uFEFF'+cells.map(row=>row.map(clean).join(';')).join('\r\n')
 }

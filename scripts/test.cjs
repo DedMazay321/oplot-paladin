@@ -14,7 +14,7 @@ async function test(){
   const globalStyles=fs.readFileSync(path.resolve(__dirname,'../src/globals.css'),'utf8')
   assert(!/(^|[,{}])\s*nav(?!:where\()(?=[\s,{:>])/m.test(globalStyles),'Стили шапки затрагивают другие разделы')
   const {outputFiles}=esbuild.buildSync({
-    stdin:{contents:['game','farm-data','skin-data','skinning','duo','duo-data','rank-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
+    stdin:{contents:['game','farm-data','skin-data','skinning','duo','duo-data','harvest','harvest-data','harvest-notes','paired-steps','rank-data','gather-data','farm-screenshots','farm-repair','farm-mobs','farm-videos','trails','map-projection','store','run-data','consumables','recipes']
       .map(m=>"export * from './"+m+"'").join('\n'),resolveDir:path.resolve(__dirname,'../src')},
     platform:'node',bundle:true,format:'esm',write:false
   })
@@ -59,6 +59,7 @@ async function test(){
   assert.equal(farms.length,204)
   require('./skinning-test.cjs')(data,find,gear)
   require('./duo-test.cjs')(data,gear)
+  require('./harvest-test.cjs')(data,gear)
   require('./rank-test.cjs')(data)
   assert.equal(data.gatheredPlaces.length,59)
   assert.equal(Object.keys(data.gatherFor).length,60)

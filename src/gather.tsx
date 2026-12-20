@@ -4,7 +4,8 @@ import {Check,ChevronDown,ChevronRight,Copy,ExternalLink,Leaf,MapPin,Pickaxe,Rou
 import type {Data,Props} from './game'
 import {farmBySlug,type Place} from './farm-data'
 import {itineraries} from './trails'
-import {combinedCount} from './duo'
+import {combinedCount,forMining,type OreFilter} from './duo'
+import {harvestCount,wildCount,harvestRoute,herbsAlong,metalsAlong} from './harvest'
 import {skinAreas} from './skin-data'
 import {skinFor} from './skinning'
 import {gatherFor,gatherName,gatherKey,gatherKinds,gatherSlugs,gatherSourceFor,gatherTitles,herbUpdate,type GatherNode,type ResourceKind,type GatherRoute} from './gather-data'
@@ -28,7 +29,7 @@ export function allows(f:Place,d:Data,choice:GatherChoice){
 export function nodeFor(g:GatherRoute,d:Data,preferred=0){
  return g.items.find(i=>i.objectId===preferred)||g.items.find(i=>matches(i,skill(d,g.kind)))||g.items[0]
 }
-export function GatherSwitch({base,active,select}:{base:string,active:number,select:(k:ResourceKind|12|13)=>void}){
+export function GatherSwitch({base,active,select}:{base:string,active:number,select:(k:ResourceKind|12|13|14|15)=>void}){
  return <nav className="gh-switch" aria-label="Маршруты сбора">
   {gatherKinds.map(k=><a key={k} className={'gh-mode gh-'+k} href={base+'/'+gatherSlugs[k]} aria-current={active===k?'page':undefined} onClick={e=>{
     if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();select(k)}
@@ -51,6 +52,14 @@ export function GatherSwitch({base,active,select}:{base:string,active:number,sel
    <span><strong>Шкуры + руда</strong><small>Две профессии за круг</small></span>
    <b>{combinedCount}</b><ChevronRight size={17}/>
   </a>
+  {([[14,'herbs-ore','Травы + руда','Поляны и склоны за круг',10620,harvestCount],
+     [15,'skinning-herbs','Травы + шкуры','Растения по пути к зверям',8170,wildCount]] as const).map(([k,path,label,note,icon,count])=>
+   <a className={'gh-mode gh-'+k} key={k} href={base+'/'+path} aria-current={active===k?'page':undefined} onClick={e=>{
+    if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();select(k)}
+   }}>
+    <span className="duo-icons" aria-hidden="true"><img src={pic(13463)} alt="" width={32} height={32}/><img src={pic(icon)} alt="" width={27} height={27}/></span>
+    <span><strong>{label}</strong><small>{note}</small></span><b>{count}</b><ChevronRight size={17}/>
+   </a>)}
  </nav>
 }
 export function SkillPicker({d,update,k,paired}:{k:ResourceKind,paired?:boolean}&Props){
@@ -103,7 +112,7 @@ export function GatherFilters({k,d,update,choice,change}:{k:ResourceKind,choice:
  </section>
 }
 
-export function GatherCover({f}:{f:Place}){
+export function GatherCover({f,d={},mix}:{f:Place,d?:Data,mix?:OreFilter}){
  const ref=useRef<HTMLDivElement>(null)
  const [visible,reveal]=useState(false)
  useEffect(()=>{
@@ -125,12 +134,16 @@ export function GatherCover({f}:{f:Place}){
  const left=Math.max(0,Math.min(1002-w,x+width/2-w/2)),top=Math.max(0,Math.min(668-h,y+height/2-h*.43))
  const p=xs.map((a,i)=>a.toFixed(1)+','+ys[i].toFixed(1)).join(' ')
  const dots=Object.values(t.spawns||{}).flat()
+ const plants=mix?.herbs?herbsAlong(f.slug,d,mix):[]
+ const minerals=mix?.ore?mix.herbs?metalsAlong(f.slug,d,mix):forMining(f.slug,d,mix):[]
  return <div className={'farm-land gh-land'+(skin?' sk-land':'')} aria-hidden="true">
   <svg viewBox={[left,top,w,h].join(' ')} preserveAspectRatio="xMidYMid slice">
    <image href={'./maps/'+t.image} width={1002} height={668}/>
    {dots.map(([x,y],j)=><circle cx={x*10.02} cy={y*6.68} r={w*.007} fill="#64efe7" stroke="#0a2226" strokeWidth={w*.003} key={j}/>)}
    <polyline stroke="#21150b" strokeWidth={w*.014} points={p} fill="none" strokeLinejoin="round"/>
    <polyline stroke="#ffde73" strokeWidth={w*.006} points={p} fill="none" strokeLinejoin="round"/>
+    {plants.map(({at:[x,y],index})=><path key={'h'+index} d="M-1 1Q-1 -1 1 -1Q1 1 -1 1Z" transform={'translate('+x*10.02+' '+y*6.68+') scale('+w*.009+')'} fill="#b3f578" stroke="#1b3510" strokeWidth=".32"/>)}
+    {minerals.map(({at:[x,y],index})=><path key={'m'+index} d="M0 -1L1 0L0 1L-1 0Z" transform={'translate('+x*10.02+' '+y*6.68+') scale('+w*.009+')'} fill="#f697df" stroke="#2b1022" strokeWidth=".31"/>)}
    {t.stops.map(({at:[x,y]},j)=><circle cx={x*10.02} cy={y*6.68} r={w*(j ? .012 : .017)} stroke="#1b1610" strokeWidth={w*.0045} fill={j?'#ffde73':'#78f6c4'} key={j}/>)}
   </svg>
  </div>
@@ -159,6 +172,7 @@ export function ResourceList({f,d,show,base}:{f:Place,d:Data,show:(object:number
  const lotus=g.lotus&&g.items.filter(t=>[142145,176583,176584,176586,176587,176588,176589,566786,566788].includes(t.objectId))
  return <section className={'farm-hunt gh-hunt gh-'+g.kind}>
   <h3>{g.kind===10?<Leaf size={18}/>:<Pickaxe size={18}/>}Что собирать</h3>
+  {harvestRoute(f.slug)&&<a className="duo-jump hf-jump" href={base+'/herbs-ore~'+f.slug}><Leaf size={17}/>Травы и руда на одном круге <ChevronRight size={16}/></a>}
   <p>Нажми на ресурс, чтобы показать точки на карте. {n?'Твой навык — '+n+'.':'Рядом с названием указан требуемый навык.'}</p>
   <div className="gh-nodes">{g.items.map((i,j)=><button type="button" key={i.objectId} onClick={()=>show(i.objectId)}>
    <img alt="" src={pic(i.itemId)} width={38} height={38}/>

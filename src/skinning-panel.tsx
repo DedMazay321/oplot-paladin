@@ -1,5 +1,7 @@
-import {useEffect,useState} from 'react'
-import {Check,ChevronDown,ChevronRight,ExternalLink,MapPin,PawPrint,Route,Share2,ShieldAlert,Target,Users,X} from 'lucide-react'
+import {HarvestFields,HarvestPlan,PlantPreview,ShareRoute} from './harvest-panel'
+import {herbsAlong,siteTypes} from './harvest'
+import {useState} from 'react'
+import {Check,ChevronDown,ChevronRight,ExternalLink,MapPin,PawPrint,Route,ShieldAlert,Target,Users,X} from 'lucide-react'
 import type {Data,Props} from './game'
 import type {Place} from './farm-data'
 import {itineraries} from './trails'
@@ -21,26 +23,6 @@ const article=(n:number)=>n===1?'цель':n<5?'цели':'целей'
 const goalKey=(id:number)=>'skin-goal-'+id
 const countKey=(id:number)=>'skin-collected-'+id
 type Choice=(v:Partial<SkinChoice>)=>void
-
-const soloBase='#classes/paladin/solo/farm'
-function ShareSkin({base,focus,place=false}:{base?:string,focus:string,place?:boolean}){
- const [sent,setSent]=useState(false)
- useEffect(()=>{setSent(false)},[focus,base])
- useEffect(()=>{
-  if(!sent)return
-  const stop=window.setTimeout(()=>setSent(false),2600)
-  return ()=>window.clearTimeout(stop)
- },[sent])
- const url='https://dedmazay321.github.io/oplot-paladin/'+(base||soloBase)+'/'+focus
- const label=place?'Ссылка на маршрут':'Ссылка на подборку'
- async function copy(){
-  try{await navigator.clipboard.writeText(url);setSent(true)}
-  catch{window.prompt('Скопируй ссылку на общую версию «Оплота»',url)}
- }
- return <button type="button" className="link sk-share" onClick={()=>void copy()} title="Откроется общая версия. Личные отметки, навык и журнал остаются у тебя.">
-  {sent?<Check size={15}/>:<Share2 size={15}/>}<span aria-live="polite">{sent?'Ссылка скопирована':label}</span>
- </button>
-}
 
 function Count({d,update,id}:{id:number}&Props){
  const n=Number(d[countKey(id)]||0),goal=Number(d[goalKey(id)]||0)
@@ -71,14 +53,15 @@ export function SkinFilters({d,update,choice,change,base,focus}:{choice:SkinChoi
  const select=(hideId:number)=>change({hideId})
  const needed=id?Math.min(...skinAreas.flatMap(s=>s.mobs.filter(m=>skinHas(m,id)).map(m=>skinNeed(m.lo)))):0
  return <section className="gh-filters gh-12 sk-filters panel" aria-label="Подбор мест для снятия шкур">
+  {choice.herbs&&<HarvestFields {...{d,update,choice,change}}/>}
   {choice.ore&&<OreFields {...{d,update,choice,change}}/>}
-  {!choice.ore&&<div className="sk-picks" role="group" aria-label="Быстрый выбор кожи">
+  {!choice.ore&&!choice.herbs&&<div className="sk-picks" role="group" aria-label="Быстрый выбор кожи">
    {skinBase.map(v=><button key={v} type="button" aria-pressed={id===v} onClick={()=>select(id===v?0:v)} title={skinNames[v]}>
     <img alt="" src={pic(v)} width={24} height={24}/>{skinNames[v].replace(' кожа','').replace(' кожи','')}
    </button>)}
   </div>}
   <div className="gh-fields">
-   <label className="gh-level"><span>{choice.ore?'Снятие шкур':'Мой навык'}</span><input aria-label="Навык снятия шкур" inputMode="numeric" value={raw??(level||'')} placeholder="1–300" maxLength={3}
+   <label className="gh-level"><span>{choice.ore||choice.herbs?'Снятие шкур':'Мой навык'}</span><input aria-label="Навык снятия шкур" inputMode="numeric" value={raw??(level||'')} placeholder="1–300" maxLength={3}
     onFocus={e=>e.target.select()} onChange={e=>save(e.target.value)} onBlur={()=>set(undefined)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
     {!!level&&<button type="button" aria-label="Очистить навык снятия шкур" onClick={()=>save('')}><X size={15}/></button>}
    </label>
@@ -90,7 +73,7 @@ export function SkinFilters({d,update,choice,change,base,focus}:{choice:SkinChoi
      <optgroup label="Шкуры, чешуя и другие материалы">{options.map(i=><option key={i} value={i}>{skinNames[i]}</option>)}</optgroup>
     </select><ChevronDown size={15}/>
    </label>
-   {!choice.ore&&<label className="gh-target sk-ground"><MapPin size={16}/><select aria-label="Где снимать шкуры" value={choice.ground} onChange={e=>change({ground:+e.target.value})}>
+   {!choice.ore&&!choice.herbs&&<label className="gh-target sk-ground"><MapPin size={16}/><select aria-label="Где снимать шкуры" value={choice.ground} onChange={e=>change({ground:+e.target.value})}>
     <option value={-1}>Везде</option><option value={1}>Открытый мир</option><option value={0}>Подземелья</option>
    </select><ChevronDown size={15}/></label>}
    <button type="button" className="gh-toggle" aria-pressed={choice.bigOnly} onClick={()=>change({bigOnly:!choice.bigOnly,...(!choice.bigOnly?{bySkill:false}:{})})}><Users size={16}/>Большие паки · 5+</button>
@@ -102,7 +85,7 @@ export function SkinFilters({d,update,choice,change,base,focus}:{choice:SkinChoi
     {needed>n&&<span className="sk-warn">Для «{skinNames[id]}» нужен навык от {needed}.</span>}</>:level?<button type="button" className="link" onClick={()=>change({ignoreSkill:false})}>Учитывать мой навык · {level}</button>:<span>Введи навык, чтобы отсеять недоступных зверей.</span>}
    {choice.bigOnly&&!choice.bySkill&&<span>В приоритете крупные группы с подходящей добычей.</span>}
    {id>0&&<button type="button" className="link" onClick={()=>select(0)}>Все материалы <X size={13}/></button>}
-   <ShareSkin {...{base,focus}}/>
+   <ShareRoute {...{base,focus}}/>
   </div>
   {!!id&&<Count key={id} {...{d,update,id}}/>}
   <details className="sk-explain"><summary>Как собирать паки и читать карту</summary>
@@ -128,6 +111,7 @@ export function SkinPreview({f,d,hideId=0,q,choice}:Card){
   <div><span className={skinLarge(s)?'sk-many':''}><Users size={14}/>До {s.group} за сбор</span><small>Проба · {s.first}</small></div>
   <b>{m.name} <i>· {mobLevel(m)} ур.</i></b>
   <span>{loot.map(v=>skinNames[v]).join(' · ')}{id>0&&m.classic?.includes(id)?' · По классической версии':''}</span>
+  {choice?.herbs&&<PlantPreview slug={f.slug} {...{d,choice}}/>}
   {choice?.ore&&<OrePreview slug={f.slug} {...{d,choice}}/>}
  </div>
 }
@@ -135,7 +119,7 @@ export function skinIcons(f:Place,hideId=0,q='',d:Data={},choice?:OreFilter){
  const s=skinFor[f.slug]
  if(!s)return f.loot
  const materials=[...new Set([skinPreferred(s,hideId,q),...skinRewards(s)])].filter(Boolean)
- const ore=choice?.ore?oreList(forMining(f.slug,d,choice)).map(i=>i.itemId):[]
+ const ore=choice?.herbs?siteTypes(herbsAlong(f.slug,d,choice)).map(i=>i.itemId):choice?.ore?oreList(forMining(f.slug,d,choice)).map(i=>i.itemId):[]
  return [...new Set([...materials.slice(0,2),...ore,...materials])].slice(0,5)
 }
 
@@ -145,14 +129,14 @@ function Materials({ids,m,selected}:{ids:number[],m:SkinMob,selected:number}){
  </a>)}</div>
 }
 
-type PanelProps=Card&{base?:string,skinSelection?:string,show:(id:number)=>void,update:Props['update']}
+type PanelProps=Card&{base?:string,skinSelection?:string,show:(id:number,resource?:number)=>void,update:Props['update']}
 export function SkinPanel({f,d,hideId=0,q='',show,update,base,skinSelection,choice={ore:false,vein:0,ignoreSkill:false}}:PanelProps){
  const s=skinFor[f.slug],n=skinSkill(d),id=skinPreferred(s,hideId,q)
  const mobs=shown(s,d,id,q)
  const loot=skinRewards(s)
  return <section className="sk-hunt gh-12" aria-label="Снятие шкур с мобов">
   <div className="sk-title"><h3><PawPrint size={19}/>Снятие шкур</h3><span>Весь пак · навык {fullSkill(s)}</span>
-   <ShareSkin base={base} focus={skinSelection&&(choice.ore||!id||hideId)?skinSelection+'~'+f.slug:skinPath({...skinDefaults,level:-1,hideId:id},'',f.slug)} place/>
+   <ShareRoute base={base} focus={skinSelection&&(choice.ore||choice.herbs||!id||hideId)?skinSelection+'~'+f.slug:skinPath({...skinDefaults,level:-1,hideId:id},'',f.slug)} place/>
   </div>
   <div className="sk-plan">
    <strong><Users size={16}/>Проба · {s.first} {article(s.first)} <ChevronRight size={14}/>до {s.group} за сбор</strong>
@@ -160,7 +144,10 @@ export function SkinPanel({f,d,hideId=0,q='',show,update,base,skinSelection,choi
    {!s.route&&<p className="sk-fine">Здесь считаем только зверей для снятия шкур. В общей тактике маршрута могут быть и другие противники.</p>}
    <div><ShieldAlert size={16}/><span>{s.risk}</span></div>
   </div>
-  <OrePlan base={base||'#farm'} slug={f.slug} {...{d,show,hideId,choice}}/>
+   {<div className="hf-plans">
+    {!choice.ore&&<HarvestPlan base={base||'#farm'} slug={f.slug} {...{d,show,hideId,choice}}/>}
+    {!choice.herbs&&<OrePlan base={base||'#farm'} slug={f.slug} {...{d,show,hideId,choice}}/>}
+   </div>}
   <div className="sk-targets">
    {mobs.map(m=>{
     const [page,stop]=m.step,t=itineraries[f.slug][page]

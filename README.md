@@ -36,6 +36,17 @@
 
 Справочник использует 11 475 записей с русскими названиями из [основной](https://github.com/wowsims/forever/blob/bb07b74db09963b093200d1ff209b241f0e48f84/assets/database/db.json) и [дополнительной базы](https://github.com/wowsims/forever/blob/bb07b74db09963b093200d1ff209b241f0e48f84/assets/database/leftover_db.json). Сверяются 17 ячеек, чары и случайные свойства. Постоянные характеристики считаются отдельно от бонусов набора и срабатывающих эффектов. Для моделирования боя скопируй сохранённые вещи в WoWSims. Если для специализации готового профиля нет, в сравнении указано, чей набор используется. Для соло-паладина приведён групповой танк как ориентир.
 
+## Травы с рудой или шкурами
+
+В «Соло-фарме» выбери пару профессий, затем укажи навыки и нужную добычу. Кнопка «Любой навык» показывает все варианты без изменения сохранённых навыков.
+
+* [«Травы + руда»](https://dedmazay321.github.io/oplot-paladin/#farm/herbs-ore) — 58 кругов в 29 зонах. Пример для Зимних Ключей — [ледяной зев и богатые ториевые жилы](https://dedmazay321.github.io/oplot-paladin/#farm/herbs-ore-h176588-v175404~thorium-winter). Числа со стрелкой обозначают начало и конец участка.
+* [«Травы + шкуры»](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-herbs) — 50 маршрутов в 23 зонах. Для [39 кругов с паками от пяти целей](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-herbs-packs) есть отдельный фильтр. Пример в Хиджале — [полынь и сквернокожа](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-herbs-h566786-packs-248825~skin-tainted). Номера соответствуют группам зверей.
+
+На карте нажми на зелёный лист или розовый ромб. Появятся координаты, требуемый навык и кнопки перехода между точками по ходу движения. Бирюзовые точки показывают зверей. Для каждого сочетания профессий отдельно сохраняются этапы и текущий ориентир.
+
+Для этих вариантов использованы существующие карты и координаты из [GatherLite для Forever](https://github.com/Wuild/GatherLite/blob/f9a693f054213a5ca3c7a44ff5ab95dfe683b109/plugins/database/data/forever.lua). Отобраны места в пределах 2% высоты карты от линии сбора и 2,5% от пути между группами зверей с поправкой на пропорции карты. У точек могут быть разные высота и время появления. Одно место может встречаться на нескольких кругах.
+
 ## Шкуры и руда за один круг
 
 В разделе [«Шкуры + руда»](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-ore) укажи оба навыка и выбери сочетание добычи. Быстрые подборки рассчитаны на сбор от пяти целей. Два примера — [грубая кожа и малые ториевые жилы](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-ore-v324-packs-8170) и [сквернокожа с тяжёлым торием](https://dedmazay321.github.io/oplot-paladin/#farm/skinning-ore-v566779-packs-248825).
@@ -46,7 +57,7 @@
 
 ## Рейтинг по журналу
 
-[Открыть рейтинг мест](https://dedmazay321.github.io/oplot-paladin/#journal/ranking) · [Только «Шкуры + руда»](https://dedmazay321.github.io/oplot-paladin/#journal/ranking-ore).
+[Открыть рейтинг мест](https://dedmazay321.github.io/oplot-paladin/#journal/ranking) · [Травы + руда](https://dedmazay321.github.io/oplot-paladin/#journal/ranking-herbs-ore) · [Травы + шкуры](https://dedmazay321.github.io/oplot-paladin/#journal/ranking-herbs) · [Шкуры + руда](https://dedmazay321.github.io/oplot-paladin/#journal/ranking-ore).
 
 В карточке места запусти таймер и после остановки запиши фактическую выручку и расходы. Для совмещённого маршрута отметка выставится автоматически. В старых записях её можно добавить через «Изменить». Записи без отметки остаются в общем зачёте.
 

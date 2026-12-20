@@ -1,4 +1,6 @@
-import {duoLink,knownDuo} from './duo'
+import {pairKey,harvestLoot} from './harvest'
+import {HarvestBadge,HarvestPlan,useTrailChoice} from './harvest-panel'
+import {duoLink,type OreFilter} from './duo'
 import {useEffect,useRef,useState} from 'react'
 import {Camera,Star,Compass,Map,BookOpen,MapPin,Copy,Check,X,PackageOpen,Footprints,Wrench,ChevronRight,ExternalLink} from 'lucide-react'
 import {itineraries} from './trails'
@@ -9,7 +11,7 @@ import {type Props,totals,gold,detailUrl} from './game'
 import {FarmMap} from './farm-map'
 import {repairFor} from './farm-repair'
 import {MobGuide} from './farm-mob-guide'
-import {skinFor,readSkinPath} from './skinning'
+import {skinFor} from './skinning'
 import {SkinBadge,SkinPanel} from './skinning-panel'
 import {clips} from './farm-videos'
 import {VideoLinks} from './farm-clips'
@@ -18,8 +20,8 @@ import {journalLink,type LogProfile} from './run-data'
 import {packCaption,type ClassFarm} from './class-model'
 import {stages,material,allRuns,logName,favKey,tryKey,type Place} from './farm-data'
 
-export function View({f}:{f:Place}){
- if(gatherFor[f.slug]||skinFor[f.slug]?.route)return <GatherCover f={f}/>
+export function View({f,d,mix}:{f:Place,d?:Props['d'],mix?:OreFilter}){
+ if(gatherFor[f.slug]||skinFor[f.slug]?.route)return <GatherCover {...{f,d,mix}}/>
  const shot=screenshots[f.slug]
  return <div className="farm-land" aria-hidden><img src={shotPath(f.slug)} alt="" loading="lazy" decoding="async" style={{objectPosition:'50% '+shot.focus+'%'}}/></div>
 }
@@ -55,17 +57,17 @@ function mapAccess(f:Place){
  }
  return access[f.slug]||f.access
 }
-export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferred,pair,ignoreSkill,skinMode=false,skinSelection,hideId=0}:{skinMode?:boolean,skinSelection?:string,hideId?:number,pair?:boolean,ignoreSkill?:boolean,preferred?:number,scope:LogProfile,plan?:ClassFarm,approach:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
+export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferred,pair,ignoreSkill,skinMode=false,skinSelection:initialSelection,hideId=0}:{skinMode?:boolean,skinSelection?:string,hideId?:number,pair?:boolean,ignoreSkill?:boolean,preferred?:number,scope:LogProfile,plan?:ClassFarm,approach:(choice:OreFilter)=>React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
  const photo=useRef<HTMLDialogElement>(null)
  const shot=screenshots[f.slug]
  const dialog=useRef<HTMLDialogElement>(null)
- const openMap=useRef<(repair:boolean,object?:number)=>void>(null)
+ const openMap=useRef<(repair:boolean,object?:number,resource?:number)=>void>(null)
  const gather=gatherFor[f.slug],skin=skinFor[f.slug]
- const combo=readSkinPath(skinSelection||'')?.choice
- const ore=!!combo?.ore&&knownDuo(f.slug)
- const oreChoice={ore,vein:combo?.vein||0,ignoreSkill:!!ignoreSkill}
+ const {choice:oreChoice,selection:skinSelection,changeMix}=useTrailChoice(f.slug,initialSelection,ignoreSkill)
+ const {ore,herbs}=oreChoice,mixed=herbs&&ore
+ const haul=harvestLoot(f.slug,d,oreChoice,f.loot)
  const skinFirst=!!skin&&(skinMode||!!skin.route)
- const panel=skin&&<SkinPanel base={scope?.farm} choice={oreChoice} {...{f,d,update,hideId,q,skinSelection}} show={id=>openMap.current?.(false,id)}/>
+ const panel=skin&&<SkinPanel base={scope?.farm} choice={oreChoice} {...{f,d,update,hideId,q,skinSelection}} show={(id,resource?:number)=>openMap.current?.(false,id,resource)}/>
  function jump(selector:string){
   const node=dialog.current?.querySelector<HTMLElement>(selector)
   if(!node)return
@@ -75,7 +77,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
  }
  const {region,shops:[vendor]}=repairFor(f.slug)
  const {runs}=totals(d)
- const {rate,count,minutes,net}=allRuns(ore?runs.filter(r=>r.ore):runs,logName(f)),tried=!!d[tryKey(f)]||!!count
+ const {rate,count,minutes,net}=allRuns(ore||herbs?runs.filter(r=>pairKey(r)===pairKey(oreChoice)):runs,logName(f)),tried=!!d[tryKey(f)]||!!count
  const timed=!!(d.timer||d.timed)
  useEffect(()=>{
   const el=dialog.current!
@@ -110,8 +112,8 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
      <button type="button" aria-label="Закрыть скриншот" onClick={()=>photo.current?.close()}><X size={20}/></button>
     </div>
    </dialog>}
-   <div className="farm-banner"><View f={f}/><div>
-    {skinFirst?<SkinBadge f={f} d={d}/>:gather?<GatherBadge f={f} d={d} preferred={preferred}/>:plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]} · {packCaption(plan.pack)}</span>:<span className="farm-grade gr1">Общая карта</span>}
+   <div className="farm-banner"><View f={f} d={d} mix={oreChoice}/><div>
+    {mixed?<HarvestBadge slug={f.slug}/>:skinFirst?<SkinBadge f={f} d={d}/>:gather?<GatherBadge f={f} d={d} preferred={preferred}/>:plan?<span className={'farm-grade gr'+plan.level}>{stages[plan.level]} · {packCaption(plan.pack)}</span>:<span className="farm-grade gr1">Общая карта</span>}
     <h2>{f.name}</h2><p>{gather||skinFirst?f.zone:f.targets}</p>
    </div></div>
    <div className="farm-detail">
@@ -121,11 +123,11 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
      <strong>На карте <ChevronRight size={16}/></strong>
     </button>
     {skinFirst?panel:skin?<details className="sk-jump"><summary>Снятие шкур · мобы и материалы</summary>{panel}</details>:null}
-    <div className="class-approach">{approach}</div>
+    <div className="class-approach">{approach(oreChoice)}</div>
     {!gather&&!!clips[f.slug]?.length&&<p className="fine">Видео показывает местность. Класс и размер группы в ролике могут отличаться.</p>}
     <VideoLinks f={f}/>
-    {skinFirst?null:gather?<ResourceList f={f} d={d} base={scope?.farm||'#farm'} show={id=>openMap.current?.(false,id)}/>:<MobGuide f={f} q={q} shared/>}
-    <div id="farm-guide-map"><FarmMap mixed={oreChoice} f={f} d={d} update={update} skinMode={skinFirst} hideId={hideId} openMap={openMap} preferred={preferred} pair={pair} ignoreSkill={ignoreSkill}/></div>
+    {skinFirst?null:mixed?<HarvestPlan slug={f.slug} choice={oreChoice} focus={skinSelection} base={scope?.farm||'#farm'} d={d} show={(id,resource?:number)=>openMap.current?.(false,id,resource)}/>:gather?<ResourceList f={f} d={d} base={scope?.farm||'#farm'} show={(id,resource?:number)=>openMap.current?.(false,id,resource)}/>:<MobGuide f={f} q={q} shared/>}
+    <div id="farm-guide-map"><FarmMap mixed={oreChoice} changeMix={changeMix} f={f} d={d} update={update} skinMode={skinFirst} hideId={hideId} openMap={openMap} preferred={preferred} pair={pair} ignoreSkill={ignoreSkill}/></div>
     <Way f={f}/>
     <p>{mapAccess(f)}</p>
     <div className="farm-toolstrip">
@@ -136,7 +138,7 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
     <div className="farm-dcols class-loot">
      <section>
       <h3><PackageOpen size={19}/>Что забирать</h3>
-      <ul>{f.loot.map(id=><li key={id}><a target="_blank" rel="noopener" href={detailUrl(id)}>
+      <ul>{haul.map(id=><li key={id}><a target="_blank" rel="noopener" href={detailUrl(id)}>
        <img alt="" width={33} height={33} src={'./gear/'+id+'.png'}/><span>{material[id]}</span>
       </a></li>)}</ul>
       <p>{f.sell}</p>
@@ -146,9 +148,9 @@ export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferre
     <div className="farm-sources"><span>Источники</span>{f.links.filter(([s])=>!/паладин/i.test(s)).map(([text,url])=><a className="link" key={url} href={url} rel="noopener" target="_blank">{text}</a>)}</div>
     <small>{f.pin&&'Координаты приблизительные. С аддоном TomTom вставь метку в чат, когда будешь в этой зоне. '}Добыча зависит от удачи. Часть карт и таблиц основана на данных классической версии.</small>
    </div>
-   <div className="farm-dfoot">
-    <RunClock ore={ore} scope={scope} d={d} update={update} route farm={f}/>
-    {!timed&&<a className="link" href={journalLink(scope,duoLink(f.slug,ore))}><BookOpen size={16}/>Внести вручную</a>}
+   <div className="farm-dfoot" data-herbs={herbs}>
+    <RunClock ore={ore} herbs={herbs} scope={scope} d={d} update={update} route farm={f}/>
+    {!timed&&<a className="link" href={journalLink(scope,duoLink(f.slug,ore,herbs))}><BookOpen size={16}/>Внести вручную</a>}
    </div>
   </article>
  </dialog>

@@ -1,3 +1,4 @@
+import {pairKey,pairKeys,pairName,pairNames,pairPaths,groupFlags,type PairKey} from './harvest'
 import {duoLink} from './duo'
 import {useState} from 'react'
 import {ArrowLeft,ChartNoAxesColumn,ChevronDown,Coins,Download,Map,Plus,Search,Timer,Trophy,X} from 'lucide-react'
@@ -25,9 +26,10 @@ function save(rows:RankedPlace[]){
 
 function Row({s,index,largest,base,log,labels}:{s:RankedPlace,index:number,largest:number,base:string,log:string,labels:string[]}){
  const [more,setMore]=useState(false)
- const ore=income(s.list.filter(r=>r.ore)),plain=income(s.list.filter(r=>!r.ore))
- const target=s.f?base+'/'+duoLink(s.f.slug,!!ore.count&&!plain.count):''
- const history=log+(s.f?'/'+duoLink(s.f.slug,!!ore.count&&!plain.count):s.name==='Оружейная и Собор'?'/monastery':'')
+ const modes=pairKeys.map(k=>({k,...income(s.list.filter(r=>pairKey(r)===k))})).filter(m=>m.count)
+ const plain=income(s.list.filter(r=>pairKey(r)==='plain')),flags=groupFlags(s.list)
+ const target=s.f?base+'/'+duoLink(s.f.slug,flags.ore,flags.herbs):''
+ const history=log+(s.f?'/'+duoLink(s.f.slug,flags.ore,flags.herbs):s.name==='Оружейная и Собор'?'/monastery':'')
  return <details className="rn-row">
   <summary>
    <span className="rn-number">{index+1}</span>
@@ -40,13 +42,13 @@ function Row({s,index,largest,base,log,labels}:{s:RankedPlace,index:number,large
   </summary>
   <div className="rn-detail">
    <div className="rn-ledger"><span>Добыча <b>{gold(s.loot)} з.</b></span><span>Расходы <b>{gold(s.cost)} з.</b></span><span>Чистыми <b>{gold(s.net)} з.</b></span><span>В среднем <b>{gold(Math.round(s.minutes*10/s.count)/10)} мин</b></span></div>
-   {ore.count>0&&<div className="rn-mode">
-    <span>Шкуры + руда · {runsText(ore.count)} · <b>{rate(ore.rate)}</b></span>
+   {!!modes.length&&<div className="rn-mode">
+    {modes.map(m=><span key={m.k}>{pairNames[m.k]} · {runsText(m.count)} · <b>{rate(m.rate)}</b></span>)}
     {plain.count>0&&<span>Без отметки · {runsText(plain.count)} · <b>{rate(plain.rate)}</b></span>}
    </div>}
    <div className="rn-recent">
     {(more?s.list:s.list.slice(0,4)).map((r,i)=><div key={i}>
-     <span>{stamp(r.date)}</span><span>{buildName(r.build||0,labels)}{r.ore?' · Шкуры + руда':''}</span><span>{minutes(r.minutes)}</span>
+     <span>{stamp(r.date)}</span><span>{buildName(r.build||0,labels)}{pairName(r)?' · '+pairName(r):''}</span><span>{minutes(r.minutes)}</span>
      <b className={label(r.loot-r.cost)}>{gold(income([r]).net)} з.</b>
     </div>)}
    </div>
@@ -59,10 +61,11 @@ function Row({s,index,largest,base,log,labels}:{s:RankedPlace,index:number,large
  </details>
 }
 
-export function Ranking({runs,labels,scope,duo=false}:{duo?:boolean,runs:Run[],labels:string[],scope?:LogProfile}){
+export function Ranking({runs,labels,scope,initial}:{initial?:PairKey,runs:Run[],labels:string[],scope?:LogProfile}){
  const log=scope?.journal||'#journal',base=scope?.farm||'#farm'
- const [filter,set]=useState(()=>({...rankDefaults,group:duo?'duo' as const:rankDefaults.group}))
+ const [filter,set]=useState(()=>({...rankDefaults,group:initial||rankDefaults.group}))
  const {rows,total}=ranking(runs,filter)
+ const pair=pairKeys.find(k=>k===filter.group),suffix=pair?'/'+pairPaths[pair]:''
  const builds=[...new Set(runs.map(r=>r.build||0))].sort((a,b)=>a-b)
  const largest=Math.max(.00001,...rows.map(s=>Math.abs(s.rate)))
  const best=rows[0]
@@ -72,12 +75,12 @@ export function Ranking({runs,labels,scope,duo=false}:{duo?:boolean,runs:Run[],l
    <div><a className="link" href={log}><ArrowLeft size={15}/>Журнал заходов</a>
    <h2><Trophy size={22}/>Рейтинг мест</h2></div>
    <div className="rn-links">{rows.length>0&&<button className="link" onClick={()=>save(rows)}><Download size={15}/>Скачать рейтинг</button>}
-    <a className="rn-add" href={log}><Plus size={16}/>Добавить заход</a></div>
+    <a className="rn-add" href={log+suffix}><Plus size={16}/>Добавить заход</a></div>
   </div>
   {runs.length===0?<div className="panel rn-empty">
-   <ChartNoAxesColumn size={34}/><h3>Здесь появятся твои результаты</h3>
+   <ChartNoAxesColumn size={34}/><h3>{pair?pairNames[pair]+' · пока нет заходов':'Здесь появятся твои результаты'}</h3>
    <p>Запиши время захода, выручку от проданной добычи и расходы на ремонт и расходники. После первого захода увидишь чистый доход в час.</p>
-   <div className="rn-links"><a className="link" href={base+(duo?'/skinning-ore':'')}><Map size={16}/>Выбрать место</a><a className="link" href={log}><Plus size={16}/>Записать результат</a></div>
+   <div className="rn-links"><a className="link" href={base+suffix}><Map size={16}/>Выбрать место</a><a className="link" href={log+suffix}><Plus size={16}/>Записать результат</a></div>
   </div>:<>
    <div className="panel rn-tools">
     <div className="rn-head"><div className="rn-period" role="group" aria-label="Период рейтинга">{period.map(([n,s])=><button type="button" key={n} aria-pressed={filter.days===n} onClick={()=>set({...filter,days:n})}>{s}</button>)}</div>

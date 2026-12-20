@@ -53,7 +53,7 @@ module.exports=async function checkClasses(){
  assert.equal(publicPath('#journal'),'classes/paladin/solo/journal')
  assert.equal(publicPath('#farm/armory'),'classes/paladin/solo/farm/armory')
  for(const focus of ['fresh','packs','video','shorts','skinning','skinning-packs-8170','skinning-8170~shardtooth','skinning-world-medium-video'])assert.equal(publicPath('#farm/'+focus),'classes/paladin/solo/farm/'+focus)
- for(const path of ['farm/skinning-ore-v324-packs-8170~skin-gorillas','journal/skinning-ore~skin-gorillas','journal/ranking','journal/ranking-ore'])assert.equal(publicPath('#'+path),'classes/paladin/solo/'+path)
+ for(const path of ['farm/skinning-ore-v324-packs-8170~skin-gorillas','journal/skinning-ore~skin-gorillas','journal/ranking','journal/ranking-ore','journal/ranking-herbs','journal/ranking-herbs-ore','farm/herbs-ore','farm/skinning-herbs','farm/herbs-ore-h176588-v175404~thorium-winter','farm/skinning-herbs-h176588-packs-8170~shardtooth','journal/skinning-herbs~shardtooth','journal/herbs-ore~thorium-winter'])assert.equal(publicPath('#'+path),'classes/paladin/solo/'+path)
  assert.equal(publicPath('#farm/skinning-8170-unknown~invalid'),'classes/paladin/solo/farm/skinning-8170')
  assert.equal(publicPath('#route/stratholme'),'classes/paladin/solo/farm/stratholme')
  assert.equal(classPrices('12,3456'),12.3456)
@@ -205,7 +205,7 @@ module.exports=async function checkClasses(){
    for(const row of changed)assert.equal(row.id,starter[hero][b.id][row.slot])
    const timer=startRun(scope.preferred[0],now,scope)
    assert.equal(timer.timerBuild,scope.spec)
-   assert.deepEqual(Object.keys(timer).sort(),['timed','timer','timerBuild','timerFarm','timerOre'])
+   assert.deepEqual(Object.keys(timer).sort(),['timed','timer','timerBuild','timerFarm','timerHerbs','timerOre'])
    assert.equal(logName(farmByTimer(timer)),scope.preferred[0])
    assert.equal(runSettings(timer,scope).build,scope.spec)
    const record={date:'2026-12-01',location:scope.preferred[0],created:now,build:scope.spec,minutes:12,loot:15.5,cost:1.5,note:id}

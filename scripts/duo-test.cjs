@@ -14,6 +14,10 @@ module.exports=function testDuo(data,gear){
   const f=farmBySlug(slug),t=itineraries[slug][1],s=skinFor[slug],all=deposits(slug)
   assert(info.tip.length>65&&t.world&&f.type===1,slug)
   assert(all.length>=2)
+  const steps=data.pairedSteps(f,{},filter)
+  assert.equal(steps.length,t.stops.length)
+  assert.equal(data.trackedPath(slug,filter),slug+'-ore')
+  assert(steps.every((name,i)=>name.startsWith((i+1)+' · '+t.stops[i].name)&&!name.includes('undefined')))
   total+=all.length
   assert(skinAllows(f,{},filter)&&Number.isFinite(skinOrder(f,{},filter)))
   assert(skinAllows(f,{'skill-skinning':fullSkill(s),'skill-mining':300},{...filter,wholePack:true}))

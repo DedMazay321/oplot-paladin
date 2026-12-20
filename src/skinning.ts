@@ -1,3 +1,4 @@
+import {herbsAlong,knownPlant,knownMetal,harvestRoute,wildRoute} from './harvest'
 import {forMining,knownDuo,knownVein,veinIndex} from './duo'
 import type {Data} from './game'
 import type {Place} from './farm-data'
@@ -30,32 +31,42 @@ export const skinLarge=(s:SkinPlace)=>s.group>=5
 export const skinBase=[2934,2318,2319,4234,4304,8170,248825]
 export const skinRewards=(s:SkinPlace)=>[...new Set(s.mobs.flatMap(m=>m.base).concat(s.mobs.flatMap(m=>m.extra)))]
 export const skinHas=(m:SkinMob,id:number)=>!id||m.base.includes(id)||m.extra.includes(id)
-export const skinDefaults={ore:false,vein:0,hideId:0,bigOnly:false,wholePack:false,ground:-1,bySkill:false}
+export const skinDefaults={ore:false,herbs:false,plant:0,vein:0,hideId:0,bigOnly:false,wholePack:false,ground:-1,bySkill:false}
 export type SkinChoice=typeof skinDefaults&{ignoreSkill:boolean}
 // Share only catalogue filters. Never serialize search text, counters, skill, journal or character data.
-type SkinSelection=Pick<SkinChoice,'ore'|'vein'|'bigOnly'|'hideId'|'ground'>&{level:number}
+type SkinSelection=Pick<SkinChoice,'ore'|'herbs'|'plant'|'vein'|'bigOnly'|'hideId'|'ground'>&{level:number,ignoreSkill?:boolean}
 const difficulties=['easy','medium','hard']
 export function skinPath(x:SkinSelection,media='',slug=''){
- const words=['skinning']
- if(x.ore){words.push('ore');if(knownVein(x.vein))words.push('v'+x.vein)}
- if(x.bigOnly)words.push('packs')
- if(x.hideId&&Object.prototype.hasOwnProperty.call(skinNames,x.hideId))words.push(String(x.hideId))
- if(!x.ore&&x.ground===1)words.push('world')
- if(!x.ore&&x.ground===0)words.push('dungeon')
+ const both=x.herbs&&x.ore
+ const words=both?['herbs','ore']:x.herbs?['skinning','herbs']:x.ore?['skinning','ore']:['skinning']
+ if(x.herbs&&knownPlant(x.plant))words.push('h'+x.plant)
+ if(x.ore&&(both?knownMetal(x.vein):knownVein(x.vein)))words.push('v'+x.vein)
+ if(!both&&x.bigOnly)words.push('packs')
+ if(!both&&x.hideId&&Object.prototype.hasOwnProperty.call(skinNames,x.hideId))words.push(String(x.hideId))
+ if(!x.ore&&!x.herbs&&x.ground===1)words.push('world')
+ if(!x.ore&&!x.herbs&&x.ground===0)words.push('dungeon')
+ if((x.ore||x.herbs)&&x.ignoreSkill)words.push('all')
  if(difficulties[x.level])words.push(difficulties[x.level])
  if(media==='video'||media==='shorts')words.push(media)
- return words.join('-')+(slug&&(!x.ore||knownDuo(slug))&&Object.prototype.hasOwnProperty.call(skinFor,slug)?'~'+slug:'')
+ return words.join('-')+(slug&&validPlace(slug,x.ore,x.herbs)?'~'+slug:'')
+}
+function validPlace(slug:string,ore:boolean,herbs:boolean){
+ if(herbs)return ore?harvestRoute(slug):wildRoute(slug)
+ return (!ore||knownDuo(slug))&&Object.prototype.hasOwnProperty.call(skinFor,slug)
 }
 export function readSkinPath(focus:string){
- const [prefix,slug]=focus.split('~')
+ const [prefix,slug='']=focus.split('~')
  const [name,...parts]=prefix.split('-')
- if(name!=='skinning')return
- const hideId=Number(parts.find(v=>/^\d+$/.test(v)&&Object.prototype.hasOwnProperty.call(skinNames,v))||0)
+ const both=name==='herbs'&&parts[0]==='ore'
+ if(name!=='skinning'&&!both)return
+ const hideId=both?0:Number(parts.find(v=>/^\d+$/.test(v)&&Object.prototype.hasOwnProperty.call(skinNames,v))||0)
  const media=parts.includes('shorts')?'shorts' as const:parts.includes('video')?'video' as const:'' as const
- const ore=parts.includes('ore')
- const pick=Number(parts.find(v=>/^v\d+$/.test(v))?.slice(1))
- const choice={ore,vein:ore&&knownVein(pick)?pick:0,hideId,bigOnly:parts.includes('packs'),ground:ore?-1:parts.includes('world')?1:parts.includes('dungeon')?0:-1,level:difficulties.findIndex(k=>parts.includes(k))}
- const place=(!ore||knownDuo(slug))&&Object.prototype.hasOwnProperty.call(skinFor,slug)?slug:''
+ const herbs=both||parts[0]==='herbs',ore=both||!herbs&&parts.includes('ore')
+ const pick=Number(parts.find(v=>/^v\d+$/.test(v))?.slice(1)),plant=Number(parts.find(v=>/^h\d+$/.test(v))?.slice(1))
+ const choice={ore,herbs,...((ore||herbs)&&parts.includes('all')?{ignoreSkill:true}:{}),plant:herbs&&knownPlant(plant)?plant:0,vein:ore&&(both?knownMetal(pick):knownVein(pick))?pick:0,
+  hideId,bigOnly:!both&&parts.includes('packs'),ground:ore||herbs?-1:parts.includes('world')?1:parts.includes('dungeon')?0:-1,
+  level:difficulties.findIndex(k=>parts.includes(k))}
+ const place=validPlace(slug,ore,herbs)?slug:''
  return {choice,media,place}
 }
 const clean=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,'')
@@ -67,7 +78,7 @@ export const skinPreferred=(s:SkinPlace,id:number,q='')=>{
 }
 export function skinAllows(f:Place,d:Data,x:SkinChoice){
  const s=skinFor[f.slug],n=x.ignoreSkill?0:skinSkill(d)
- return !!s&&(!x.ore||forMining(f.slug,d,x).length>0)&&(!x.bigOnly||skinLarge(s))&&(x.ground<0||x.ground===f.type)
+ return !!s&&(!x.herbs||wildRoute(f.slug)&&herbsAlong(f.slug,d,x).length>0)&&(!x.ore||forMining(f.slug,d,x).length>0)&&(!x.bigOnly||skinLarge(s))&&(x.ground<0||x.ground===f.type)
   &&(!n||!x.wholePack||fullSkill(s)<=n)&&s.mobs.some(m=>skinHas(m,x.hideId)&&(!n||skinNeed(m.lo)<=n))
 }
 export function skinOrder(f:Place,d:Data,x:SkinChoice){
@@ -80,8 +91,8 @@ export function skinOrder(f:Place,d:Data,x:SkinChoice){
  const secondary=x.hideId&&skinBase.includes(x.hideId)&&!usable.some(m=>m.base[0]===x.hideId)
  // Start with level-60 objectives. Keep the low-skill training route first
  // when the user requests ordering by skill or filters by a specific metal.
- const high=x.ore&&!x.vein&&!x.hideId&&fullSkill(s)>=245?500:0
- const dual=x.ore?1000-high-30*Math.min(12,forMining(f.slug,d,x).length):0
+ const high=(x.ore||x.herbs)&&!x.plant&&!x.vein&&!x.hideId&&fullSkill(s)>=245?500:0
+ const dual=x.ore||x.herbs?1000-high-30*Math.min(12,(x.herbs?herbsAlong(f.slug,d,x):forMining(f.slug,d,x)).length):0
  const large=x.bigOnly?(10-s.group)*250:0
  return (n&&fullSkill(s)>n?20000:0)+(rare?10000:0)+(secondary?5000:0)+dual+large+(priority<0?200-s.group*10:priority)
 }

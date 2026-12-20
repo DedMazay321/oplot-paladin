@@ -34,6 +34,8 @@ function classEntries(d:Data,route?:ClassLocation,quick=false):Destination[]{
   if(h===(pinned||'paladin')){
    for(const k of gatherKinds)links.push({name:gatherName(k),hint:'Карты сбора · '+bio.name,href:classLink(h,def.id,'farm',gatherSlugs[k]),icon:MapPin,keywords:k===10?'фарм травы травник гербализм':'фарм горник горняк руды жилы'})
    links.push({name:'Шкуры + руда',hint:'Снятие шкур и горное дело за круг',icon:MapPin,keywords:'фарм свежевание шкура шкуры скиннинг кожа рыть руда горняк жила совмещённые маршруты',href:classLink(h,def.id,'farm','skinning-ore')})
+   links.push({name:'Травы + руда',hint:'Травничество и горное дело · два навыка',icon:MapPin,keywords:'фарм травник горник трава руда минералы жилы совмещённые маршруты',href:classLink(h,def.id,'farm','herbs-ore')})
+   links.push({name:'Травы + шкуры',hint:'Травничество и снятие шкур · группы зверей',icon:MapPin,keywords:'фарм травник свежевание трава скиннинг кожа паки звери совмещённые маршруты',href:classLink(h,def.id,'farm','skinning-herbs')})
    links.push({name:'Снятие шкур',hint:'Звери, кожа и большие паки',icon:MapPin,keywords:'фарм свежевание шкура шкуры скиннинг кожа кожевник skinning',href:classLink(h,def.id,'farm','skinning')})
    if(!quick)for(const f of farms.filter(f=>skinFor[f.slug])){
     const skin=skinFor[f.slug]

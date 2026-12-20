@@ -17,7 +17,7 @@ module.exports=function testSkinning(data,find,gear){
    const stored=readSkinPath(skinPath(x,media,s.slug))
    assert.equal(stored.media,media)
    assert.equal(stored.place,s.slug)
-   assert.deepEqual(stored.choice,{ore:false,vein:0,bigOnly:true,hideId,ground:x.ground,level:x.level})
+   assert.deepEqual(stored.choice,{ore:false,herbs:false,plant:0,vein:0,bigOnly:true,hideId,ground:x.ground,level:x.level})
   }
  }
  const candidates=(d,x={})=>skinAreas.map(s=>farmBySlug(s.slug)).filter(f=>skinAllows(f,d,{...choice,...x}))
