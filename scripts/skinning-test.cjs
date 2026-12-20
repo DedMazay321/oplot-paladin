@@ -3,6 +3,23 @@ module.exports=function testSkinning(data,find,gear){
  const {skinFor,skinNames,skinAreas,skinPlaces,skinHas,skinRewards,skinNeed,skinMax,skinAllows,
   skinDefaults,skinOrder,skinPreferred,skinLarge,skinKey,skinTrails,farmBySlug,itineraries,project}=data
  const choice={...skinDefaults,ignoreSkill:false}
+ const {readSkinPath,skinPath}=data
+ const defaults={...choice,level:-1}
+ assert.equal(skinPath(defaults),'skinning')
+ assert.equal(readSkinPath('skin-gorillas'),undefined)
+ assert.equal(readSkinPath('skinning-999999~invalid').choice.hideId,0)
+ assert.equal(readSkinPath('skinning-8170~constructor').place,'')
+ const share={...defaults,hideId:8170,bigOnly:true,goal:4304,q:'секрет',wholePack:true,rank:true,[skinKey]:300}
+ assert.equal(skinPath(share),'skinning-packs-8170')
+ for(const s of skinAreas)for(const hideId of skinRewards(s)){
+  for(const media of ['','shorts','video']){
+   const x={...share,hideId,ground:farmBySlug(s.slug).type,level:farmBySlug(s.slug).level}
+   const stored=readSkinPath(skinPath(x,media,s.slug))
+   assert.equal(stored.media,media)
+   assert.equal(stored.place,s.slug)
+   assert.deepEqual(stored.choice,{bigOnly:true,hideId,ground:x.ground,level:x.level})
+  }
+ }
  const candidates=(d,x={})=>skinAreas.map(s=>farmBySlug(s.slug)).filter(f=>skinAllows(f,d,{...choice,...x}))
  assert.equal(skinPlaces.length,45)
  assert.equal(skinAreas.length,70)

@@ -54,14 +54,14 @@ function mapAccess(f:Place){
  }
  return access[f.slug]||f.access
 }
-export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferred,pair,ignoreSkill,skinMode=false,hideId=0}:{skinMode?:boolean,hideId?:number,pair?:boolean,ignoreSkill?:boolean,preferred?:number,scope:LogProfile,plan?:ClassFarm,approach:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
+export function Details({f,d,update,close,q,showMap,scope,plan,approach,preferred,pair,ignoreSkill,skinMode=false,skinSelection,hideId=0}:{skinMode?:boolean,skinSelection?:string,hideId?:number,pair?:boolean,ignoreSkill?:boolean,preferred?:number,scope:LogProfile,plan?:ClassFarm,approach:React.ReactNode,showMap:boolean,f:Place,close:()=>void,q:string}&Props){
  const photo=useRef<HTMLDialogElement>(null)
  const shot=screenshots[f.slug]
  const dialog=useRef<HTMLDialogElement>(null)
  const openMap=useRef<(repair:boolean,object?:number)=>void>(null)
  const gather=gatherFor[f.slug],skin=skinFor[f.slug]
  const skinFirst=!!skin&&(skinMode||!!skin.route)
- const panel=skin&&<SkinPanel {...{f,d,update,hideId,q}} show={id=>openMap.current?.(false,id)}/>
+ const panel=skin&&<SkinPanel base={scope?.farm} {...{f,d,update,hideId,q,skinSelection}} show={id=>openMap.current?.(false,id)}/>
  function jump(selector:string){
   const node=dialog.current?.querySelector<HTMLElement>(selector)
   if(!node)return

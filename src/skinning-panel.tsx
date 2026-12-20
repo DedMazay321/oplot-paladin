@@ -1,10 +1,10 @@
-import {useState} from 'react'
-import {Check,ChevronDown,ChevronRight,ExternalLink,MapPin,PawPrint,Route,ShieldAlert,Target,Users,X} from 'lucide-react'
+import {useEffect,useState} from 'react'
+import {Check,ChevronDown,ChevronRight,ExternalLink,MapPin,PawPrint,Route,Share2,ShieldAlert,Target,Users,X} from 'lucide-react'
 import type {Data,Props} from './game'
 import type {Place} from './farm-data'
 import {itineraries} from './trails'
 import {skinAreas,skinNames} from './skin-data'
-import {fullSkill,lowSkill,mobLevel,skinBase,skinFor,skinGuide,skinHas,skinKey,skinLarge,skinMax,skinNeed,skinPreferred,skinRange,skinRewards,skinSkill,type SkinChoice,type SkinMob,type SkinPlace} from './skinning'
+import {fullSkill,lowSkill,mobLevel,skinBase,skinDefaults,skinFor,skinGuide,skinHas,skinKey,skinLarge,skinMax,skinNeed,skinPath,skinPreferred,skinRange,skinRewards,skinSkill,type SkinChoice,type SkinMob,type SkinPlace} from './skinning'
 
 const pic=(id:number)=>'./gear/'+id+'.png'
 const ext={target:'_blank',rel:'noopener noreferrer'}
@@ -19,6 +19,26 @@ const article=(n:number)=>n===1?'цель':n<5?'цели':'целей'
 const goalKey=(id:number)=>'skin-goal-'+id
 const countKey=(id:number)=>'skin-collected-'+id
 type Choice=(v:Partial<SkinChoice>)=>void
+
+const soloBase='#classes/paladin/solo/farm'
+function ShareSkin({base,focus,place=false}:{base?:string,focus:string,place?:boolean}){
+ const [sent,setSent]=useState(false)
+ useEffect(()=>{setSent(false)},[focus,base])
+ useEffect(()=>{
+  if(!sent)return
+  const stop=window.setTimeout(()=>setSent(false),2600)
+  return ()=>window.clearTimeout(stop)
+ },[sent])
+ const url='https://dedmazay321.github.io/oplot-paladin/'+(base||soloBase)+'/'+focus
+ const label=place?'Ссылка на маршрут':'Ссылка на подборку'
+ async function copy(){
+  try{await navigator.clipboard.writeText(url);setSent(true)}
+  catch{window.prompt('Скопируй ссылку на общую версию «Оплота»',url)}
+ }
+ return <button type="button" className="link sk-share" onClick={()=>void copy()} title="Откроется общая версия. Личные отметки, навык и журнал остаются у тебя.">
+  {sent?<Check size={15}/>:<Share2 size={15}/>}<span aria-live="polite">{sent?'Ссылка скопирована':label}</span>
+ </button>
+}
 
 function Count({d,update,id}:{id:number}&Props){
  const n=Number(d[countKey(id)]||0),goal=Number(d[goalKey(id)]||0)
@@ -35,7 +55,7 @@ function Count({d,update,id}:{id:number}&Props){
   <small>Вноси добычу вручную. У каждого материала свой счётчик.</small>
  </details>
 }
-export function SkinFilters({d,update,choice,change}:{choice:SkinChoice,change:Choice}&Props){
+export function SkinFilters({d,update,choice,change,base,focus}:{choice:SkinChoice,change:Choice,base?:string,focus:string}&Props){
  const level=skinSkill(d),n=choice.ignoreSkill?0:level
  const [raw,set]=useState<string>()
  const save=(s:string)=>{
@@ -79,9 +99,11 @@ export function SkinFilters({d,update,choice,change}:{choice:SkinChoice,change:C
     {needed>n&&<span className="sk-warn">Для «{skinNames[id]}» нужен навык от {needed}.</span>}</>:level?<button type="button" className="link" onClick={()=>change({ignoreSkill:false})}>Учитывать мой навык · {level}</button>:<span>Введи навык, чтобы отсеять недоступных зверей.</span>}
    {choice.bigOnly&&!choice.bySkill&&<span>В приоритете крупные группы с подходящей добычей.</span>}
    {id>0&&<button type="button" className="link" onClick={()=>select(0)}>Все материалы <X size={13}/></button>}
+   <ShareSkin {...{base,focus}}/>
   </div>
   {!!id&&<Count key={id} {...{d,update,id}}/>}
   <details className="sk-explain"><summary>Как собирать паки и читать карту</summary>
+   <p>«Ссылка на подборку» откроет у друга общую версию с теми же фильтрами по материалу, размеру группы, месту, сложности и видео. Навык, цель и отметки у каждого свои.</p>
    <p>Размеры групп рассчитаны на героя 60-го уровня. Начни с числа в строке «Проба» и добавляй по одному зверю, если хватает здоровья и маны. Для больших паков подойдут участки, где можно попробовать собрать от пяти целей.</p>
    <p>Забери обычную добычу, затем сними шкуру с каждой доступной туши. Захвати нож для снятия шкур и освободи место в сумках. Цветные точки на карте показывают возможные места появления. Часть точек общая для нескольких видов.</p>
    <p>До 10-го уровня цели достаточно навыка 1. Для 11–19-го вычти 10 из уровня и умножь на 10. Для 20-го и выше умножь уровень на 5. <a className="link" href={skinGuide} {...ext}>Таблица навыка <ExternalLink size={12}/></a> · <a className="link" href="./skinning-sources.txt" {...ext}>Источники карт и добычи</a></p>
@@ -117,16 +139,19 @@ function Materials({ids,m,selected}:{ids:number[],m:SkinMob,selected:number}){
  </a>)}</div>
 }
 
-type PanelProps=Card&{show:(id:number)=>void,update:Props['update']}
-export function SkinPanel({f,d,hideId=0,q='',show,update}:PanelProps){
+type PanelProps=Card&{base?:string,skinSelection?:string,show:(id:number)=>void,update:Props['update']}
+export function SkinPanel({f,d,hideId=0,q='',show,update,base,skinSelection}:PanelProps){
  const s=skinFor[f.slug],n=skinSkill(d),id=skinPreferred(s,hideId,q)
  const mobs=shown(s,d,id,q)
  const loot=skinRewards(s)
  return <section className="sk-hunt gh-12" aria-label="Снятие шкур с мобов">
-  <div className="sk-title"><h3><PawPrint size={19}/>Снятие шкур</h3><span>Весь пак · навык {fullSkill(s)}</span></div>
+  <div className="sk-title"><h3><PawPrint size={19}/>Снятие шкур</h3><span>Весь пак · навык {fullSkill(s)}</span>
+   <ShareSkin base={base} focus={skinSelection&&(!id||hideId)?skinSelection+'~'+f.slug:skinPath({...skinDefaults,level:-1,hideId:id},'',f.slug)} place/>
+  </div>
   <div className="sk-plan">
    <strong><Users size={16}/>Проба · {s.first} {article(s.first)} <ChevronRight size={14}/>до {s.group} за сбор</strong>
    <p>{s.tactic}</p>
+   {!s.route&&<p className="sk-fine">Здесь считаем только зверей для снятия шкур. В общей тактике маршрута могут быть и другие противники.</p>}
    <div><ShieldAlert size={16}/><span>{s.risk}</span></div>
   </div>
   <div className="sk-targets">

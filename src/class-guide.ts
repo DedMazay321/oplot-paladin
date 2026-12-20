@@ -2,6 +2,7 @@ import type {Data} from './game'
 import type {LogProfile} from './run-data'
 import {builds} from './run-data'
 import {farmBySlug,logName} from './farm-data'
+import {readSkinPath,skinPath} from './skinning'
 import {classBuilds} from './class-builds'
 import {classKits} from './class-kits'
 import {withRaid} from './raid-data'
@@ -28,7 +29,8 @@ export function publicPath(hash:string){
  if(area==='alchemy')return key&&/^\d+$/.test(key)?'alchemy/'+key:'alchemy'
  if(area==='farm'||area==='route'||area==='journal'){
   const view=area==='journal'?'journal':'farm'
-  const focus=key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining','skinning'].includes(key))?key:''
+  const skin=key&&area==='farm'?readSkinPath(key):undefined
+  const focus=skin?skinPath(skin.choice,skin.media,skin.place):key&&(farmBySlug(key)||area==='farm'&&['fresh','video','shorts','packs','herbs','mining'].includes(key))?key:''
   return classLink('paladin',bios.paladin.start,view,focus).slice(1)
  }
  return 'classes'

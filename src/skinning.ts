@@ -31,6 +31,29 @@ export const skinRewards=(s:SkinPlace)=>[...new Set(s.mobs.flatMap(m=>m.base).co
 export const skinHas=(m:SkinMob,id:number)=>!id||m.base.includes(id)||m.extra.includes(id)
 export const skinDefaults={hideId:0,bigOnly:false,wholePack:false,ground:-1,bySkill:false}
 export type SkinChoice=typeof skinDefaults&{ignoreSkill:boolean}
+// Share only catalogue filters. Never serialize search text, counters, skill, journal or character data.
+type SkinSelection=Pick<SkinChoice,'bigOnly'|'hideId'|'ground'>&{level:number}
+const difficulties=['easy','medium','hard']
+export function skinPath(x:SkinSelection,media='',slug=''){
+ const words=['skinning']
+ if(x.bigOnly)words.push('packs')
+ if(x.hideId&&Object.prototype.hasOwnProperty.call(skinNames,x.hideId))words.push(String(x.hideId))
+ if(x.ground===1)words.push('world')
+ if(x.ground===0)words.push('dungeon')
+ if(difficulties[x.level])words.push(difficulties[x.level])
+ if(media==='video'||media==='shorts')words.push(media)
+ return words.join('-')+(slug&&Object.prototype.hasOwnProperty.call(skinFor,slug)?'~'+slug:'')
+}
+export function readSkinPath(focus:string){
+ const [prefix,slug]=focus.split('~')
+ const [name,...parts]=prefix.split('-')
+ if(name!=='skinning')return
+ const hideId=Number(parts.find(v=>/^\d+$/.test(v)&&Object.prototype.hasOwnProperty.call(skinNames,v))||0)
+ const media=parts.includes('shorts')?'shorts' as const:parts.includes('video')?'video' as const:'' as const
+ const choice={hideId,bigOnly:parts.includes('packs'),ground:parts.includes('world')?1:parts.includes('dungeon')?0:-1,level:difficulties.findIndex(k=>parts.includes(k))}
+ const place=Object.prototype.hasOwnProperty.call(skinFor,slug)?slug:''
+ return {choice,media,place}
+}
 const clean=(s:string)=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,'')
 export const skinPreferred=(s:SkinPlace,id:number,q='')=>{
  if(id)return id

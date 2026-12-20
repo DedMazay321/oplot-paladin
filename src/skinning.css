@@ -20,7 +20,10 @@
 .sk-hint b{color:#96ddb2}
 .sk-hint label{cursor:pointer}
 .sk-hint input{width:16px;height:16px;accent-color:var(--accent);margin:0}
-.sk-hint button{margin-left:auto}
+.sk-hint .sk-share{margin-left:auto}
+.sk-share{white-space:nowrap;min-height:32px;gap:6px;color:var(--accent);font-size:.865rem}
+.sk-title .sk-share{margin-left:auto}
+.sk-plan .sk-fine{color:#bdcadd;font-size:.86rem}
 .sk-explain summary,.sk-count>summary,.sk-ah summary{cursor:pointer;color:var(--accent);width:fit-content;font-weight:560}
 .sk-explain p{margin:8px 0 0;max-width:95ch}
 .sk-count{border-top:1px solid #334052;padding-top:12px}
