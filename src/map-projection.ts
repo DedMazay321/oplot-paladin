@@ -5,6 +5,32 @@ export const whole:Camera={x:50,y:50,zoom:1}
 export const maxMapZoom=(t:Trail)=>t.local?32:t.world&&t.stops.length===2?16:8
 export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 
+type Pixel={x:number,y:number}
+// Keep the line, map references and in-game waypoints fixed. Only labels move.
+function spaceLabels(raw:Pixel[],w:number,h:number){
+ const result=raw.map(p=>({...p}))
+ const inside=(p:Pixel)=>p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h
+ const safe=result.filter(inside)
+ const move=(p:Pixel,x:number,y:number)=>{
+  p.x=clamp(p.x+x,18,w-18)
+  p.y=clamp(p.y+y,18,h-18)
+ }
+ // Separate pairs equally, so the order of neighbours is easy to follow.
+ for(let round=0;round<32;round++){
+  let changed=false
+  for(let i=1;i<safe.length;i++)for(let j=0;j<i;j++){
+   const a=safe[i],b=safe[j],dx=a.x-b.x,dy=a.y-b.y,len=Math.hypot(dx,dy)
+   if(len>=31.9)continue
+   const gap=(32-len)/2,ax=len?dx/len:1,ay=len?dy/len:0
+   move(a,ax*gap,ay*gap)
+   move(b,-ax*gap,-ay*gap)
+   changed=true
+  }
+  if(!changed)break
+ }
+ return result
+}
+
 // Project the native map without stretching it. Markers stay the same size
 // when panning or zooming so a point remains selectable at either scale.
 export function project(t:Trail,width:number,height:number,view:Camera|null,extra:[number,number][]=[]){
@@ -54,7 +80,13 @@ export function project(t:Trail,width:number,height:number,view:Camera|null,extr
   }
   return []
  })
- return {w,h,left,top,x,y,zoom,line,vertices,arrows,pins:t.stops.map(s=>xy(s.at))}
+ const anchors=t.stops.map(s=>xy(s.at))
+ const pins=spaceLabels(anchors,width,height)
+ const leaders=pins.flatMap((p,i)=>{
+  const at=anchors[i]
+  return Math.hypot(p.x-at.x,p.y-at.y)>2?[{p,at,i}]:[]
+ })
+ return {w,h,left,top,x,y,zoom,line,vertices,arrows,pins,leaders,anchors}
 }
 
 // Keep the active Russian place name clear of the route, including on the

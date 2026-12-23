@@ -1,3 +1,4 @@
+import {recentRoutes} from './farm-update'
 import {additions,moreChapters} from './farm-expansion'
 import {gatherClips} from './gather-data'
 import {skinClips} from './skin-data'
@@ -14,9 +15,9 @@ const sm=(at:number,topic:string)=>clip('yJ69DtNVafg',at,'Jampanos',topic)
 export const clips:Partial<Record<string,Clip[]>>={
  uldaman:[clip('ZjUFAtZ5m9Y',0,'World of Chigurh','Паладин · боссы Ульдамана')],
  terrace:[
-  clip('eVBKEs2grho',16,'Morphus TV','Путь к ящерам'),
+  clip('eVBKEs2grho',16,'Morphus TV','Путь к ящерам до правки'),
   clip('eVBKEs2grho',397,'Morphus TV','Отдельный бой со стражем'),
-  clip('259PI9Fu4Y8',0,'Ashenwave','Маг · сбор 50 целей')
+  clip('259PI9Fu4Y8',0,'Ashenwave','Архив · 50 целей до появления ядовитых стрел')
  ],
  stockade:[
   clip('5iZUquDZoeg',218,'Riyani','Полный заход за танка'),
@@ -144,6 +145,9 @@ for(const [slug,list] of Object.entries(moreChapters))clips[slug]=[...clips[slug
 for(const r of additions)if(r.clips.length)clips[r.place.slug]=r.clips
 for(const [slug,list] of Object.entries(gatherClips))clips[slug]=[...clips[slug]??[],...list]
 for(const [slug,list] of Object.entries(skinClips))clips[slug]=[...clips[slug]??[],...list]
+clips.armory=[{...clip('1AQSw4LvxWg',0,'Whiter','Паладин · всё крыло · защита от обезоруживания'),short:true},...clips.armory||[],clip('yJ69DtNVafg',1057,'Jampanos','Сундук и оружейный ящик на выходе')]
+clips.maraudon=[clip('pp9Vi1p-Nmo',322,'d4_m4nu','Травничество · старт от скипетра'),clip('pp9Vi1p-Nmo',622,'d4_m4nu','Гриб на верхнем уступе'),clip('pp9Vi1p-Nmo',871,'d4_m4nu','Проверка у принцессы'),clip('pp9Vi1p-Nmo',958,'d4_m4nu','Трава у скалы и у воды'),clip('pp9Vi1p-Nmo',1682,'d4_m4nu','Улов за два захода'),...clips.maraudon||[]]
+for(const r of recentRoutes)if(r.clips.length)clips[r.place.slug]=r.clips
 export const videoOrder=Object.keys(clips)
 
 // Размер относится к одному бою за паладина. Стартовая проба и маршрут для тренировки указаны отдельно.
@@ -157,7 +161,7 @@ export const largePulls:Partial<Record<string,Pull>>={
  armory:{
   level:2,size:'Всё крыло до Ирода',short:'Собери залы и спрячься в дверном проёме под знаменем.',
   route:'От входа пройди двор и залы до дальнего коридора. Встань за косяк под красным знаменем, чтобы маги подошли вплотную. Не заходи к Ироду.',
-  caution:'Сначала проверь двор и один зал. Для полного крыла нужны запас прочности щита и стабильное лечение. Не беги за отступающими врагами.'
+  caution:'Сначала проверь двор и один зал. Для полного крыла проверь защиту от обезоруживания, прочность щита и лечение. Не беги за отступающими врагами.'
  },
  cathedral:{
   level:2,size:'Весь внешний двор',short:'Обойди фонтан с двух сторон и сведи магов под аркой.',
@@ -274,11 +278,6 @@ export const largePulls:Partial<Record<string,Pull>>={
   route:'Цепляй троллей ближнего боя вдоль наружной стены. Обойди угол развалин, чтобы притянуть дальних. Знахаря убей первым. Не объединяй внутренний двор с наружным, пока не проверишь входящий урон.',
   caution:'Маршрут проходили группой. Если за стеной два заклинателя, разбей сбор на части.'
  },
- terrace:{
-  level:2,size:'50 у мага · риск',short:'В ролике маг собирает 50 целей. Сначала проверь одну стаю у пруда.',
-  route:'Для пробы возьми одну небольшую группу ящеров, держись подальше от крупных динозавров. Не пытайся повторить сбор мага под щитом. При накоплении кровотечений откажись от объединения стай.',
-  caution:'Кровотечения складываются, а титанозавр вызывает страх. Большой сбор на паладине здесь не подтверждён.'
- },
  farholde:{
   level:2,size:'Разведчики · риск',short:'Сначала проверь двух разведчиков на краю лагеря без жреца.',
   route:'Сначала проверь двух разведчиков в стороне от жрецов. Если оглушения идут подряд, не наращивай пак. Для больших сборов в такой ситуации лучше выбрать Лабиринты Иглошкурых.',
@@ -291,4 +290,5 @@ export const largePulls:Partial<Record<string,Pull>>={
  }
 }
 for(const r of additions)if(r.pull)largePulls[r.place.slug]=r.pull
+for(const r of recentRoutes)if(r.pull)largePulls[r.place.slug]=r.pull
 export const pullOrder=Object.keys(largePulls)

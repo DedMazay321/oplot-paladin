@@ -1,3 +1,4 @@
+import {combatRates,combatObservations} from './market-rates'
 import {useEffect,useState} from 'react'
 import {Check,Copy,Crosshair,ExternalLink,Fish,Pickaxe} from 'lucide-react'
 import {material,type Place} from './farm-data'
@@ -16,7 +17,7 @@ function pick(list:FarmMob[],query:string){
 }
 function Gathering({f}:{f:Place}){
  const ore=f.slug==='iron',Sign=ore?Pickaxe:Fish
- return <span className="farm-gather"><Sign size={17}/>{ore?'Ищи залежи железа':'Ищи косяки рыб'} · мобы не нужны</span>
+ return <span className="farm-gather"><Sign size={17}/>{ore?'Ищи залежи железа':f.slug==='fish-azshara'?'Ищи скопления воды':f.slug==='fish-hyjal'?'Лови в озере':f.slug==='fish-tanaris'?'Лови в море':'Ищи косяки рыб'} · мобы не нужны</span>
 }
 export function MobPreview({f,q}:{f:Place,q:string}){
  const list=farmMobs(f.slug)
@@ -73,13 +74,24 @@ function estimate(camp:Camp){
  const amount=goldPerHundred(camp)
  return amount===null?null:'≈ '+amount.toLocaleString('ru-RU',{maximumFractionDigits:1})+' з. за 100 мобов'
 }
+function LootNote({f}:{f:Place}){
+ const sample=combatObservations[f.slug],rate=combatRates[f.slug]
+ if(sample&&rate?.items?.length){
+  const count=rate.runs?rate.pace/rate.runs:100
+  const fmt=(n:number)=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
+  const cash=rate.items.filter(([id])=>sample.goods.includes(id)).map(([id,yield100])=>material[id]+' × '+fmt(yield100*count/100))
+  return <p>Ориентир {rate.runs?'за заход ('+count+' целей)':'на 100 целей'} — {cash.join(', ')}. Размер выборки — {fmt(sample.kills)}. {rate.vendorBoss?'Продажа вещей с боссов учтена в расчёте за час отдельно.':''}</p>
+ }
+ if(rate?.note)return <p>{rate.note}</p>
+ return <p>Запусти таймер и запиши выручку, чтобы сравнить её с расчётом за час.</p>
+}
 function FarmValue({f,shared}:{f:Place,shared:boolean}){
  const camp=camps[f.slug]
  if(!camp)return null
  const vendor=f.slug==='sorrow'?'монеты и продажа всей добычи торговцу':'только монеты и серые вещи'
  return <div className="farm-value">
   <div><strong>{shared?'Ценность добычи':<>Первая группа · {packLabel(camp)}</>}</strong>{camp.source&&<a href={camp.source} className="link" target="_blank" rel="noopener">Как оценивали <ExternalLink size={13}/></a>}</div>
-  {camp.source?<p><b>{estimate(camp)}</b> · {vendor}. Оценка по данным классической версии до вычета расходов.{f.slug==='sorrow'&&' По тем же данным, на холме 50 точек появления нежити. Мобы возвращаются примерно через 5 минут.'}</p>:<p>Для этого места нет надёжной оценки за 100 мобов. Запусти таймер, чтобы сравнить доход со своими заходами.</p>}
+  {camp.source?<p><b>{estimate(camp)}</b> · {vendor}. Оценка по данным классической версии до вычета расходов.{f.slug==='sorrow'&&' По тем же данным, на холме 50 точек появления нежити. Мобы возвращаются примерно через 5 минут.'}</p>:<LootNote f={f}/>}
   {camp.ah.length>0&&<div><span>Цены Орды · Европа PvP</span>{camp.ah.map(id=><a key={id} href={'https://foreverah.com/ru/eu/pvp-horde/item/'+id} target="_blank" rel="noopener">{material[id]} <ExternalLink size={12}/></a>)}</div>}
  </div>
 }

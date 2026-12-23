@@ -231,3 +231,28 @@
 .source-note svg{vertical-align:middle}
 .source-note+footer{margin-top:.7rem}
 @media(max-width:725px){.source-note>div{grid-template-columns:1fr;padding:14px;gap:14px}.source-note time{margin-left:4px}}
+
+.mp-finds{container-type:inline-size}
+.mp-finds>p{margin:0 0 8px;line-height:1.55}
+.mp-finds ul{list-style:none;padding:0;margin:0}
+.mp-finds li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid #2d4056}
+.mp-finds img{border-radius:5px;border:1px solid #547da3}
+.mp-finds a{display:block;color:#89c7ff;overflow-wrap:anywhere;line-height:1.42;font-weight:600;text-decoration:none}
+.mp-finds li a+a,.mp-finds small{display:block;color:#b1c2d7;font-weight:400;font-size:.8rem;margin-top:3px}
+.mp-finds .mp-find-value{text-align:right;color:#ffd276;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mp-finds a:hover,.mp-finds a:focus-visible{text-decoration:underline}
+@container(max-width:410px){
+ .mp-finds li{grid-template-columns:34px minmax(0,1fr)}
+ .mp-finds .mp-find-value{grid-column:2;text-align:left;white-space:normal}
+ .mp-finds .mp-find-value small{display:inline-block;margin:0 0 0 7px}
+}
+
+.mp-bonus>p{margin:0 0 11px;line-height:1.55}
+.mp-bonus a{color:#8ac8ff;text-decoration:underline;text-underline-offset:3px}
+.mp-bonus b{color:#ffd276}
+.mp-bonus summary svg{flex-shrink:0}
+.mp-forage label{display:grid;grid-template-columns:28px 1fr 62px;align-items:center;gap:9px;margin:9px 0}
+.mp-forage img{border-radius:4px}
+.mp-forage small{display:block;color:#aabed8;font-size:.81rem}
+.mp-forage input{min-width:0;width:100%;border-radius:6px;border:1px solid #405977;background:#0e1723;color:#f7ecd5;font-size:1rem;text-align:center;padding:8px 4px;box-sizing:border-box}
+.mp-forage input:focus-visible{outline:2px solid #f3bf66}

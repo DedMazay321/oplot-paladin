@@ -3,6 +3,7 @@
 import type {SkinPlace} from './skinning'
 import type {Clip} from './farm-videos'
 export const skinNames:Record<number,string>={
+ 15417:"Кожа девизавра",
  "249427": "Нетронутая кожа",
  "249429": "Нетронутая чешуя",
  "783": "Легкая шкура",
@@ -36,6 +37,7 @@ export const skinNames:Record<number,string>={
  "249428": "Нетронутая шкура"
 }
 export const skinClips:Record<string,Clip[]>={
+ "skin-devil":[{"id":"uTxhRnFpl6g","topic":"Девизавры в кратере Ун’Горо","at":0,"author":"Recoil Mojo"}],
  "skin-stonelash": [
   {
    "id": "HCzOIF065pk",
@@ -69,7 +71,7 @@ export const skinClips:Record<string,Clip[]>={
   }
  ]
 }
-export const skinPriority:string[]=["skin-mistvale","skin-gorillas","shardtooth","skin-feralscar","skin-ragescar","hyjal","skin-sunscale","caveyeti","revantusk","skin-cinder","wailing","yeti","mastiffs","ravasaur","silvermane","sunken","skin-thunder","skin-boars"]
+export const skinPriority:string[]=["skin-summit","skin-devil","skin-mistvale","skin-gorillas","shardtooth","skin-feralscar","skin-ragescar","hyjal","skin-sunscale","caveyeti","revantusk","skin-cinder","wailing","yeti","mastiffs","ravasaur","silvermane","sunken","skin-thunder","skin-boars"]
 export const skinAreas:SkinPlace[]=[
  {
   slug:"skin-boars",
@@ -571,7 +573,7 @@ export const skinAreas:SkinPlace[]=[
   tactic:"Сначала проверь северную полосу. Если её уже зачистили, смещайся к клешневикам на юге. С обоих видов можно добыть толстую чешую скорпида.",
   risk:"Большинство камнехвостых скорпидов 54–55-го уровня. Возьми навык от 270, для всего пака — 275. Проверь урон от яда на двух целях. Патрули у улья для этого маршрута не нужны.",
   mobs:[
-   {"id":11735,"name":"Камнехвостый скорпид","lo":53,"hi":55,"base":[8170,4304],"extra":[15408,8169,249429],"source":"https://everlookdb.com/ru/npc/11735/stonelash-scorpid","report":"https://foreverdb.net/npc/11735-stonelash-scorpid","step":[1,0],"pages":[[1,[[31.8,28.3],[36,28.1],[34.5,26.7],[33.1,29.3],[33.9,31.5],[34.4,28.7],[36.8,27.3],[31.5,29],[33.5,30.5],[35.5,28.5]]]]},
+   {"id":11735,"name":"Камнехвостый скорпид","lo":54,"hi":55,"base":[8170,4304],"extra":[15408,8169,249429],"source":"https://everlookdb.com/ru/npc/11735/stonelash-scorpid","report":"https://foreverdb.net/npc/11735-stonelash-scorpid","step":[1,0],"pages":[[1,[[31.8,28.3],[36,28.1],[34.5,26.7],[33.1,29.3],[33.9,31.5],[34.4,28.7],[36.8,27.3],[31.5,29],[33.5,30.5],[35.5,28.5]]]]},
    {"id":11736,"name":"Камнехвостый клешневик","lo":56,"hi":56,"base":[8170,4304],"extra":[15408,8169,249429],"source":"https://everlookdb.com/ru/npc/11736/stonelash-pincer","report":"https://foreverdb.net/npc/11736-stonelash-pincer","step":[1,4],"pages":[[1,[[32.5,42.5],[30.5,28.9],[33.3,39.8],[32.4,33.2],[32.9,41.4],[33.2,39.2],[33.9,34.3],[31.1,28.7],[32.9,35.3],[31,36.6],[32.3,36.1],[34.6,35.8],[31.4,34.4]]]]},
   ],
   more:["Чешуя скорпидов","https://www.icy-veins.com/wow-forever/skinning-guide"]
@@ -730,7 +732,7 @@ export const skinAreas:SkinPlace[]=[
   first:3,
   group:4,
   mobs:[
-   {"id":9318,"name":"Пламезавр","lo":47,"hi":49,"base":[4304,8170],"extra":[8169,249428],"source":"https://everlookdb.com/ru/npc/9318/incendosaur","report":"https://foreverdb.net/npc/9318-incendosaur","step":[1,1],"pages":[[1,[[49.5,23.4],[50.1,32.7],[48.5,26.5],[50.4,26],[51.2,29.2],[49.9,39],[51.2,33.7],[51.6,37.4]]]]},
+   {"id":9318,"name":"Пламезавр","lo":47,"hi":49,"base":[4304,8170],"extra":[8169,249428],"skinLog":[4304,8170],"source":"https://everlookdb.com/ru/npc/9318/incendosaur","report":"https://foreverdb.net/npc/9318-incendosaur","step":[1,1],"pages":[[1,[[49.5,23.4],[50.1,32.7],[48.5,26.5],[50.4,26],[51.2,29.2],[49.9,39],[51.2,33.7],[51.6,37.4]]]]},
   ]
  },
  {
@@ -887,4 +889,6 @@ export const skinAreas:SkinPlace[]=[
    {"id":8095,"name":"Сул’литуз-пескорыск","lo":45,"hi":47,"base":[4304,8170],"extra":[8169,249428],"elite":true,"source":"https://everlookdb.com/ru/npc/8095/sullithuz-sandcrawler","report":"https://foreverdb.net/npc/8095-sullithuz-sandcrawler","step":[1,1],"pages":[[1,[[63,71.1],[65.5,55.2],[70.5,63.5],[81,39.2],[82.4,71.1],[83.9,66.2],[84.5,25.7],[85,45.3],[85.1,57.6],[85.5,48.8],[86.6,54],[87.1,21.3],[90.6,53.1]]]]},
   ]
  },
+ {"slug":"skin-devil","route":{"id":207,"name":"Девизавры Ун’Горо","map":1449,"zone":"Кратер Ун’Горо","level":2,"way":[{"name":"Укрытие Маршалла","at":[44.1,7.2],"tip":"Начни у Таратора, спустись в кратер и поверни на запад. Для всех трёх видов нужен навык снятия шкур 280.","via":[]},{"name":"Северо-западная тропа","at":[36,19],"tip":"Проверь, нет ли элитного патруля рядом с тропой.","via":[]}],"stops":[{"name":"Западный склон","at":[35,30],"tip":"С холма проверь южную кромку. Если цель рядом, отведи её от других зверей.","via":[]},{"name":"Кромка джунглей","at":[33,42],"tip":"Смотри под ноги и по сторонам. Круг идёт через районы патрулей.","via":[]},{"name":"Западнее вулкана","at":[40,60],"tip":"Не заходи на вулкан. Дождись, пока патруль выйдет на чистое место.","via":[]},{"name":"Южный поворот","at":[47,72],"tip":"Посмотри на юго-восток. Сразу обыщи тушу и сними шкуру.","via":[]},{"name":"Восточная дуга","at":[64,59],"tip":"Не задевай группы равазавров. Если место занято, двигайся на север.","via":[]},{"name":"Восточный склон","at":[74,43],"tip":"Оглянись вдоль стены кратера. Не трогай Короля Моша.","via":[]},{"name":"Северные джунгли","at":[67,30],"tip":"По северной части вернись к западу в обход вулкана.","via":[]}],"returnPath":[[56,23],[42,23],[35,30]],"service":["ravasaur",0,"Двигайся к северу, затем в Укрытие Маршалла к Таратору."]},"tactic":"Высматривай патруль, отделяй одного элитного девизавра от соседей. Сначала обыщи тушу. Дальше нужен нож для снятия шкур.","risk":"Смешивать несколько элитных целей опасно. Короля Моша пропускай. Метки указывают, где видели зверей, время появления непредсказуемо.","first":1,"group":1,"mobs":[{"id":6498,"name":"Девизавр","lo":54,"hi":55,"base":[15417],"extra":[],"elite":true,"source":"https://everlookdb.com/ru/npc/6498/devilsaur","report":"https://wowgoldscout.com/mob/6498","step":[1,0],"pages":[[1,[[31.2,36.4],[34.6,22.4],[57.3,23.7],[60,74]]]],"skinLog":[15417]},{"id":6499,"name":"Железношкурый девизавр","lo":54,"hi":56,"base":[15417],"extra":[],"elite":true,"source":"https://everlookdb.com/ru/npc/6499/ironhide-devilsaur","report":"https://wowgoldscout.com/mob/6499","step":[1,4],"pages":[[1,[[57.3,61.7],[73.5,36]]]],"skinLog":[15417]},{"id":6500,"name":"Тиранодевизавр","lo":54,"hi":55,"base":[15417],"extra":[],"elite":true,"source":"https://everlookdb.com/ru/npc/6500/tyrant-devilsaur","report":"https://wowgoldscout.com/mob/6500","step":[1,2],"pages":[[1,[[74.2,33],[50.1,60.7],[38,51]]]],"skinLog":[15417]}],"more":["Кожа девизавра · статистика","https://wowgoldscout.com/item/15417"]},
+ {"slug":"skin-summit","route":{"id":208,"name":"Сквернокожа у Вершины Вечности","map":2482,"zone":"Гора Хиджал","level":1,"way":[{"name":"Восточная стоянка","at":[68.9,47.4],"tip":"Проверь сумки у Торона и езжай на восток. Нужен навык 295 для зверей 59-го уровня.","via":[]},{"name":"К восточной тропе","at":[69.7,47.5],"tip":"Выйди из лагеря, не сворачивая к северному озеру.","via":[]}],"stops":[{"name":"За стоянкой","at":[70.5,47.5],"tip":"Начни с одиночного горного шквалолаза. Не трогай элитных патрульных.","via":[]},{"name":"Южная тропа","at":[72.5,50],"tip":"Проверь второго шквалолаза и химерка. Держи место для отступления.","via":[]},{"name":"Перед озером","at":[75.5,45],"tip":"Поднимись по тропе и проверь небольшое скопление. Начни с одного зверя.","via":[]},{"name":"Кромка у воды","at":[79,45],"tip":"Собери подходящих зверей, сними шкуры и проверь свободное место.","via":[]},{"name":"Восточный берег","at":[79.5,38.5],"tip":"Скалы обходи по суше. Если проход закрыт, вернись к предыдущей точке.","via":[]},{"name":"Западный берег","at":[72.5,39.5],"tip":"Сделай крюк только при свободном проходе. Ищи химерка и ночного саблезуба.","via":[]},{"name":"Юг от озера","at":[72,42],"tip":"Закончи на саблезубах, по тропе вернись к Торону.","via":[]}],"service":["hyjal",1,"Вернись к восточной стоянке с юга. Если Торон не у метки, проверь 68,9 · 48,4."]},"tactic":"Основная цель — горные шквалолазы. Собирай по одному или два. По пути к озеру проверь химерков и саблезубов.","risk":"Элитных противников обходи. Скверношкура и нетронутая шкура редки. Если участок у озера занят, ограничься южными точками.","first":1,"group":2,"mobs":[{"id":249491,"name":"Горный шквалолаз","lo":58,"hi":59,"base":[248825,8170],"extra":[8171,248824],"elite":false,"source":"https://everlookdb.com/ru/npc/249491/mountain-squallclimber","report":"https://wowgoldscout.com/mob/249491","step":[1,0],"pages":[[1,[[70.5,47.5],[71,47.5],[71,48],[72.5,50],[75.5,45],[76,45.5],[76.5,45],[77,47.5],[79,45],[79.5,38.5],[82.5,43.5]]]],"skinLog":[248825,8170,8171,248824]},{"id":249490,"name":"Дикохрипый химерок","lo":58,"hi":59,"base":[248825,8170],"extra":[8171,248824,249428],"elite":false,"source":"https://everlookdb.com/ru/npc/249490/wildbreath-chimaerok","report":"https://wowgoldscout.com/mob/249490","step":[1,1],"pages":[[1,[[70,47.5],[72.5,39.5],[72.5,50.5],[81,43.5],[81,44.5]]]],"skinLog":[248825,8170,8171,248824,249428]},{"id":249493,"name":"Ночной саблезуб-страж","lo":57,"hi":59,"base":[8170,248825],"extra":[8171,248824,249428],"elite":false,"source":"https://everlookdb.com/ru/npc/249493/nightsaber-guardian","report":"https://wowgoldscout.com/mob/249493","step":[1,5],"pages":[[1,[[72,42],[72.5,39.5]]]],"skinLog":[8170,248825,8171,248824,249428]}],"more":["Снятие сквернокожи","https://foreverbase.org/ru/db/item/248825/"]}
 ]

@@ -32,6 +32,9 @@ function Details({row:r,index,update}:{row:StockItem,index:number,update:Props['
  const batches=recipe?Math.ceil(Math.max(1,r.missing)/recipe.amount):0
  return <div className="alc-details">
   <p>{r.use}</p>
+  {r.id===12217&&<p><a className="link" target="_blank" rel="noopener" href="https://github.com/wowsims/forever/pull/1774">Изменения расчёта WoWSims</a> также затронули масло Тьмы и масло льда.</p>}
+  {r.id===250336&&<p>Выбери один вариант восстановления. Этот эликсир пересекается с эликсирами крови волшебника и тролля.</p>}
+  {r.id===250341&&<p>Эликсир можно сочетать с «Благословением мудрости». Пока действует благословение, колодец маны в лагере не даёт дополнительного восстановления. После окончания благословения эффект колодца возвращается.</p>}
   {r.kind==='Еда'&&r.id!==12217&&<p>Для бонуса ешь сидя не меньше 10 секунд.</p>}
   {r.kind==='Зелья'&&r.id!==8956&&<p>Общее время восстановления зелий — 2 мин.</p>}
   {r.kind==='Настои'&&<p>Действует только один настой. Эффект сохраняется после смерти.</p>}
@@ -51,6 +54,7 @@ function Details({row:r,index,update}:{row:StockItem,index:number,update:Props['
    {recipe.estimate&&<small>Требуемый навык указан ориентировочно.</small>}
    {recipe.station==='рядом с железной печью'&&<p>Для блюда достаточно навыка 275. Чтобы установить <a className="link" target="_blank" rel="noopener" href="https://www.wow-professions.com/forever/iron-oven">железную печь</a>, нужен навык 300. Можно пользоваться чужой печью. Установленная печь работает 15 минут. Рецепт блюда можно передавать и покупать на аукционе.</p>}
    {[250335,250341,250336].includes(r.id)&&<p>За Орду рецепт продаёт <a className="link" target="_blank" rel="noopener" href="https://foreverbase.org/ru/db/npc/248196/">аптекарь Дюрель</a> в Степях, к западу от Перекрёстка, 49,9 · 29,5. Нужно {r.id===250336?'уважение и 180':'дружелюбие и 120'} торговых обязательств.</p>}
+   {(r.id===13933||r.id===13935)&&<p>Рецепт Орды продаёт <a className="link" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/ru/npc=8145">Шиендра Высокая Трава</a> в Фераласе, 74,4 / 42,8. Для готовки нужна железная печь.</p>}
    {r.id===241650&&<p>В рецепте указан навык 250. Для обучения у аптекаря Ренферрела подготовь 270 и выполни задание <a className="link" href="https://www.wowhead.com/forever/ru/quest=91920" target="_blank" rel="noopener">«Дикие глаза»</a>. Гробница в Серебряном бору, 42,9 · 40,9.</p>}
    {r.id===13446&&<p>На горе Хиджал пройди задание <a className="link" target="_blank" rel="noopener" href="https://everlookdb.com/ru/item/255729/manual-major-healing-potion">«Отдых без боли»</a>. Начало для Орды у 12,9 · 52,9.</p>}
    <div className="alc-parts">{r.missing?'На недостающие '+r.missing+' шт.':'На одно изготовление'}{batches>1?' · Изготовлений — '+batches:''}</div>
@@ -191,6 +195,8 @@ export function Alchemy({d,update,focus}:Props&{focus:string}){
      <p>Галочка заполняет запас до цели. Снятие галочки обнуляет остаток. Для точного количества введи число или нажми «−» и «+».</p>
      <p>Нажми на название, чтобы открыть рецепт и изменить количество на час. Запас общий для всех наборов, цели сохраняются отдельно.</p>
      {planned.some(r=>r.id===20004||r.id===20007)&&<p className="alc-risk">В наборе есть эликсир племени Зандалар. Доступность рецепта в текущей фазе не подтверждена. Проверь замену в карточке.</p>}
+     {planned.filter(r=>[250341,250336,20007].includes(r.id)).length>1&&<p className="alc-risk">Оставь один эликсир на восстановление маны. Бонусы не складываются.</p>}
+     {planned.filter(r=>[13452,9187].includes(r.id)).length>1&&<p className="alc-risk">Ловкость от эликсира мангуста и сильного эликсира ловкости не складывается. Выбери один из них.</p>}
      {planned.filter(r=>r.kind==='Настои').length>1&&<p className="alc-risk">В наборе несколько настоев. Одновременно действует только один.</p>}
      {planned.filter(r=>r.kind==='Еда'&&r.id!==12217).length>1&&<p className="alc-risk">В наборе несколько блюд. Выбери один бонус сытости перед боем.</p>}
      {modified&&<details><summary>Вернуть исходный набор</summary>

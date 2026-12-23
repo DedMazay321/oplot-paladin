@@ -1,3 +1,4 @@
+import {recentRoutes,recentBySlug} from './farm-update'
 import {additions} from './farm-expansion'
 import {gatheredPlaces,gatherTrails} from './gather-data'
 import {skinPlaces,skinTrails} from './skinning'
@@ -79,4 +80,5 @@ export const screenshots:Record<string,{caption:string,focus:number,source:strin
 for(const {place,shot} of additions)screenshots[place.slug]=shot
 for(const f of gatheredPlaces)screenshots[f.slug]={caption:'Карта зоны · '+f.zone,focus:Number(f.pin.split(' ')[1]),source:gatherTrails[f.slug].source,credit:'База карт ВоВ Форевер'}
 for(const f of skinPlaces)screenshots[f.slug]={caption:'Карта мест обитания · '+f.zone,focus:Number(f.pin.split(' ')[1]),source:skinTrails[f.slug][1].source,credit:'База карт ВоВ Форевер'}
-export const shotPath=(slug:string)=>skinTrails[slug]?'./maps/'+skinTrails[slug][1].image:gatherTrails[slug]?'./maps/'+gatherTrails[slug].image:'./locations/'+slug+'.jpg'
+for(const {place:f,map} of recentRoutes)screenshots[f.slug]={caption:'Карта зоны · '+f.zone,focus:Number(f.pin.split(' ')[1]),source:'https://forevercraft.ru/maps/?map='+map,credit:'База карт ВоВ Форевер'}
+export const shotPath=(slug:string)=>recentBySlug[slug]?'./maps/'+recentBySlug[slug]!.map+'.webp':skinTrails[slug]?'./maps/'+skinTrails[slug][1].image:gatherTrails[slug]?'./maps/'+gatherTrails[slug].image:'./locations/'+slug+'.jpg'

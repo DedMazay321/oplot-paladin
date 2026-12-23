@@ -30,22 +30,39 @@ export function withPresets(hero:Hero,kit:ClassKit){
 }
 // Preserve the previous IDs so recorded runs keep their original talent splits.
 // New entries have stable IDs within the class, even when two splits have identical totals.
+// Run records store numeric profile IDs. Reserve old entries on preset changes.
+const retired: Partial<Record<Hero,{id:number,label:string,replace?:boolean}>>={
+ warlock:{id:5,label:'Колдовство · Власть над Тенями · 31/0/20'},
+ mage:{id:12,label:'Лёд · критические удары · 12/5/34',replace:true},
+ warrior:{id:8,label:'Защита · Танк · угроза · 3/16/32',replace:true},
+}
+function logIndex(hero:Hero,index:number,normalCount:number){
+ const item=retired[hero]
+ if(!item||index<item.id)return index
+ if(!item.replace)return index+1
+ return index===item.id?normalCount:index
+}
 export function profileLabels(hero:Hero,initial?:string[]){
  const all=classBuilds[hero]
  const out=initial?.slice()||['Не отмечена',...all.map((b,i)=>(profilesFor(hero,b.id).choices.length?'Архив · ':'')+b.name+' · '+pastLabels[hero][i])]
  for(const b of all){
   const choices=profilesFor(hero,b.id).choices
-  for(const c of choices)out.push(b.name+(choices.length>1?' · '+c.label:'')+' · '+simSplit(c.code))
+  for(const c of choices)out.push((choices.length>1||hero==='warlock'&&b.id==='affliction'?(c.label.startsWith(b.name+' · ')?c.label:b.name+' · '+c.label):b.name)+' · '+simSplit(c.code))
  }
  for(const b of all)out.push(b.name+' · Свои таланты')
+ const archive=retired[hero]
+ if(archive){
+  if(archive.replace)out.push(out[archive.id])
+  out.splice(archive.id,archive.replace?1:0,'Архив · '+archive.label)
+ }
  return out
 }
 export function logChoice(hero:Hero,b:ClassBuild,d:Data){
  const all=classBuilds[hero],index=all.findIndex(v=>v.id===b.id),t=classTrees[hero],a=customRanks(d,t,b.id)||earlierRanks(d,t,b.id)?.ranks
  const count=hero==='paladin'?8:all.length+1
  const variants=all.flatMap(v=>profilesFor(hero,v.id).choices)
- if(a&&!sameBuild(a,b.ranks)&&!selectedPreset(hero,b,d))return count+variants.length+index
+ if(a&&!sameBuild(a,b.ranks)&&!selectedPreset(hero,b,d))return logIndex(hero,count+variants.length+index,count+variants.length+all.length)
  if(hero==='paladin'&&b.id==='solo')return 4
  const current=selectedPreset(hero,b,d)
- return current?count+variants.indexOf(current):1+index
+ return current?logIndex(hero,count+variants.indexOf(current),count+variants.length+all.length):1+index
 }

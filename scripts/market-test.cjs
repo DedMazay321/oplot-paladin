@@ -35,6 +35,10 @@ module.exports=async function marketTest(m,gear){
  assert.equal(fromCache('{invalid',at),undefined)
  assert.equal(fromCache(JSON.stringify({...copy,market:{...market,quotes:{}}}),at+100),undefined)
  const quote=q=>({...market,quotes:{4306:q}})
+ const herbs={...market,quotes:{8839:[2935,1000,100],8845:[2378,900,60]}}
+ assert.deepEqual(m.salesTotal([priceLine(8839,10,herbs),priceLine(8845,5,herbs)]),{auction:41240,sell:0,fee:2062,net:39178})
+ assert.deepEqual(m.salesTotal([]),{auction:0,sell:0,fee:0,net:0})
+ assert.equal(m.salesTotal([priceLine(8839,1,{...market,quotes:{}})]).net,vendorPrices[8839])
  assert.equal(priceLine(4306,6,quote([1,100,100])).sell,'shop')
  assert.equal(priceLine(4306,6,quote([99999,2,0])).sell,'shop')
  assert.equal(priceLine(4306,6,quote([99999,1,null])).uncertain,true)
@@ -61,12 +65,12 @@ module.exports=async function marketTest(m,gear){
   assert.equal(changed.profit,profit-42000,key)
   keys.add(key);all.push(e)
  }
- assert.equal(farms.length,204)
+ assert.equal(farms.length,228)
  for(const f of farms)inspect(base(f.slug))
- assert.equal(keys.size,204)
- assert.equal(Object.keys(combatRates).length,143)
- assert.equal(Object.keys(skinRates).length,133)
- assert.equal(Object.keys(skinFor).length,70)
+ assert.equal(keys.size,228)
+ assert.equal(Object.keys(combatRates).length,162)
+ assert.equal(Object.keys(skinRates).length,139)
+ assert.equal(Object.keys(skinFor).length,72)
  for(const [slug,skin] of Object.entries(skinFor)){
   const e=base(slug,{skin:true})
   assert(e.farm.skinned>0&&e.available,slug)
@@ -96,9 +100,9 @@ module.exports=async function marketTest(m,gear){
    assert(q.plants+q.veins<=visits*.67+1e-8,slug)
   }
  }
- assert.equal(keys.size,204+153)
+ assert.equal(keys.size,228+153)
  const atlas=m.incomeAtlas({},market)
- assert.equal(atlas.length,357)
+ assert.equal(atlas.length,381)
  assert.deepEqual(new Set(atlas.map(e=>e.key)),keys)
  for(const e of atlas){
   const link=m.duoLink(e.f.slug,e.choice.ore,e.choice.herbs)

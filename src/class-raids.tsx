@@ -70,7 +70,7 @@ export function RaidInfo({hero,build,id,d,update,slot}:Omit<RaidProps,'rows'>&{i
   {used&&<strong className="negative">Уже отмечена другая награда за голову Ониксии — {classItems[used].name}.</strong>}
   {e.translated&&<small>Рабочий перевод названия. Для поиска используй номер предмета {id}.</small>}
   <div className="rd-links">
-   <Wish id={id} {...{d,update}}/><a className="link" {...external} href={src(boss)}>Таблица добычи<ExternalLink size={13}/></a>
+   <Wish id={id} {...{d,update}}/><a className="link" {...external} href={id===278408||id===278452?"https://www.icy-veins.com/wow-forever/nythus-the-dreambound-boss-guide/":src(boss)}>Таблица добычи<ExternalLink size={13}/></a>
    {token&&<a className="link" {...external} href={tierSource}>Задания Т1<ExternalLink size={13}/></a>}
   </div>
  </div>
@@ -150,6 +150,15 @@ export function RaidList({hero,build,d,update,rows,onOpen}:RaidProps&{onOpen:()=
      {d[hasKey(id)]?<Check size={16} className="success"/>:<ChevronRight size={15}/>}</a>
    })}</div>
   </div>
+  {group<=0&&<details className="rd-bag panel">
+   <summary><img src="./gear/294110.png" width={34} height={34} alt=""/><span>Сумка на 22 ячейки <small>Вершина Хиджала · 20 игроков · один раз</small></span><ChevronDown size={18}/></summary>
+   <div><p>«Мешок многих мелочей» привязывается к персонажу. Чтобы получить его за один рейд, сдавай задания по пути.</p>
+    <ol><li>После Бандалары поговори с прилетевшим вороном. Возьми <a className="link" {...external} href="https://everlookdb.com/ru/quest/93314/the-gods-of-the-summit">«Боги вершины»</a>. Перед Советом Шипов сдай задание у подножия лестницы.</li>
+    <li>Возьми <a className="link" {...external} href="https://everlookdb.com/ru/quest/99600/the-darkness-below">«Тьма в глубинах»</a> до боя с Нифием. После победы сдай задание и возьми <a className="link" {...external} href="https://everlookdb.com/ru/quest/99602/the-wild-king-must-die">«Смерть Дикому Королю»</a>.</li>
+    <li>После Дикого Короля вернись порталом к Нифию и забери сумку. Если сдал задание до исправления и сумку не получил, проверь бюро находок в Пиратской бухте, 28,6 / 74,8.</li></ol>
+    <a className="link" {...external} href="https://www.method.gg/wow-forever/how-to-get-the-big-bauble-bag-in-wow-forever">Путь по рейду <ExternalLink size={13}/></a>
+   </div>
+  </details>}
   <div className="rd-layout"><div>
    <div className="rd-tabs" role="group" aria-label="Рейды">
     {['Все рейды',...raids].map((r,k)=>{

@@ -12,7 +12,7 @@ export const markets={
 export const marketFee=.05
 export const marketHour=3600000
 export const stale=(m:Market,now:number)=>now-m.at>100*60000
-export const marketKey='oplot.market.eu-pvp-horde.3'
+export const marketKey='oplot.market.eu-pvp-horde.4'
 export const fallbackMarket=savedMarket
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0
 const materials=Object.keys(vendorPrices).map(Number)

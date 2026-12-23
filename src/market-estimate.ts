@@ -1,3 +1,4 @@
+import {recentBySlug} from './farm-update'
 import type {Data} from './game'
 import {farms,type Place} from './farm-data'
 import {gatherFor,gatherKey,type GatherNode} from './gather-data'
@@ -32,6 +33,12 @@ export function earnKey(f:Place,c:PriceChoice){
  return slug
 }
 export type EarningsLine={id:number,units:number,ask:number,merchant:number,qty:number,daily:number|null,amount:number,sell:'auction'|'shop'|'none',thin:boolean,uncertain:boolean}
+export function salesTotal(items:EarningsLine[]){
+ const auction=items.reduce((a,i)=>a+(i.sell==='auction'?i.amount:0),0)
+ const sell=items.reduce((a,i)=>a+(i.sell==='shop'?i.amount:0),0)
+ const fee=Math.round(auction*marketFee)
+ return {auction,sell,fee,net:auction+sell-fee}
+}
 export function priceLine(id:number,units:number,m:Market):EarningsLine{
  const merchant=vendorPrices[id]||0,[ask,qty,daily]=m.quotes[id]||[0,0,null]
  // A unique listing without any turnover is not a credible basis for a whole hour.
@@ -108,7 +115,7 @@ export function expectedLoot(f:Place,d:Data,c:PriceChoice={},speed=100){
   const adjusted=pace*(1-detour/60)
   enemies=combat.pace*adjusted
   runs=(combat.runs||0)*adjusted
-  coin=Math.round(enemies*combat.coin)
+  coin=Math.round(enemies*combat.coin+runs*(combat.cashRun||0))
   grey=Math.round(enemies*combat.grey)
   bossValue=Math.round(runs*(combat.vendorBoss||0))
   yieldFor(combat.items,enemies)
@@ -129,6 +136,10 @@ export function expectedLoot(f:Place,d:Data,c:PriceChoice={},speed=100){
     skinIds.push(m.id)
    }
   }
+ }else if(recentBySlug[slug]?.fish){
+  const pool=recentBySlug[slug]!.fish!
+  catches=pool.pace*factor
+  yieldFor(pool.items,catches)
  }else if(slug==='fishing'){
   // Fishing schools only, excluding crates and incidental catches.
   catches=76*factor
@@ -142,10 +153,8 @@ export function estimateIncome(f:Place,d:Data,m:Market,c:PriceChoice={},adjustme
  const key=earnKey(f,c),adjust=adjustments[key]??usual
  const farm=expectedLoot(f,d,c,adjust.speed)
  const items=Array.from(farm.yieldMap,([id,units])=>priceLine(id,units,m)).sort((a,b)=>b.amount-a.amount||a.id-b.id)
- const auction=items.reduce((a,i)=>a+(i.sell==='auction'?i.amount:0),0)
- const sell=items.reduce((a,i)=>a+(i.sell==='shop'?i.amount:0),0)
+ const {auction,sell,fee}=salesTotal(items)
  const vendor=farm.grey+farm.bossValue+sell
- const fee=Math.round(auction*marketFee)
  const gross=auction+vendor+farm.coin
  const profit=gross-fee-adjust.cost
  const partial=items.some(i=>i.sell==='none'||i.uncertain||!i.ask)

@@ -63,6 +63,13 @@ export function SimTalents({hero,build,a,current,preview}:Group&{a:number[],curr
   <p>{label||'Показана своя раскладка. Выбери вариант WoWSims, чтобы увидеть разницу перед заменой.'}</p>
   {selected===config.choices[0]&&selected.tip!==label&&<p>{selected.tip}</p>}
   {config.testing&&<p>Таланты взяты из тестового профиля лекаря. Полного набора вещей и расчёта лечения для него пока нет.</p>}
+  {hero==='mage'&&<details className="ws-diff"><summary>Европа · изменения мага 23 декабря</summary>
+   <p>В данных клиента 1.60.1.71619 уже повышен базовый урон отдельных заклинаний. Проценты ниже взяты из объявления Blizzard для Европы. Прибавка к общему урону зависит от экипировки и ротации.</p>
+   <ul><li>Тайная магия. «Чародейские снаряды» +13%, «Чародейская вспышка» +14%, «Чародейский гнев» +19%.</li>
+   <li>Огонь. «Огненная глыба» +11% и «Огненный шар» +13% только при попадании. «Огненный взрыв» +9%, «Ожог» +12%.</li></ul>
+   <p>«Снежной бури» в списке нет. Для фарма ставь её там, где видишь самих противников. Из-за угла сначала выведи их на открытое место.</p>
+   <a className="link" href="https://eu.forums.blizzard.com/en/wow/t/mage-tuning-incoming-23-december/653109" {...ext}>Объявление Blizzard</a>
+  </details>}
   {diff.length>0&&<details className="ws-diff"><summary>Изменения в талантах · {diff.length}</summary><ul>{diff.map(item=><li key={item}>{item}</li>)}</ul></details>}
   <div className="ws-links">
    {selected&&<CopyText key={selected.code} title="Скопировать код талантов" value={selected.code}/>}
@@ -151,6 +158,7 @@ export function SimGear({hero,build,rows,d,update,index,onOpen}:BisProps){
    <div className="ws-links"><span>Таланты</span>{active.map(c=><a className="link" key={c.code} href={c===me?classLink(hero,build.id,'build'):talents(hero,build.id,c.code)}>
     {c===me&&<Check size={14}/>}{c.label} · {simSplit(c.code)}</a>)}</div>
    {preset.tip&&<p>{preset.tip}</p>}
+   {Object.values(preset.ench).includes(2543)&&<p>«Магический камень стремительности» даёт 1% скорости за зачарованную вещь и теперь ускоряет также произнесение заклинаний. <a className="link" {...ext} href="https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328">Изменение чар <ExternalLink size={13}/></a></p>}
    {(!me||!active.includes(me))&&<p className="ws-alert">Твой билд отличается от указанных выше. Выбор вещей не меняет таланты.</p>}
    <p>{raids?'Из рейдов · '+raids+'. ':'Без рейдовых вещей. '}{adjusted?'Замены для Орды · '+adjusted+'. Исходные предметы и разница указаны в списке. ':''}Это готовый профиль. Личный урон и выживаемость зависят от боя и усилений.</p>
    <div className="ws-progress">

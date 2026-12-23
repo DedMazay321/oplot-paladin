@@ -225,9 +225,10 @@ module.exports=async function checkClasses(){
   }
   select({[favKey(farmBySlug(trips[0].slug))]:true,[routeStage(trips[0].slug,0)]:true,[hasKey(17713)]:true,[paidKey(17713)]:classList.indexOf(hero)+0.25})
  }
- assert.equal(places.size,100)
+ assert.equal(places.size,124)
  for(const f of farms)assert(places.has(f.slug)||data.gatherFor[f.slug]||data.skinFor[f.slug]?.route,f.slug)
- assert.equal(places.size+data.gatheredPlaces.length+data.skinPlaces.length,farms.length)
+ assert.equal(new Set([...places,...data.gatheredPlaces.map(f=>f.slug),...data.skinPlaces.map(f=>f.slug)]).size,farms.length)
+ assert.deepEqual(data.skinPlaces.filter(f=>places.has(f.slug)).map(f=>f.slug),['skin-devil','skin-summit'])
  assert.equal(Object.keys(data.raidEntries).length,401)
  assert.equal(Object.keys(data.gearSets).length,39)
  assert.equal(Object.keys(data.gearSets).filter(i=>+i>=2098&&+i<=2115).length,18)
@@ -284,7 +285,7 @@ module.exports=async function checkClasses(){
  assert.equal(data.raidEntries[280940].boss,21)
  assert.equal(data.raidEntries[280937].boss,24)
  assert.deepEqual(data.raidPlans.paladin.solo.first,[278216,278221,278506])
- assert.equal(routes,183)
+ assert.equal(routes,214)
  for(const f of farms.slice(71,100))assert(classFarms.paladin.some(p=>p.slug===f.slug&&p.build==='solo'),f.slug)
  for(const hero of classList)assert(classFarms[hero].filter(p=>farms.slice(71,100).some(f=>f.slug===p.slug)).length>=4,hero)
  const archived=Object.keys(data.dungeonVersions).map(Number)

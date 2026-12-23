@@ -28,7 +28,7 @@ export const fullSkill=(s:SkinPlace)=>Math.max(...s.mobs.map(m=>skinNeed(m.hi)))
 export const skinRange=(a:number,b:number)=>a===b?String(a):a+'–'+b
 export const mobLevel=(m:SkinMob)=>skinRange(m.lo,m.hi)
 export const skinLarge=(s:SkinPlace)=>s.group>=5
-export const skinBase=[2934,2318,2319,4234,4304,8170,248825]
+export const skinBase=[2934,2318,2319,4234,4304,8170,248825,15417]
 export const skinRewards=(s:SkinPlace)=>[...new Set(s.mobs.flatMap(m=>m.base).concat(s.mobs.flatMap(m=>m.extra)))]
 export const skinHas=(m:SkinMob,id:number)=>!id||m.base.includes(id)||m.extra.includes(id)
 export const skinDefaults={ore:false,herbs:false,plant:0,vein:0,hideId:0,bigOnly:false,wholePack:false,ground:-1,bySkill:false}

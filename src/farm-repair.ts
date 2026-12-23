@@ -1,3 +1,4 @@
+import {recentRoutes} from './farm-update'
 import {additions} from './farm-expansion'
 import {gatheredPlaces,gatherFor} from './gather-data'
 import {skinAreas} from './skin-data'
@@ -178,6 +179,12 @@ for(const {slug,route} of skinAreas){
  const points:Service['shops']=[first]
  if(map===1420&&first.id!==brill.id)points.push(brill)
  services[slug]={map,region,shops:points}
+}
+const repairShops=new Map<number,[Service,Shop]>()
+for(const area of Object.values(services))for(const point of area.shops)repairShops.set(point.id,[area,point])
+for(const {place,repairId,repairTip} of recentRoutes){
+ const [area,point]=repairShops.get(repairId)!
+ services[place.slug]={map:area.map,region:area.region,shops:[{...point,tip:repairTip}]}
 }
 export const repairFor=(slug:string)=>services[slug]
 export function repairMap(f:Place){

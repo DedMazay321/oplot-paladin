@@ -19,7 +19,7 @@ export const procRates:Record<number,{kind:1|2,rate:number,status:1|2|3,icdMs?:n
 13361:{"kind":1,"rate":1.9,"status":1},
 14555:{"kind":1,"rate":1.95,"status":1},
 14557:{"kind":2,"rate":5,"status":2,"icdMs":60000},
-17068:{"kind":1,"rate":1.95,"status":3},
+17068:{"kind":1,"rate":2,"status":3},
 17075:{"kind":1,"rate":0.95,"status":1},
 17705:{"kind":1,"rate":1,"status":1},
 17774:{"kind":2,"rate":2,"status":2,"icdMs":120000},

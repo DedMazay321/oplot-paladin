@@ -8,11 +8,13 @@ module.exports=function checkSim(data){
   setChoices,setSlots,selectedPreset,outfit,outfitPatch,choicePatch,compareRows,earlierRanks,saveRanks,customRanks,
   parseClassRoute,logProfile,slots,merge,hasKey,paidKey,copyOf,backup,chosenKey,raidEntries}=data
  const variants=Object.values(simSpecs).flatMap(o=>o.choices)
- assert.equal(variants.length,46)
- assert.equal(new Set(variants.map(v=>v.code)).size,45)
+ assert.equal(variants.length,45)
+ assert.equal(new Set(variants.map(v=>v.code)).size,44)
  assert.equal(Object.keys(simSpecs).length,31)
  assert.equal(Object.values(simSpecs).filter(o=>o.testing).length,4)
- assert.equal(Object.keys(simSets).length,56)
+ assert.equal(Object.keys(simSets).length,59)
+ assert.equal(simSets[24].ench.head,2543)
+ assert.equal(simSets[24].ench.legs,2544)
  assert.equal(Object.keys(simSwaps).length,5)
  assert.match(simRevision,/^[a-f0-9]{40}$/)
  assert(fs.statSync(path.resolve(__dirname,'../docs/WoWSims-LICENSE.txt')).size>500)
@@ -29,7 +31,7 @@ module.exports=function checkSim(data){
  assert.equal(data.procRates[1728].status,3)
  assert(!classItems[276742].effect.includes('5 сек'))
  const all=Object.values(simSets).flatMap(s=>s.items).filter(Boolean)
- assert.equal(new Set(all).size,308)
+ assert.equal(new Set(all).size,313)
  let total=0,transfers=0,switched=0
  for(const hero of classList){
   const tree=classTrees[hero],codes=new Set()
@@ -58,7 +60,7 @@ module.exports=function checkSim(data){
     assert.equal(classPoints(a),51,tag)
     assert(validRanks(tree,a),tag)
     assert.equal(simSplit(c.code),distribution(tree,a).join('/'))
-    assert.equal(new URL(calcLink(tree,a)).searchParams.get('t'),c.code)
+    assert.equal(new URL(calcLink(tree,a)).searchParams.get('t'),c.code.split('-').map(t=>t.replace(/0+$/,'')).join('-'))
     assert.deepEqual(parseBuildCode(tree,'v1-'+a.join('')),a)
     const saved=merge({},saveRanks({},tree,b.id,a))
     const record=logProfile(hero,b,saved)
@@ -134,10 +136,27 @@ module.exports=function checkSim(data){
  }
  assert.equal(specWithTalents.size,27)
  assert.equal(specWithGear.size,23)
- assert.equal(usedSets.size,56)
+ assert.equal(usedSets.size,59)
  assert.equal(usedEnchants.size,50)
  assert.equal(replaced.size,5)
- assert.equal(total,62)
+ assert.equal(total,65)
+ assert.equal(data.raidEntries[278452].boss,11)
+ assert.equal(data.raidEntries[278408].boss,11)
+ assert.equal(data.procRates[17068].rate,2)
+ const logs=h=>logProfile(h,classBuilds[h][0],{}).labels
+ assert.match(logs('warlock')[5],/Архив.*Власть над Тенями.*31\/0\/20/)
+ assert.match(logs('warlock')[6],/Клеймо · Тьма/)
+ assert.match(logs('warlock')[8],/18\/0\/33/)
+ assert.match(logs('warlock')[9],/Колдовство.*Свои таланты/)
+ assert.match(logs('mage')[12],/Архив.*12\/5\/34/)
+ assert.match(logs('mage')[17],/12\/3\/36/)
+ assert.match(logs('warrior')[8],/Архив.*3\/16\/32/)
+ assert.match(logs('warrior')[12],/угроза.*4\/15\/32/)
+ for(const b of classBuilds.warlock)for(const c of profilesFor('warlock',b.id).choices){
+  assert.equal(c.items.length,2)
+  assert.match(simSets[c.items[0]].label,/рейд$/)
+  assert.match(simSets[c.items[1]].label,/до рейдов$/)
+ }
  assert(switched>0&&transfers>0)
  const daggers=kitFor('rogue','assassination')
  const last={[chosenKey('assassination','off')]:278224,[paidKey(278224)]:10,[hasKey(278224)]:true}

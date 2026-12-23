@@ -81,7 +81,7 @@ function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering,cente
  useLayoutEffect(()=>{
   if(point!==lastPoint.current){
    lastPoint.current=point
-   const p=cam.pins[point]
+   const p=cam.anchors[point]
    if(p.x<24||p.y<24||p.x>size.w-24||p.y>size.h-24){
     const [x,y]=t.stops[point].at
     setView({x,y,zoom:cam.zoom})
@@ -128,6 +128,13 @@ function Canvas({t,title,point,pick,hidden,service,spawns,second,gathering,cente
      <polyline points={cam.line} stroke="#1b1009" strokeWidth="6"/>
      <polyline points={cam.line} stroke="#ffdc64" strokeWidth="3.3"/>
      {cam.arrows.map((p,i)=><path key={i} d="M-5 -6L7 0 -5 6Z" fill="#fff5c0" stroke="#29180a" strokeWidth="1.7" transform={'translate('+p.x+' '+p.y+') rotate('+p.angle+')'}/>)}
+    </svg>}
+    {!!cam.leaders.length&&<svg className="trail-path" width={size.w} height={size.h} aria-hidden="true">
+     {cam.leaders.map(({p,at,i})=><g key={i}>
+      <line x1={at.x} y1={at.y} x2={p.x} y2={p.y} stroke="#171108" strokeWidth="4"/>
+      <line x1={at.x} y1={at.y} x2={p.x} y2={p.y} stroke="#fff1b1" strokeWidth="1.7"/>
+      <circle cx={at.x} cy={at.y} r="3" fill="#fff1b1" stroke="#171108" strokeWidth="1.2"/>
+     </g>)}
     </svg>}
     {ores.map(p=>{
      const x=cam.left+p.at[0]*cam.w/100,y=cam.top+p.at[1]*cam.h/100

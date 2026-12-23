@@ -22,7 +22,12 @@ module.exports=async function testImport(data){
  const {readOutfit,equipPatch,equipmentFrom,normalizeOutfit,compareGear,simTarget,simSets,simRevision,copyOf,backup,readClass,writeClass,merge,iconFor,propsFor,markImported,targetsFor,classBuilds,hasKey,paidKey,slots,simClasses}=data
  assert.equal(cat.revision,simRevision)
  assert.equal(cat.labels.length,40)
- assert.equal(Object.keys(cat.items).length,11475)
+ assert.equal(Object.keys(cat.items).length,11479)
+ for(const [id,stat,penalty] of [[278239,2,-20],[278475,13,-5],[278923,13,-15]]){
+  const values=cat.items[id][6]
+  assert(values.some((n,k)=>!(k%2)&&n===stat&&values[k+1]===penalty),id+' · штраф')
+ }
+ assert.equal(cat.items[278239][3],65)
  assert.equal(data.raidEntries[278411].boss,10)
  for(const [id,e] of Object.entries(cat.items)){
   assert(/[а-яё]/i.test(e[0]))
